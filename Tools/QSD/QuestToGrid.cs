@@ -272,6 +272,8 @@ namespace QuestStudio
                         return new object[] { "BUGGED!", pr(() => ((Rewd033)r).NextRewardSplitter) };
                     case RewardType.REWD034:
                         return new object[] { pr(() => ((Rewd034)r).HideShowToggle) };
+                    case RewardType.REWD035:
+                        return new object[] { "Title ID:", pr(() => ((Rewd035)r).TitleID) };
 
                     case RewardType.REWD050:
                         return new object[] { "BreakId:", pr(() => ((Rewd050)r).BreakID) };

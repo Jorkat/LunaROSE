@@ -308,6 +308,7 @@ namespace QuestStudio
                 case RewardType.REWD032: { Reward r = new Rewd032(); r.setRewardType(t); return r; }
                 case RewardType.REWD033: { Reward r = new Rewd033(); r.setRewardType(t); return r; }
                 case RewardType.REWD034: { Reward r = new Rewd034(); r.setRewardType(t); return r; }
+                case RewardType.REWD035: { Reward r = new Rewd035(); r.setRewardType(t); return r; }
 
                 /* Custom Rewards */
                 case RewardType.REWD050: { Reward r = new Rewd050(); r.setRewardType(t); return r; }

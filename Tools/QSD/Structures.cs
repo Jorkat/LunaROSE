@@ -206,6 +206,8 @@ namespace QuestStudio
         REWD033,
         [Description("Show/hide NPC")]
         REWD034,
+        [Description("Player title")]
+        REWD035,
 
         /* Custom Rewards */
         [Description("Reward from break")]

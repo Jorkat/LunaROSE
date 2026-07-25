@@ -102,6 +102,7 @@ public:
 	void ClearUnlockedPlayerTitles();
 	bool HasUnlockedPlayerTitle(short nTitleID) const;
 	bool AddUnlockedPlayerTitle(short nTitleID);
+	bool UnlockPlayerTitle(short nTitleID);
 
 	const std::vector<short>& GetUnlockedPlayerTitles() const
 	{

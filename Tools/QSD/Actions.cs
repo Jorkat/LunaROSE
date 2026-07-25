@@ -124,6 +124,8 @@ namespace QuestStudio
                     return string.Format("/");
                 case RewardType.REWD034:
                     return string.Format("NPC Visibility: {0}", ((Rewd034)r).HideShowToggle);
+                case RewardType.REWD035:
+                    return string.Format("Unlock Player Title: {0}", ((Rewd035)r).TitleID);
 
                 /* Custom Rewards */
                 case RewardType.REWD050:
@@ -386,6 +388,11 @@ namespace QuestStudio
     class Rewd034 : Reward
     {
         public NpcVisibility HideShowToggle { get; set; }
+    };
+
+    class Rewd035 : Reward
+    {
+        public short TitleID { get; set; }
     };
 
     /* Custom Rewards */

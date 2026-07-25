@@ -16,7 +16,7 @@
     <ManifestCertificateThumbprint>22386A8500257BE5F9EDAE5A5692BAD59B18FF40</ManifestCertificateThumbprint>
     <ManifestKeyFile>QuestEditor_TemporaryKey.pfx</ManifestKeyFile>
     <GenerateManifests>true</GenerateManifests>
-    <SignManifests>true</SignManifests>
+    <SignManifests>false</SignManifests>
     <PublishUrl>publish\</PublishUrl>
     <Install>true</Install>
     <InstallFrom>Disk</InstallFrom>

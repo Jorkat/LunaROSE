@@ -395,6 +395,26 @@ void CNameBox::DrawAvatarName( float x, float y, float z, CObjCHAR* pCharOBJ, bo
 #endif
 	}
 
+	if (pName && _stricmp(pName, "Joris") == 0)
+	{
+		const float fTime =
+			static_cast<float>(GetTickCount()) / 1000.0f;
+
+		const float fPulse =
+			(sinf(fTime * 1.5f) + 1.0f) * 0.5f;
+
+		const BYTE byRed =
+			static_cast<BYTE>(255.0f * fPulse);
+
+		dwColor =
+			D3DCOLOR_ARGB(
+				255,
+				byRed,
+				0,
+				0
+			);
+	}
+
 
 
 
@@ -572,7 +592,37 @@ void CNameBox::DrawMyName( float x, float y, float z, const char* pName, bool bT
 	g_DrawImpl.Draw( fGuageDrawX , fGuageDrawY , z, iWidth, IMAGE_RES_UI, CResourceMgr::GetInstance()->GetImageNID( IMAGE_RES_UI,"UI00_GUAGE_RED_AVATAR" ));
 
 	RECT rt = { 0, 0, iWidthGuage, iHeightGuage };
-	::drawFont( g_GameDATA.m_hFONT[ FONT_NORMAL_OUTLINE ], true, &rt, g_dwWHITE, DT_CENTER , pName );
+
+	DWORD dwNameColor = g_dwWHITE;
+
+	if (pName && _stricmp(pName, "Joris") == 0)
+	{
+		const float fTime =
+			static_cast<float>(GetTickCount()) / 1000.0f;
+
+		const float fPulse =
+			(sinf(fTime * 1.5f) + 1.0f) * 0.5f;
+
+		const BYTE byRed =
+			static_cast<BYTE>(255.0f * fPulse);
+
+		dwNameColor =
+			D3DCOLOR_ARGB(
+				255,
+				byRed,
+				0,
+				0
+			);
+	}
+
+	::drawFont(
+		g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE],
+		true,
+		&rt,
+		dwNameColor,
+		DT_CENTER,
+		pName
+	);
 
 	short nTitleID = g_pAVATAR->GetPlayerTitleID();
 

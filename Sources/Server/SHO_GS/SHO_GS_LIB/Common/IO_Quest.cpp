@@ -2192,6 +2192,21 @@ bool F_QSTREWD034 ( uniQstENTITY *pREWD, tQST_PARAM *pPARAM  )
 	return true;	
 }
 
+bool F_QSTREWD035(uniQstENTITY* pREWD, tQST_PARAM* pPARAM)
+{
+#ifdef __SERVER
+	if (!pPARAM || !pPARAM->m_pOWNER)
+		return false;
+
+	return pPARAM->m_pOWNER->UnlockPlayerTitle(
+		pREWD->m_Rewd035.nTitleID
+	);
+#else
+	// De echte title unlock gebeurt uitsluitend server-side.
+	return true;
+#endif
+}
+
 //-------------------------------------------------------------------------------------------------
 bool F_QST_TRUE( uniQstENTITY *pCOND, tQST_PARAM *pPARAM )
 {
@@ -2300,6 +2315,7 @@ struct tagF_QstREWD {
 	F_QSTREWD033,	/// 선택보상 트리거 정보
 
 	F_QSTREWD034,	// /// NPC 숨기기/보이기/토글하기
+	F_QSTREWD035,	// Unlock player title
 
 	F_QST_FALSE,	F_QST_FALSE,	F_QST_FALSE,
 	F_QST_FALSE,	F_QST_FALSE,	F_QST_FALSE,	F_QST_FALSE,	F_QST_FALSE,

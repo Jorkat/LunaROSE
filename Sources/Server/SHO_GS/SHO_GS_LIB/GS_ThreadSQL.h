@@ -67,6 +67,12 @@ struct tagGrowA_BUFF {
 	}
 } ;
 
+struct tagSqlPlayerTitle
+{
+	int		m_iCharID;
+	short	m_nTitleID;
+};
+
 /**
  * \ingroup SHO_GS_LIB
  * \class	GS_CThreadSQL
@@ -86,6 +92,10 @@ private:
 	classDLLIST< tagSqlUSER >	m_RunUserLIST;
 //	classDLLIST< classUSER >	m_AddUserLIST;
 //	classDLLIST< classUSER >	m_RunUserLIST;
+	CCriticalSection				m_csPlayerTitleLIST;
+	classDLLIST< tagSqlPlayerTitle >	m_AddPlayerTitleLIST;
+	classDLLIST< tagSqlPlayerTitle >	m_RunPlayerTitleLIST;
+
 
 	short				 m_nDefaultDataCNT;
 	tagBasicETC			*m_pDefaultBE;
@@ -147,6 +157,7 @@ public :
 	bool Add_SqlPacketWithACCOUNT (classUSER *pUSER, t_PACKET *pPacket);
 	bool Add_SqlPacketWithAVATAR  (classUSER *pUSER, t_PACKET *pPacket);
 	bool Add_BackUpUSER (classUSER *pUSER, BYTE btLogOutMODE=0);
+	bool Add_PlayerTitleUnlock(classUSER* pUSER, short nTitleID);
 	bool Sql_TEST ();
 
 	bool IsWaiting()		{	return m_bWaiting;						}

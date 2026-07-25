@@ -71,7 +71,7 @@ enum MEMOTBL_COL_IDX {
 
 //-------------------------------------------------------------------------------------------------
 // suspend mode로 시작, spinlock설정...
-GS_CThreadSQL::GS_CThreadSQL () : CSqlTHREAD( true ), m_csUserLIST( 4000 ), m_TmpSTR( 512 )
+GS_CThreadSQL::GS_CThreadSQL () : CSqlTHREAD( true ), m_csUserLIST( 4000 ), m_csPlayerTitleLIST(4000), m_TmpSTR( 512 )
 {
 	COMPILE_TIME_ASSERT( 4 == sizeof( void* ) );
 
@@ -383,6 +383,45 @@ bool GS_CThreadSQL::Add_BackUpUSER (classUSER *pUSER, BYTE btLogOutMODE)
 	return true;
 }
 
+bool GS_CThreadSQL::Add_PlayerTitleUnlock(
+	classUSER* pUSER,
+	short nTitleID
+)
+{
+	if (!pUSER)
+		return false;
+
+	if (pUSER->m_dwDBID <= 0)
+		return false;
+
+	if (nTitleID < 11)
+		return false;
+
+	classDLLNODE<tagSqlPlayerTitle>* pNewNODE =
+		new classDLLNODE<tagSqlPlayerTitle>;
+
+	if (!pNewNODE)
+		return false;
+
+	pNewNODE->DATA.m_iCharID =
+		(int)pUSER->m_dwDBID;
+
+	pNewNODE->DATA.m_nTitleID =
+		nTitleID;
+
+	m_csPlayerTitleLIST.Lock();
+
+	m_AddPlayerTitleLIST.AppendNode(
+		pNewNODE
+	);
+
+	m_csPlayerTitleLIST.Unlock();
+
+	m_pEVENT->SetEvent();
+
+	return true;
+}
+
 //-------------------------------------------------------------------------------------------------
 #define	BEGINNER_ZONE_LEVEL		5
 #define	BEGINNER_ZONE_NO		20
@@ -610,6 +649,7 @@ void GS_CThreadSQL::Execute ()
 
 	CDLList< tagQueryDATA >::tagNODE *pSqlNODE;
 	classDLLNODE< tagSqlUSER   > *pUsrNODE;
+	classDLLNODE<tagSqlPlayerTitle>* pTitleNODE;
 
 	g_LOG.CS_ODS( 0xffff, ">  > >> GS_CThreadSQL::Execute() ThreadID: %d(0x%x)\n", this->ThreadID, this->ThreadID );
 
@@ -623,7 +663,7 @@ void GS_CThreadSQL::Execute ()
 			m_pEVENT->WaitFor( INFINITE );
 			m_bWaiting = false;
 		} else {
-			int iCnt1, iCnt2;
+			int iCnt1, iCnt2, iCnt3;
 			this->m_CS.Lock ();
 				iCnt1 = m_AddPACKET.GetNodeCount();
 			this->m_CS.Unlock ();
@@ -631,7 +671,11 @@ void GS_CThreadSQL::Execute ()
 			this->m_csUserLIST.Lock ();
 				iCnt2 = m_AddUserLIST.GetNodeCount ();
 			this->m_csUserLIST.Unlock ();
-			if ( iCnt1 <= 0 && iCnt2 <= 0 ) {
+
+			m_csPlayerTitleLIST.Lock();
+				iCnt3 = m_AddPlayerTitleLIST.GetNodeCount();
+			m_csPlayerTitleLIST.Unlock();
+			if ( iCnt1 <= 0 && iCnt2 <= 0 && iCnt3 <= 0 ) {
 				m_bWaiting = true;
 				break;
 			}
@@ -652,6 +696,57 @@ void GS_CThreadSQL::Execute ()
 				pSqlNODE = this->Del_SqlPACKET( pSqlNODE );
 			else
 				pSqlNODE = m_RunPACKET.GetNextNode ( pSqlNODE );
+		}
+
+		m_csPlayerTitleLIST.Lock();
+
+		m_RunPlayerTitleLIST.AppendNodeList(
+			&m_AddPlayerTitleLIST
+		);
+
+		m_AddPlayerTitleLIST.Init();
+
+		m_csPlayerTitleLIST.Unlock();
+
+
+		while (
+			(pTitleNODE = m_RunPlayerTitleLIST.GetHeadNode()) != NULL)
+		{
+			int iCharID =
+				pTitleNODE->DATA.m_iCharID;
+
+			short nTitleID =
+				pTitleNODE->DATA.m_nTitleID;
+
+			int iResult =
+				this->m_pSQL->ExecSQL(
+					"IF NOT EXISTS "
+					"(SELECT 1 FROM dbo.tblGS_AVATAR_TITLES "
+					"WHERE intCharID=%d AND intTitleID=%d) "
+					"INSERT INTO dbo.tblGS_AVATAR_TITLES "
+					"(intCharID, intTitleID) "
+					"VALUES (%d, %d);",
+					iCharID,
+					nTitleID,
+					iCharID,
+					nTitleID
+				);
+
+			if (iResult < 0)
+			{
+				g_LOG.CS_ODS(
+					LOG_NORMAL,
+					"SQL Exec ERROR:: Unlock title "
+					"CharID:%d TitleID:%d Error:%s\n",
+					iCharID,
+					nTitleID,
+					m_pSQL->GetERROR()
+				);
+			}
+
+			m_RunPlayerTitleLIST.DeleteNFree(
+				pTitleNODE
+			);
 		}
 
 		m_csUserLIST.Lock ();
@@ -744,10 +839,13 @@ void GS_CThreadSQL::Execute ()
 		}
 	}
 
-	this->Clear_LoginTABLE ();
+	this->Clear_LoginTABLE();
 
 	int iCnt = m_AddPACKET.GetNodeCount();
-	assert( iCnt == 0 );
+	assert(iCnt == 0);
+
+	assert(m_AddPlayerTitleLIST.GetNodeCount() == 0);
+	assert(m_RunPlayerTitleLIST.GetNodeCount() == 0);
 
 	g_LOG.CS_ODS( 0xffff, "<  < << GS_CThreadSQL::Execute() ThreadID: %d(0x%x)\n", this->ThreadID, this->ThreadID );
 }

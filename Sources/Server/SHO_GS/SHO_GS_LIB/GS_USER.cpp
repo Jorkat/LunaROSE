@@ -10085,6 +10085,57 @@ bool classUSER::AddUnlockedPlayerTitle(short nTitleID)
 	return true;
 }
 
+bool classUSER::UnlockPlayerTitle(short nTitleID)
+{
+	if (nTitleID < 11)
+		return false;
+
+	if (nTitleID >= g_TblPLAYER_TITLES.m_nDataCnt)
+		return false;
+
+	if (g_TblPLAYER_TITLES.m_nColCnt < 2)
+		return false;
+
+	char* szTitleName =
+		g_TblPLAYER_TITLES
+		.m_ppVALUE[nTitleID][1]
+		.GetSTR();
+
+	if (!szTitleName || !szTitleName[0])
+		return false;
+
+	if (HasUnlockedPlayerTitle(nTitleID))
+		return true;
+
+	if (!g_pThreadSQL->Add_PlayerTitleUnlock(
+		this,
+		nTitleID
+	))
+	{
+		return false;
+	}
+
+	if (!AddUnlockedPlayerTitle(nTitleID))
+		return false;
+
+	Send_gsv_PLAYER_TITLE_LIST();
+
+	char szMessage[256];
+
+	sprintf(
+		szMessage,
+		"You've unlocked a new title: %s",
+		szTitleName
+	);
+
+	Send_gsv_WHISPER(
+		"TITLE",
+		szMessage
+	);
+
+	return true;
+}
+
 bool classUSER::Send_gsv_PLAYER_TITLE_LIST()
 {
 	classPACKET* pCPacket = Packet_AllocNLock();

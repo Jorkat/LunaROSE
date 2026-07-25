@@ -889,6 +889,15 @@ struct STR_REWD_034
 	BYTE			btHIDE; // 0 = 숨기기 , 1 = 보이기, 2 = 토글하기
 };
 
+// Unlock player title
+struct STR_REWD_035
+{
+	unsigned int	uiSize;
+	int				iType;
+
+	short			nTitleID;
+};
+
 //-------------------------------------------------------------------------------------------------
 union uniQstENTITY {
 	struct {
@@ -969,6 +978,7 @@ union uniQstENTITY {
 	STR_REWD_033		m_Rewd033;
 
 	STR_REWD_034		m_Rewd034;
+	STR_REWD_035		m_Rewd035;
 } ;
 
 

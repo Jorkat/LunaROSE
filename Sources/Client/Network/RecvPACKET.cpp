@@ -1000,6 +1000,27 @@ void CRecvPACKET::Recv_gsv_WHISPER()
 			return;
 		}
 
+		// Custom player title unlock message
+		if (strcmpi(szAccount, "TITLE") == 0)
+		{
+			const DWORD dwTitleColor =
+				D3DCOLOR_ARGB(255, 255, 220, 0);
+
+			sprintf(
+				buffer,
+				"%s",
+				szMsg
+			);
+
+			g_itMGR.AppendChatMsg(
+				buffer,
+				IT_MGR::CHAT_TYPE_SYSTEM,
+				dwTitleColor
+			);
+
+			return;
+		}
+
 		if (g_GameDATA.m_bTranslate)
 		{
 			char* tMsg;
