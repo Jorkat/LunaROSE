@@ -46,6 +46,12 @@ public   :
 	void Send_cli_TOGGLE (short nToggleTYPE);
 
 	void Send_cli_CHAT (char *szMsg);
+	bool Send_cli_CHAT_ITEM_LINK(
+		const char* pszMsg,
+		const tagITEM& item,
+		short nInventoryIndex,
+		BYTE btChatType
+	);
 	void Send_cli_WHISPER (char *szTargetAccount, char *szMsg);
 	void Send_cli_SHOUT (char *szMsg);
 	void Send_cli_PARTY_CHAT(char *szMsg);

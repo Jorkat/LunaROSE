@@ -398,6 +398,114 @@ void CSendPACKET::Send_cli_CHAT (char *szMsg)
 	this->Send_PACKET( m_pSendPacket );
 }
 
+bool CSendPACKET::Send_cli_CHAT_ITEM_LINK(
+	const char* pszMsg,
+	const tagITEM& item,
+	short nInventoryIndex,
+	BYTE btChatType
+)
+{
+	if (pszMsg == NULL ||
+		pszMsg[0] == '\0')
+	{
+		return false;
+	}
+
+	if (nInventoryIndex < MAX_EQUIP_IDX ||
+		nInventoryIndex >= INVENTORY_TOTAL_SIZE)
+	{
+		return false;
+	}
+
+	if (btChatType > ITEM_LINK_CHAT_CLAN)
+		return false;
+
+	tagITEM itemCopy = item;
+
+	if (itemCopy.IsEmpty())
+		return false;
+
+#ifdef __VIRTUAL_SERVER
+
+	m_pSendPacket->m_HEADER.m_wType =
+		GSV_CHAT_ITEM_LINK;
+
+	m_pSendPacket->m_HEADER.m_nSize =
+		sizeof(gsv_CHAT_ITEM_LINK);
+
+	m_pSendPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_wObjectIDX =
+		g_pObjMGR->Get_ServerObjectIndex(
+			g_pAVATAR->m_nIndex
+		);
+
+	m_pSendPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_btChatType =
+		btChatType;
+
+	m_pSendPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_ITEM
+		.m_wLSB =
+		itemCopy.m_wLSB;
+
+	m_pSendPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_ITEM
+		.m_dwMSB =
+		itemCopy.m_dwMSB;
+
+	strncpy(
+		m_pSendPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_szMessage,
+		pszMsg,
+		ITEM_LINK_CHAT_MSG_LENGTH - 1
+	);
+
+	m_pSendPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_szMessage[
+			ITEM_LINK_CHAT_MSG_LENGTH - 1
+		] = '\0';
+
+#else
+
+	if (g_pNet->m_bWarping)
+		return false;
+
+	m_pSendPacket->m_HEADER.m_wType =
+		CLI_CHAT_ITEM_LINK;
+
+	m_pSendPacket->m_HEADER.m_nSize =
+		sizeof(cli_CHAT_ITEM_LINK);
+
+	m_pSendPacket
+		->m_cli_CHAT_ITEM_LINK
+		.m_nInventoryIndex =
+		nInventoryIndex;
+
+	m_pSendPacket
+		->m_cli_CHAT_ITEM_LINK
+		.m_btChatType =
+		btChatType;
+
+	Packet_AppendString(
+		m_pSendPacket,
+		(char*)pszMsg
+	);
+
+#endif
+
+	this->Send_PACKET(
+		m_pSendPacket
+	);
+
+	return true;
+}
+
 
 void CSendPACKET::Send_cli_ALLIED_CHAT( char* pszMsg )
 {

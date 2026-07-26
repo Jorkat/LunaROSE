@@ -67,6 +67,7 @@ public   :
 	void Recv_gsv_SET_MOTION ();
 	void Recv_gsv_TOGGLE ();
 	void Recv_gsv_CHAT ();
+	void Recv_gsv_CHAT_ITEM_LINK();
 	void Recv_gsv_WHISPER ();
 	void Recv_gsv_SHOUT ();
 	void Recv_gsv_PARTY_CHAT();
@@ -106,6 +107,8 @@ public   :
 	void Recv_gsv_SET_INV_ONLY ();
 	void Recv_gsv_USE_ITEM ();
 	void Recv_gsv_BAG_RESULT();
+
+	void Recv_gsv_ITEM_LINK_MESSAGE();
 
 	void Recv_gsv_CHANGE_SKIN ();
 	void Recv_gsv_EQUIP_ITEM ();

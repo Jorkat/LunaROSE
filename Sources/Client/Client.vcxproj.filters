@@ -2341,6 +2341,9 @@
     <ClInclude Include="Interface\DLGs\SubClass\CBagPreviewListItem.h">
       <Filter>Source Files\Interface\DLGs\SubClass</Filter>
     </ClInclude>
+    <ClInclude Include="Interface\CItemLink.h">
+      <Filter>Source Files\Interface</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="GlobalScr.lua">

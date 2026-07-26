@@ -610,6 +610,26 @@
 #define GSV_PLAYER_TITLE_LIST		0x07f0
 #define CLI_SET_PLAYER_TITLE		0x07f1
 
+#define GSV_ITEM_LINK_MESSAGE		0x07f2
+
+#define CLI_CHAT_ITEM_LINK			0x07f3
+#define GSV_CHAT_ITEM_LINK			0x07f3
+
+enum EItemLinkMessageType
+{
+	ITEM_LINK_MSG_BOUGHT = 1,
+	ITEM_LINK_MSG_SOLD = 2
+};
+
+enum ITEM_LINK_CHAT_TYPE
+{
+	ITEM_LINK_CHAT_NORMAL = 0,
+	ITEM_LINK_CHAT_SHOUT,
+	ITEM_LINK_CHAT_WHISPER,
+	ITEM_LINK_CHAT_PARTY,
+	ITEM_LINK_CHAT_CLAN
+};
+
 
 //-------------------------------------------------------------------------------------------------
 
@@ -1074,6 +1094,26 @@ struct gsv_CHAT : public t_PACKETHEADER {
 	WORD	m_wObjectIDX;
 };
 
+struct cli_CHAT_ITEM_LINK : public t_PACKETHEADER
+{
+	short	m_nInventoryIndex;
+	BYTE	m_btChatType;
+
+	// Daarna:
+	// whisper: ontvanger + bericht
+	// andere kanalen: bericht
+};
+
+#define ITEM_LINK_CHAT_MSG_LENGTH 130
+
+struct gsv_CHAT_ITEM_LINK : public t_PACKETHEADER
+{
+	WORD		m_wObjectIDX;
+	BYTE		m_btChatType;
+	tagBaseITEM	m_ITEM;
+	char		m_szMessage[ITEM_LINK_CHAT_MSG_LENGTH];
+};
+
 struct cli_WHISPER : public t_PACKETHEADER {
 	// szTargetAccount[]
 	// szChatMSG[]
@@ -1134,6 +1174,14 @@ struct gsv_PLAYER_TITLE_LIST : public t_PACKETHEADER
 struct cli_SET_PLAYER_TITLE : public t_PACKETHEADER
 {
 	short m_nPlayerTitleID;
+};
+
+struct gsv_ITEM_LINK_MESSAGE : public t_PACKETHEADER
+{
+	BYTE	m_btMessageType;
+	DWORD	m_dwQuantity;
+	__int64	m_i64Zuly;
+	tagITEM	m_ITEM;
 };
 
 #define	MOVE_MODE_WALK		0x00	// 걷기 모드
@@ -2998,6 +3046,9 @@ struct t_PACKET {
 		cli_CHAT					m_cli_CHAT;
 		gsv_CHAT					m_gsv_CHAT;
 
+		cli_CHAT_ITEM_LINK			m_cli_CHAT_ITEM_LINK;
+		gsv_CHAT_ITEM_LINK			m_gsv_CHAT_ITEM_LINK;
+
 		cli_WHISPER					m_cli_WHISPER;
 		gsv_WHISPER					m_gsv_WHISPER;
 
@@ -3263,6 +3314,8 @@ struct t_PACKET {
 		gsv_SET_PLAYER_TITLE		m_gsv_SET_PLAYER_TITLE;
 		gsv_PLAYER_TITLE_LIST		m_gsv_PLAYER_TITLE_LIST;
 		cli_SET_PLAYER_TITLE		m_cli_SET_PLAYER_TITLE;
+
+		gsv_ITEM_LINK_MESSAGE		m_gsv_ITEM_LINK_MESSAGE;
 
 		cli_SCREEN_SHOT_TIME		m_cli_SCREEN_SHOT_TIME;
 		gsv_SCREEN_SHOT_TIME		m_gsv_SCREEN_SHOT_TIME;

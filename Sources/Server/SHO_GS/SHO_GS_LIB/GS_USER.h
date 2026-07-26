@@ -83,6 +83,20 @@ struct tagMallDATA {
 	CStrVAR		m_DestACCOUNT;
 } ;
 
+struct tagOfflineVendingItemLog
+{
+	BYTE		m_btMessageType;
+	__int64		m_i64Zuly;
+	tagITEM		m_Item;
+
+	tagOfflineVendingItemLog()
+	{
+		m_btMessageType = 0;
+		m_i64Zuly = 0;
+		m_Item.Clear();
+	}
+};
+
 #define	MAX_USER_TITLE			50
 /**
  * \ingroup SHO_GS_LIB
@@ -122,6 +136,7 @@ private:
 	short m_nPlayerTitleID;
 
 	std::vector<short> m_UnlockedPlayerTitles;
+	std::vector<tagOfflineVendingItemLog> m_OfflineVendingItemLogs;
 
 	short GuildCMD (char *szCMD);
 	short Parse_CheatCODE (char *szCode);
@@ -183,8 +198,12 @@ private:
 	bool  Recv_cli_SET_MOTION( t_PACKET *pPacket );
 
     short Recv_cli_CHAT( t_PACKET *pPacket );
+	short Recv_cli_CHAT_ITEM_LINK( t_PACKET* pPacket );
 	short Recv_cli_SHOUT( t_PACKET *pPacket );
     bool  Recv_cli_WHISPER( t_PACKET *pPacket );
+
+	bool Send_gsv_ITEM_LINK_MESSAGE( BYTE btMessageType, const tagITEM& item, __int64 i64Zuly );
+
 	short Recv_cli_PARTY_CHAT( t_PACKET *pPacket );
 
 	void LogCHAT( const char * szMSG, const char * pDestCHAR, const char * szMsgTYPE ); // 채팅을 파일에 로그로 남김 ( 대만일 경우에만 )
@@ -596,7 +615,8 @@ public :
 	volatile bool   m_bOfflineVendingCloseRequested;
 	volatile bool   m_bOfflineVendingSaveDone;
 
-	std::vector<std::string> m_OfflineVendingLogs;
+	std::vector<tagOfflineVendingItemLog>
+		m_OfflineVendingLogs;
 	bool			m_bOfflineVendingLogsSent;
 
 	BYTE			m_btWishLogOutMODE;

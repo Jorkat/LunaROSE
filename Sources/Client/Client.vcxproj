@@ -712,6 +712,7 @@
     <ClInclude Include="Interface\CHelpMgr.h" />
     <ClInclude Include="Interface\CIndicate.h" />
     <ClInclude Include="Interface\CInfo.h" />
+    <ClInclude Include="Interface\CItemLink.h" />
     <ClInclude Include="Interface\CKeyMove.h" />
     <ClInclude Include="Interface\ClanMarkManager.h" />
     <ClInclude Include="Interface\ClanMarkTransfer.h" />

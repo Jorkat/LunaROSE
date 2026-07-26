@@ -132,7 +132,7 @@ void CNetwork::Proc_WorldPacket ()
 								break;
 						}
 
-						g_pCApp->SetCaption ( "ROSE online" );
+						g_pCApp->SetCaption ( "LunaROSE" );
 					#ifdef	__VIRTUAL_SERVER
 						g_pCApp->ErrorBOX( "가상 서버가 설정되어 있음..", "ERROR !!!", MB_OK);
 					#endif
@@ -392,6 +392,9 @@ void CNetwork::Proc_ZonePacket ()
 			case GSV_CHAT :
 				Recv_gsv_CHAT ();
 				break;
+			case GSV_CHAT_ITEM_LINK:
+				Recv_gsv_CHAT_ITEM_LINK();
+				break;
 			case GSV_WHISPER :
 				Recv_gsv_WHISPER ();
 				break;
@@ -531,6 +534,10 @@ void CNetwork::Proc_ZonePacket ()
 
 			case GSV_BAG_RESULT:
 				Recv_gsv_BAG_RESULT();
+				break;
+
+			case GSV_ITEM_LINK_MESSAGE:
+				Recv_gsv_ITEM_LINK_MESSAGE();
 				break;
 
 			case GSV_P_STORE_MONEYnINV:

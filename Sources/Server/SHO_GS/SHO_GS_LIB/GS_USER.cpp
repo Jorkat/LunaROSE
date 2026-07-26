@@ -2574,6 +2574,48 @@ bool classUSER::Send_gsv_WHISPER (char *szFromAccount, char *szMessage)
 	return true;
 }
 
+bool classUSER::Send_gsv_ITEM_LINK_MESSAGE(
+	BYTE btMessageType,
+	const tagITEM& item,
+	__int64 i64Zuly
+)
+{
+	classPACKET* pPacket =
+		Packet_AllocNLock();
+
+	if (pPacket == NULL)
+		return false;
+
+	tagITEM itemCopy = item;
+
+	pPacket->m_HEADER.m_wType =
+		GSV_ITEM_LINK_MESSAGE;
+
+	pPacket->m_HEADER.m_nSize =
+		sizeof(gsv_ITEM_LINK_MESSAGE);
+
+	pPacket->m_gsv_ITEM_LINK_MESSAGE.m_btMessageType =
+		btMessageType;
+
+	pPacket->m_gsv_ITEM_LINK_MESSAGE.m_dwQuantity =
+		itemCopy.IsEnableDupCNT()
+		? (DWORD)itemCopy.GetQuantity()
+		: 1;
+
+	pPacket->m_gsv_ITEM_LINK_MESSAGE.m_i64Zuly =
+		i64Zuly;
+
+	pPacket->m_gsv_ITEM_LINK_MESSAGE.m_ITEM =
+		itemCopy;
+
+	bool bResult =
+		this->SendPacket(pPacket);
+
+	Packet_ReleaseNUnlock(pPacket);
+
+	return bResult;
+}
+
 //-------------------------------------------------------------------------------------------------
 /// 개인 1:1 거래의 결과 패킷 전송
 bool classUSER::Send_gsv_TRADE_P2P (int iObjectIDX, BYTE btResult, char cTradeSLOT)
@@ -3210,6 +3252,154 @@ short classUSER::Recv_cli_CHAT( t_PACKET *pPacket )
     }
 
     return RET_OK;
+}
+
+short classUSER::Recv_cli_CHAT_ITEM_LINK(
+	t_PACKET* pPacket
+)
+{
+	if (pPacket == NULL)
+		return RET_OK;
+
+	if (pPacket->m_HEADER.m_nSize <
+		sizeof(cli_CHAT_ITEM_LINK) + 1)
+	{
+		return RET_OK;
+	}
+
+	const short nInventoryIndex =
+		pPacket
+		->m_cli_CHAT_ITEM_LINK
+		.m_nInventoryIndex;
+
+	const BYTE btChatType =
+		pPacket
+		->m_cli_CHAT_ITEM_LINK
+		.m_btChatType;
+
+	if (btChatType > ITEM_LINK_CHAT_CLAN)
+		return RET_OK;
+
+	short nOffset =
+		sizeof(cli_CHAT_ITEM_LINK);
+
+	short nOutStrLen = 0;
+
+	char* pszMsg =
+		Packet_GetStringPtr(
+			pPacket,
+			nOffset,
+			nOutStrLen
+		);
+
+	if (pszMsg == NULL ||
+		pszMsg[0] == '\0')
+	{
+		return RET_OK;
+	}
+
+	if (nOutStrLen > 129)
+	{
+		return IS_HACKING(
+			this,
+			"Recv_cli_CHAT_ITEM_LINK: invalid message length."
+		);
+	}
+
+	if (pszMsg[0] == '/')
+		return RET_OK;
+
+	if (this->GetZONE() == NULL)
+		return RET_SKIP_PROC;
+
+	if (nInventoryIndex < MAX_EQUIP_IDX ||
+		nInventoryIndex >= INVENTORY_TOTAL_SIZE)
+	{
+		return RET_OK;
+	}
+
+	tagITEM& serverItem =
+		this->m_Inventory
+		.m_ItemLIST[nInventoryIndex];
+
+	if (serverItem.IsEmpty())
+		return RET_OK;
+
+	switch (btChatType)
+	{
+	case ITEM_LINK_CHAT_NORMAL:
+	{
+		this->LogCHAT(
+			pszMsg,
+			NULL,
+			"CHAT_ITEM_LINK"
+		);
+
+		break;
+	}
+
+	case ITEM_LINK_CHAT_SHOUT:
+	{
+		this->LogCHAT(
+			pszMsg,
+			NULL,
+			"SHOUT_ITEM_LINK"
+		);
+
+		break;
+	}
+
+	case ITEM_LINK_CHAT_PARTY:
+	{
+		this->LogCHAT(
+			pszMsg,
+			NULL,
+			"PARTY_CHAT_ITEM_LINK"
+		);
+
+		break;
+	}
+
+	case ITEM_LINK_CHAT_CLAN:
+	{
+		if (!(this->m_dwPayFLAG &
+			PAY_FLAG_JP_BATTLE))
+		{
+			return RET_OK;
+		}
+
+		if (this->GetClanID() == 0)
+			return RET_OK;
+
+		this->LogCHAT(
+			pszMsg,
+			NULL,
+			"CLAN_CHAT_ITEM_LINK"
+		);
+
+		break;
+	}
+
+	case ITEM_LINK_CHAT_WHISPER:
+	{
+		/*
+			Whisper heeft ook een ontvangernaam nodig.
+			Dat voegen we afzonderlijk toe.
+		*/
+		return RET_OK;
+	}
+
+	default:
+		return RET_OK;
+	}
+
+	this->Send_gsv_CHAT_ITEM_LINK(
+		pszMsg,
+		serverItem,
+		btChatType
+	);
+
+	return RET_OK;
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -6286,51 +6476,36 @@ bool classUSER::Recv_cli_P_STORE_BUY_REQ( t_PACKET *pPacket )
 				pStoreOWNER->m_Inventory.m_i64Money += biNeedMoney;
 
 				{
-					const unsigned int uiQuantity =
-						(unsigned int)sSubITEM.GetQuantity();
-
-					const char* szItemName = ITEM_NAME(
-						sSubITEM.GetTYPE(),
-						sSubITEM.GetItemNO()
-					);
-
-					const std::string strZuly =
-						FormatOfflineVendingZuly(biNeedMoney);
-
-					char szSellerLog[256];
-					char szBuyerLog[256];
-
-					sprintf(
-						szSellerLog,
-						"Sold %u %s for %sz.",
-						uiQuantity,
-						szItemName ? szItemName : "Unknown Item",
-						strZuly.c_str()
-					);
-
-					sprintf(
-						szBuyerLog,
-						"Bought %u %s for %sz.",
-						uiQuantity,
-						szItemName ? szItemName : "Unknown Item",
-						strZuly.c_str()
-					);
-
 					if (pStoreOWNER->m_bOfflineVending)
 					{
-						pStoreOWNER->m_OfflineVendingLogs.push_back(szSellerLog);
+						tagOfflineVendingItemLog log;
+
+						log.m_btMessageType =
+							ITEM_LINK_MSG_SOLD;
+
+						log.m_i64Zuly =
+							biNeedMoney;
+
+						log.m_Item =
+							sSubITEM;
+
+						pStoreOWNER->m_OfflineVendingLogs.push_back(
+							log
+						);
 					}
 					else
 					{
-						pStoreOWNER->Send_gsv_WHISPER(
-							"VENDOR",
-							szSellerLog
+						pStoreOWNER->Send_gsv_ITEM_LINK_MESSAGE(
+							ITEM_LINK_MSG_SOLD,
+							sSubITEM,
+							biNeedMoney
 						);
 					}
 
-					this->Send_gsv_WHISPER(
-						"VENDOR",
-						szBuyerLog
+					this->Send_gsv_ITEM_LINK_MESSAGE(
+						ITEM_LINK_MSG_BOUGHT,
+						sSubITEM,
+						biNeedMoney
 					);
 				}
 				
@@ -6500,51 +6675,36 @@ bool classUSER::Recv_cli_P_STORE_SELL_REQ( t_PACKET *pPacket )
 				pWishITEM->SubtractOnly( sSubITEM );		// 구매한 양만큼 제거
 
 				{
-					const unsigned int uiQuantity =
-						(unsigned int)sSubITEM.GetQuantity();
-
-					const char* szItemName = ITEM_NAME(
-						sSubITEM.GetTYPE(),
-						sSubITEM.GetItemNO()
-					);
-
-					const std::string strZuly =
-						FormatOfflineVendingZuly(dwNeedMoney);
-
-					char szBuyerLog[256];
-					char szSellerLog[256];
-
-					sprintf(
-						szBuyerLog,
-						"Bought %u %s for %sz.",
-						uiQuantity,
-						szItemName ? szItemName : "Unknown Item",
-						strZuly.c_str()
-					);
-
-					sprintf(
-						szSellerLog,
-						"Sold %u %s for %sz.",
-						uiQuantity,
-						szItemName ? szItemName : "Unknown Item",
-						strZuly.c_str()
-					);
-
 					if (pStoreOWNER->m_bOfflineVending)
 					{
-						pStoreOWNER->m_OfflineVendingLogs.push_back(szBuyerLog);
+						tagOfflineVendingItemLog log;
+
+						log.m_btMessageType =
+							ITEM_LINK_MSG_BOUGHT;
+
+						log.m_i64Zuly =
+							dwNeedMoney;
+
+						log.m_Item =
+							sSubITEM;
+
+						pStoreOWNER->m_OfflineVendingLogs.push_back(
+							log
+						);
 					}
 					else
 					{
-						pStoreOWNER->Send_gsv_WHISPER(
-							"VENDOR",
-							szBuyerLog
+						pStoreOWNER->Send_gsv_ITEM_LINK_MESSAGE(
+							ITEM_LINK_MSG_BOUGHT,
+							sSubITEM,
+							dwNeedMoney
 						);
 					}
 
-					this->Send_gsv_WHISPER(
-						"VENDOR",
-						szSellerLog
+					this->Send_gsv_ITEM_LINK_MESSAGE(
+						ITEM_LINK_MSG_SOLD,
+						sSubITEM,
+						dwNeedMoney
 					);
 				}
 
@@ -9244,6 +9404,10 @@ int classUSER::Proc_ZonePACKET( t_PACKET *pPacket )
 
         case CLI_CHAT :
             return Recv_cli_CHAT( pPacket );
+
+		case CLI_CHAT_ITEM_LINK:
+			return Recv_cli_CHAT_ITEM_LINK( pPacket );
+
         case CLI_WHISPER :
             return Recv_cli_WHISPER( pPacket );
         case CLI_SHOUT :
@@ -9802,22 +9966,27 @@ int	 classUSER::Proc(void)
 		this->GetZONE() &&
 		this->Get_SOCKET() != INVALID_SOCKET)
 	{
-		for (
-			std::vector<std::string>::iterator it =
-			this->m_OfflineVendingLogs.begin();
-
-			it != this->m_OfflineVendingLogs.end();
-			++it
-			)
+		if (!m_bOfflineVendingLogsSent)
 		{
-			this->Send_gsv_WHISPER(
-				"VENDOR",
-				const_cast<char*>(it->c_str())
-			);
-		}
+			for (
+				size_t i = 0;
+				i < m_OfflineVendingLogs.size();
+				++i
+				)
+			{
+				tagOfflineVendingItemLog& log =
+					m_OfflineVendingLogs[i];
 
-		this->m_OfflineVendingLogs.clear();
-		this->m_bOfflineVendingLogsSent = true;
+				Send_gsv_ITEM_LINK_MESSAGE(
+					log.m_btMessageType,
+					log.m_Item,
+					log.m_i64Zuly
+				);
+			}
+
+			m_OfflineVendingLogs.clear();
+			m_bOfflineVendingLogsSent = true;
+		}
 	}
 
 	// 존안에 있을때 처리되는 함수다...

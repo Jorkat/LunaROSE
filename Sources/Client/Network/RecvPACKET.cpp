@@ -50,7 +50,7 @@ $Header: /Client/Network/RecvPACKET.cpp 690   05-10-27 10:18a Choo0219 $
 #include "../interface/dlgs/ExchangeDlg.h"
 #include "../interface/dlgs/CCommDlg.h"
 #include "../interface/icon/ciconitem.h"
-
+#include "../Interface/CItemLink.h"
 
 #include "../interface/command/CTCmdHotExec.h"
 #include "../interface/command/CTCmdNumberInput.h"
@@ -528,11 +528,7 @@ void CRecvPACKET::Recv_gsv_INIT_DATA ()
 {
 	m_pRecvPacket->m_gsv_INIT_DATA.m_iRandomSEED;
 	m_pRecvPacket->m_gsv_INIT_DATA.m_wRandomINDEX;
-#ifdef FRAROSE
-	g_itMGR.AppendChatMsg("Bienvenu sur FraRose Online.",IT_MGR::CHAT_TYPE_SYSTEM);
-	g_itMGR.AppendChatMsg("Ne divulgez jamais votre nom de compte ou mot de passe ?qui que ce soit, nos admin ne vous le demanderons jamais.",IT_MGR::CHAT_TYPE_SYSTEM);
-	g_itMGR.AppendChatMsg("Bon jeu!.",IT_MGR::CHAT_TYPE_SYSTEM, D3DCOLOR_ARGB( 255, 255, 255, 255));
-#endif
+	g_itMGR.AppendChatMsg("Welcome to LunaROSE.",IT_MGR::CHAT_TYPE_SYSTEM, D3DCOLOR_ARGB(255, 100, 255, 100));
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -904,7 +900,7 @@ void CRecvPACKET::Recv_gsv_CHAT ()
 			//*/
 		}
 
-		g_itMGR.AppendChatMsg( CStr::Printf("%s>%s", pCHAR->Get_NAME(), szMsg), IT_MGR::CHAT_TYPE_ALL );
+		g_itMGR.AppendChatMsg( CStr::Printf("%s: %s", pCHAR->Get_NAME(), szMsg), IT_MGR::CHAT_TYPE_ALL );
 
 		g_UIMed.AddChatMsg( m_pRecvPacket->m_gsv_CHAT.m_wObjectIDX, szMsg );
 
@@ -912,6 +908,288 @@ void CRecvPACKET::Recv_gsv_CHAT ()
 		g_Cheat.DoCheat( szMsg );
 #endif
 
+	}
+}
+
+void CRecvPACKET::Recv_gsv_CHAT_ITEM_LINK()
+{
+	if (m_pRecvPacket == NULL)
+		return;
+
+	if (m_pRecvPacket->m_HEADER.m_nSize <
+		sizeof(gsv_CHAT_ITEM_LINK))
+	{
+		return;
+	}
+
+	const WORD wObjectIDX =
+		m_pRecvPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_wObjectIDX;
+
+	const BYTE btChatType =
+		m_pRecvPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_btChatType;
+
+	if (btChatType > ITEM_LINK_CHAT_CLAN)
+		return;
+
+	CObjAVT* pCHAR =
+		g_pObjMGR->Get_ClientCharAVT(
+			wObjectIDX,
+			false
+		);
+
+	if (pCHAR == NULL)
+		return;
+
+	const char* pszMsg =
+		m_pRecvPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_szMessage;
+
+	if (pszMsg == NULL ||
+		pszMsg[0] == '\0')
+	{
+		return;
+	}
+
+	tagITEM item;
+	item.Clear();
+
+	item.m_wLSB =
+		m_pRecvPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_ITEM
+		.m_wLSB;
+
+	item.m_dwMSB =
+		m_pRecvPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_ITEM
+		.m_dwMSB;
+
+	if (item.IsEmpty())
+		return;
+
+	CItemLink itemLink(item);
+
+	if (!itemLink.IsValid())
+		return;
+
+	const std::string strMessage =
+		pszMsg;
+
+	const std::string strItemToken =
+		itemLink.m_strDisplayName;
+
+	const std::string::size_type iItemPosition =
+		strMessage.find(strItemToken);
+
+	DWORD dwTextColor =
+		g_dwWHITE;
+
+	switch (btChatType)
+	{
+	case ITEM_LINK_CHAT_NORMAL:
+		dwTextColor = g_dwWHITE;
+		break;
+
+	case ITEM_LINK_CHAT_SHOUT:
+		dwTextColor = D3DCOLOR_ARGB(255, 189, 250, 255);
+		break;
+
+	case ITEM_LINK_CHAT_PARTY:
+		dwTextColor = D3DCOLOR_ARGB(255, 201, 163, 255);
+		break;
+
+	case ITEM_LINK_CHAT_CLAN:
+		dwTextColor = D3DCOLOR_ARGB(255, 255, 228, 122);
+		break;
+
+	default:
+		break;
+	}
+
+	bool bShowChatBubble =
+		false;
+
+	switch (btChatType)
+	{
+	case ITEM_LINK_CHAT_NORMAL:
+		bShowChatBubble = true;
+		break;
+
+	case ITEM_LINK_CHAT_SHOUT:
+	case ITEM_LINK_CHAT_PARTY:
+	case ITEM_LINK_CHAT_CLAN:
+		bShowChatBubble = false;
+		break;
+
+	case ITEM_LINK_CHAT_WHISPER:
+	default:
+		return;
+	}
+
+	/*
+		Bouw de kanaaltag en spelersnaam één keer op.
+	*/
+	std::string strChannelPrefix;
+
+	switch (btChatType)
+	{
+	case ITEM_LINK_CHAT_SHOUT:
+		strChannelPrefix = "[Shout] ";
+		break;
+
+	case ITEM_LINK_CHAT_PARTY:
+		strChannelPrefix = "[Party] ";
+		break;
+
+	case ITEM_LINK_CHAT_CLAN:
+		strChannelPrefix = "[Clan] ";
+		break;
+
+	case ITEM_LINK_CHAT_NORMAL:
+	default:
+		break;
+	}
+
+	strChannelPrefix.append(
+		pCHAR->Get_NAME()
+	);
+
+	strChannelPrefix.append(": ");
+
+	/*
+		Volledig fallbackbericht zonder klikbare link.
+	*/
+	std::string strFallbackMessage =
+		strChannelPrefix;
+
+	strFallbackMessage.append(
+		pszMsg
+	);
+
+	/*
+		De zichtbare itemnaam moet exact in het bericht voorkomen.
+		Anders tonen we het bericht als gewone tekst.
+	*/
+	if (iItemPosition ==
+		std::string::npos)
+	{
+		switch (btChatType)
+		{
+		case ITEM_LINK_CHAT_PARTY:
+			g_itMGR.AppendChatMsg(
+				strFallbackMessage.c_str(),
+				IT_MGR::CHAT_TYPE_PARTY
+			);
+			break;
+
+		case ITEM_LINK_CHAT_CLAN:
+			g_itMGR.AppendChatMsg(
+				strFallbackMessage.c_str(),
+				IT_MGR::CHAT_TYPE_CLAN
+			);
+			break;
+
+		default:
+			g_itMGR.AppendChatMsg(
+				strFallbackMessage.c_str(),
+				IT_MGR::CHAT_TYPE_ALL
+			);
+			break;
+		}
+
+		if (bShowChatBubble)
+		{
+			g_UIMed.AddChatMsg(
+				wObjectIDX,
+				pszMsg
+			);
+		}
+
+		return;
+	}
+
+	std::string strPrefix =
+		strChannelPrefix;
+
+	strPrefix.append(
+		strMessage.substr(
+			0,
+			iItemPosition
+		)
+	);
+
+	const std::string::size_type iSuffixPosition =
+		iItemPosition +
+		strItemToken.length();
+
+	std::string strSuffix;
+
+	if (iSuffixPosition <
+		strMessage.length())
+	{
+		strSuffix =
+			strMessage.substr(
+				iSuffixPosition
+			);
+	}
+
+	CTDialog* pDialog =
+		g_itMGR.FindDlg(
+			DLG_TYPE_CHAT
+		);
+
+	if (pDialog != NULL)
+	{
+		CChatDLG* pChatDlg =
+			(CChatDLG*)pDialog;
+
+		pChatDlg->AppendItemLinkMessageByChatType(
+			btChatType,
+			strPrefix.c_str(),
+			item,
+			strSuffix.c_str(),
+			dwTextColor
+		);
+	}
+	else
+	{
+		switch (btChatType)
+		{
+		case ITEM_LINK_CHAT_PARTY:
+			g_itMGR.AppendChatMsg(
+				strFallbackMessage.c_str(),
+				IT_MGR::CHAT_TYPE_PARTY
+			);
+			break;
+
+		case ITEM_LINK_CHAT_CLAN:
+			g_itMGR.AppendChatMsg(
+				strFallbackMessage.c_str(),
+				IT_MGR::CHAT_TYPE_CLAN
+			);
+			break;
+
+		default:
+			g_itMGR.AppendChatMsg(
+				strFallbackMessage.c_str(),
+				IT_MGR::CHAT_TYPE_ALL
+			);
+			break;
+		}
+	}
+
+	if (bShowChatBubble)
+	{
+		g_UIMed.AddChatMsg(
+			wObjectIDX,
+			pszMsg
+		);
 	}
 }
 
@@ -934,7 +1212,7 @@ void CRecvPACKET::Recv_gsv_PARTY_CHAT()
 			szMsg = tMsg;
 			//*/
 		}
-		g_itMGR.AppendChatMsg( CStr::Printf("%s>%s", member.m_strName.c_str(), szMsg), IT_MGR::CHAT_TYPE_PARTY );
+		g_itMGR.AppendChatMsg( CStr::Printf("[Party] %s: %s", member.m_strName.c_str(), szMsg), IT_MGR::CHAT_TYPE_PARTY );
 		g_UIMed.AddChatMsg( m_pRecvPacket->m_gsv_CHAT.m_wObjectIDX, szMsg );
 	}
 	_RPT1( _CRT_WARN,"Recv_gsv_PARTY_CHAT_2(%d)\n" ,g_GameDATA.GetGameTime() );
@@ -1038,7 +1316,7 @@ void CRecvPACKET::Recv_gsv_WHISPER()
 		{
 			sprintf(
 				buffer,
-				"[%s]%s>%s",
+				"[%s] %s: %s",
 				STR_WHISPER,
 				szAccount,
 				szMsg
@@ -1055,7 +1333,7 @@ void CRecvPACKET::Recv_gsv_WHISPER()
 			{
 				sprintf(
 					buffer,
-					"[%s]%s>%s",
+					"[%s] %s: %s",
 					STR_WHISPER,
 					szAccount,
 					szMsg
@@ -1103,7 +1381,7 @@ void CRecvPACKET::Recv_gsv_SHOUT ()
 		//*/
 	}
 
-	g_itMGR.AppendChatMsg( CStr::Printf("[%s]%s>%s",STR_SHOUT, szAccount, szMsg), IT_MGR::CHAT_TYPE_SHOUT);
+	g_itMGR.AppendChatMsg( CStr::Printf("[%s] %s: %s",STR_SHOUT, szAccount, szMsg), IT_MGR::CHAT_TYPE_SHOUT);
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -2742,6 +3020,78 @@ void CRecvPACKET::Recv_gsv_BAG_RESULT()
 }
 
 
+void CRecvPACKET::Recv_gsv_ITEM_LINK_MESSAGE()
+{
+	gsv_ITEM_LINK_MESSAGE& packet =
+		m_pRecvPacket->m_gsv_ITEM_LINK_MESSAGE;
+
+	CChatDLG* pChatDlg =
+		g_itMGR.GetChatDLG();
+
+	if (pChatDlg == NULL)
+		return;
+
+	tagITEM item =
+		packet.m_ITEM;
+
+	if (item.IsEmpty())
+		return;
+
+	unsigned int uiQuantity =
+		(unsigned int)packet.m_dwQuantity;
+
+	if (uiQuantity == 0)
+		uiQuantity = 1;
+
+	char szPrefix[128];
+	char szSuffix[128];
+
+	ZeroMemory(szPrefix, sizeof(szPrefix));
+	ZeroMemory(szSuffix, sizeof(szSuffix));
+
+	switch (packet.m_btMessageType)
+	{
+	case ITEM_LINK_MSG_BOUGHT:
+		sprintf(
+			szPrefix,
+			"BOUGHT: %u ",
+			uiQuantity
+		);
+		break;
+
+	case ITEM_LINK_MSG_SOLD:
+		sprintf(
+			szPrefix,
+			"SOLD: %u ",
+			uiQuantity
+		);
+		break;
+
+	default:
+		sprintf(
+			szPrefix,
+			"[ITEM] %u ",
+			uiQuantity
+		);
+		break;
+	}
+
+	sprintf(
+		szSuffix,
+		" for %I64dz.",
+		packet.m_i64Zuly
+	);
+
+	const DWORD dwVendorColor =
+		D3DCOLOR_ARGB(255, 255, 255, 0);
+
+	pChatDlg->AppendItemLinkMessage(
+		szPrefix,
+		item,
+		szSuffix,
+		dwVendorColor
+	);
+}
 
 
 //-------------------------------------------------------------------------------------------------
@@ -2795,12 +3145,100 @@ void CRecvPACKET::Recv_gsv_GET_FIELDITEM_REPLY ()
 
 	switch( m_pRecvPacket->m_gsv_GET_FIELDITEM_REPLY.m_btResult ) 
 	{
-	case REPLY_GET_FIELDITEM_REPLY_OK	 :
-		// 인벤토리에 추가...
-		g_itMGR.AppendChatMsg( m_pRecvPacket->m_gsv_GET_FIELDITEM_REPLY.m_ITEM.GettingMESSAGE(m_pRecvPacket->m_gsv_GET_FIELDITEM_REPLY.m_nInventoryListNO), IT_MGR::CHAT_TYPE_SYSTEM );
+	case REPLY_GET_FIELDITEM_REPLY_OK:
+	{
+		tagITEM item =
+			m_pRecvPacket
+			->m_gsv_GET_FIELDITEM_REPLY
+			.m_ITEM;
 
-		if( g_pAVATAR )
-			g_pAVATAR->Add_CatchITEM( m_pRecvPacket->m_gsv_GET_FIELDITEM_REPLY.m_nInventoryListNO, m_pRecvPacket->m_gsv_GET_FIELDITEM_REPLY.m_ITEM );
+		if (item.GetTYPE() == ITEM_TYPE_MONEY)
+		{
+			g_itMGR.AppendChatMsg(
+				m_pRecvPacket
+				->m_gsv_GET_FIELDITEM_REPLY
+				.m_ITEM.GettingMESSAGE(
+					m_pRecvPacket
+					->m_gsv_GET_FIELDITEM_REPLY
+					.m_nInventoryListNO
+				),
+				IT_MGR::CHAT_TYPE_SYSTEM
+			);
+		}
+		else
+		{
+			CChatDLG* pChatDlg =
+				g_itMGR.GetChatDLG();
+
+			if (pChatDlg != NULL)
+			{
+				unsigned int uiQuantity = 1;
+
+				if (item.IsEnableDupCNT())
+				{
+					uiQuantity =
+						(unsigned int)item.GetQuantity();
+
+					if (uiQuantity == 0)
+						uiQuantity = 1;
+				}
+
+				char szPrefix[128];
+				char szSuffix[64];
+
+				sprintf(
+					szPrefix,
+					"You have obtained "
+				);
+
+				sprintf(
+					szSuffix,
+					" x %u.",
+					uiQuantity
+				);
+
+				const DWORD dwDropColor =
+					D3DCOLOR_ARGB(
+						255,
+						255,
+						224,
+						229
+					);
+
+				pChatDlg->AppendItemLinkMessage(
+					szPrefix,
+					item,
+					szSuffix,
+					dwDropColor
+				);
+			}
+			else
+			{
+				g_itMGR.AppendChatMsg(
+					m_pRecvPacket
+					->m_gsv_GET_FIELDITEM_REPLY
+					.m_ITEM.GettingMESSAGE(
+						m_pRecvPacket
+						->m_gsv_GET_FIELDITEM_REPLY
+						.m_nInventoryListNO
+					),
+					IT_MGR::CHAT_TYPE_SYSTEM
+				);
+			}
+		}
+
+		if (g_pAVATAR)
+		{
+			g_pAVATAR->Add_CatchITEM(
+				m_pRecvPacket
+				->m_gsv_GET_FIELDITEM_REPLY
+				.m_nInventoryListNO,
+				m_pRecvPacket
+				->m_gsv_GET_FIELDITEM_REPLY
+				.m_ITEM
+			);
+		}
+	}
 	case REPLY_GET_FIELDITEM_REPLY_NONE :
 		if ( pITEM ) 
 		{

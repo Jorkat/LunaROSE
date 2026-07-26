@@ -1,14 +1,18 @@
-
 #ifndef _CHATTING_DLG_H
 #define _CHATTING_DLG_H
+
 #include <vector>
 #include <queue>
+#include <map>
+
 #include "TDialog.h"
 #include "IActionListener.h"
+#include "../../Common/CItem.h"
 
-/// 0: false, 1: true, 2:true(can't change)
-struct ChatFilter{
-	BYTE	Filters[6];
+/// 0: false, 1: true, 2: true (can't change)
+struct ChatFilter
+{
+	BYTE Filters[6];
 };
 
 
@@ -21,28 +25,39 @@ struct ChatFilter{
 * @Author		최종진
 * @Date			2005/9/12
 */
-class CChatDLG : public CTDialog, public IActionListener
+class CChatDLG :
+	public CTDialog,
+	public IActionListener
 {
-
 public:
 	CChatDLG();
 	virtual ~CChatDLG();
 
-	virtual bool			Create( const char* IDD );
-	virtual unsigned int	Process( UINT uiMsg,WPARAM wParam,LPARAM lParam );
-	virtual void			Update( POINT ptMouse );
-	virtual void			Show();
+	virtual bool Create(const char* IDD);
 
-	virtual unsigned		ActionPerformed( CActionEvent* e );
+	virtual unsigned int Process(
+		UINT uiMsg,
+		WPARAM wParam,
+		LPARAM lParam
+	);
 
+	virtual void Update(POINT ptMouse);
+	virtual void Show();
 
-	ChatFilter& GetCurrentTabFilter( );
-	void		SetCurrentTabFilter( ChatFilter& filter );
+	virtual unsigned ActionPerformed(
+		CActionEvent* e
+	);
 
+	ChatFilter& GetCurrentTabFilter();
 
-	enum{
+	void SetCurrentTabFilter(
+		ChatFilter& filter
+	);
+
+	enum
+	{
 		IID_BTN_FILTER = 10,
-		IID_EDITBOX	= 15,
+		IID_EDITBOX = 15,
 
 		IID_LISTBOX_ALL = 20,
 		IID_SCROLLBAR_ALL = 21,
@@ -50,7 +65,7 @@ public:
 		IID_LISTBOX_WHISPER = 25,
 		IID_SCROLLBAR_WHISPER = 26,
 
-		IID_LISTBOX_TRADE	= 30,
+		IID_LISTBOX_TRADE = 30,
 		IID_SCROLLBAR_TRADE = 31,
 
 		IID_LISTBOX_PARTY = 35,
@@ -62,22 +77,21 @@ public:
 		IID_LISTBOX_ALLIED = 45,
 		IID_SCROLLBAR_ALLIED = 46,
 
-		IID_RADIOBOX	= 50,
-		IID_BTN_ALL		= 51,
+		IID_RADIOBOX = 50,
+		IID_BTN_ALL = 51,
 		IID_BTN_WHISPER = 52,
-		IID_BTN_TRADE   = 53,
-		IID_BTN_PARTY	= 54,
-		IID_BTN_CLAN	= 55,
-		IID_BTN_ALLIED  = 56,
-
+		IID_BTN_TRADE = 53,
+		IID_BTN_PARTY = 54,
+		IID_BTN_CLAN = 55,
+		IID_BTN_ALLIED = 56,
 
 		IID_BTN_CAPTURE = 60,
 
 		IDD_LISTBOX_TOP = 75,
 		IDD_SCROLLBAR_TOP = 76,
-		IDD_BTN_SCROLLDOWN = 100,
+
+		IDD_BTN_SCROLLDOWN = 100
 	};
-	
 
 	enum
 	{
@@ -87,31 +101,86 @@ public:
 		FILTER_PARTY,
 		FILTER_CLAN,
 		FILTER_WHISPER,
-		FILTER_ALLIED,
+		FILTER_ALLIED
 	};
 
-	void		SetChatBlock( DWORD BlockTime );
+	void SetChatBlock(DWORD BlockTime);
+	void SetChatUnBlock();
 
-	void		SetChatUnBlock();
+	void AppendMsg(
+		const char* pszMsg,
+		DWORD color,
+		int iType
+	);
 
-	void		AppendMsg( const char* pszMsg, DWORD color, int iType );
-	void		AppendMsg2( const char* pszMsg, DWORD color, int iType );
-	void		SendChatMsgRepeat();
-	void		SetEnableShoutRestrict();									/// 외치기 시간 제한 설정
-	void		SetDisableShoutRestrict();									/// 외치기 시간 제한 없앰
+	void AppendMsg2(
+		const char* pszMsg,
+		DWORD color,
+		int iType
+	);
 
-	int			GetLineCount();
-	const char* GetLineString( int index );
+	bool AppendItemLinkMessage(
+		const char* pszPrefix,
+		const tagITEM& item,
+		const char* pszSuffix,
+		DWORD dwTextColor =
+		D3DCOLOR_ARGB(
+			255,
+			255,
+			255,
+			255
+		)
+	);
+
+	bool AppendItemLinkMessageToListBox(
+		int iListBoxID,
+		const char* pszPrefix,
+		const tagITEM& item,
+		const char* pszSuffix,
+		DWORD dwTextColor
+	);
+
+	bool AppendItemLinkMessageByChatType(
+		BYTE btChatType,
+		const char* pszPrefix,
+		const tagITEM& item,
+		const char* pszSuffix,
+		DWORD dwTextColor
+	);
+
+	bool InsertItemLinkIntoChat(
+		const tagITEM& item,
+		short nInventoryIndex
+	);
+
+	void SendChatMsgRepeat();
+
+	void SetEnableShoutRestrict();
+	void SetDisableShoutRestrict();
+
+	int GetLineCount();
+
+	const char* GetLineString(
+		int index
+	);
 
 protected:
+	bool On_LButtonUP(
+		unsigned iProcID
+	);
 
-	bool	On_LButtonUP( unsigned iProcID);
-	void	OnLButtonDown( unsigned uiProcID, WPARAM wParam , LPARAM lParam );
+	void OnLButtonDown(
+		unsigned uiProcID,
+		WPARAM wParam,
+		LPARAM lParam
+	);
 
-	void	SendChatMsg( char* szMsg );
+	void SendChatMsg(
+		char* szMsg
+	);
 
-
-	enum{
+	enum
+	{
 		TAB_ALL = 1,
 		TAB_WHISPER,
 		TAB_TRADE,
@@ -120,12 +189,13 @@ protected:
 		TAB_ALLIED,
 		TAB_MAX
 	};
-	void	TabSelected( int iTab );
 
+	void TabSelected(
+		int iTab
+	);
 
-
-
-	enum{
+	enum
+	{
 		CHAT_NORMAL,
 		CHAT_SHOUT,
 		CHAT_WHISPER,
@@ -134,64 +204,120 @@ protected:
 		CHAT_OPEN_HELP,
 		CHAT_CLAN,
 		CHAT_TRADE,
-		CHAT_ALLIED,
+		CHAT_ALLIED
 	};
 
-	int		ChatParser(std::string stMsg, std::string& stRealMsg, std::string& stTargetID);
-	
-	bool	IsChatBlock();
-	void	SetFocusEditBox( unsigned iID );
-	int		GetActiveListBox();
-	int		GetActiveScrollBar();
-	void	AppendMsg2sys( const char* pszMsg, DWORD dwColor , int iFilterType );
-	void	AppendMsg2All( const char* pszMsg, DWORD dwColor , int iFilterType );
-	void	AppendMsg2Whisper( const char* pszMsg, DWORD dwColor , int iFilterType );
-	void	AppendMsg2Trade( const char* pszMsg, DWORD dwColor , int iFilterType );
-	void	AppendMsg2Party( const char* pszMsg, DWORD dwColor , int iFilterType );
-	void	AppendMsg2Clan( const char* pszMsg, DWORD dwColor , int iFilterType );
-	void	AppendMsg2Allied( const char* pszMsg, DWORD dwColor , int iFilterType );
-	void	AppendMsg2ListBox( int iListBoxID, int iScrollBarID , const char* pszMsg, DWORD dwColor );
+	int ChatParser(
+		std::string stMsg,
+		std::string& stRealMsg,
+		std::string& stTargetID
+	);
 
-	void	ActiveListBoxMoveEnd();
+	bool IsChatBlock();
+
+	void SetFocusEditBox(
+		unsigned iID
+	);
+
+	int GetActiveListBox();
+	int GetActiveScrollBar();
+
+	void AppendMsg2sys(
+		const char* pszMsg,
+		DWORD dwColor,
+		int iFilterType
+	);
+
+	void AppendMsg2All(
+		const char* pszMsg,
+		DWORD dwColor,
+		int iFilterType
+	);
+
+	void AppendMsg2Whisper(
+		const char* pszMsg,
+		DWORD dwColor,
+		int iFilterType
+	);
+
+	void AppendMsg2Trade(
+		const char* pszMsg,
+		DWORD dwColor,
+		int iFilterType
+	);
+
+	void AppendMsg2Party(
+		const char* pszMsg,
+		DWORD dwColor,
+		int iFilterType
+	);
+
+	void AppendMsg2Clan(
+		const char* pszMsg,
+		DWORD dwColor,
+		int iFilterType
+	);
+
+	void AppendMsg2Allied(
+		const char* pszMsg,
+		DWORD dwColor,
+		int iFilterType
+	);
+
+	void AppendMsg2ListBox(
+		int iListBoxID,
+		int iScrollBarID,
+		const char* pszMsg,
+		DWORD dwColor
+	);
+
+	void ActiveListBoxMoveEnd();
 
 protected:
 	/// 도배 금지 기능에 사용되는 멤버들
-	std::queue<DWORD>	m_PrevSendMessageTimes;
-	int					m_iCheckChatCount;///3
-	DWORD				m_dwCheckChatTime;///5 * 1000
+	std::queue<DWORD> m_PrevSendMessageTimes;
+
+	int m_iCheckChatCount;
+	DWORD m_dwCheckChatTime;
 
 	/// GM명령어중 채팅금지에 사용되는 멤버들
-	bool			m_bChatBlock;				
-	DWORD			m_dwChatBlockStartTime;
-	DWORD			m_dwChatBlockTime;
+	bool m_bChatBlock;
+	DWORD m_dwChatBlockStartTime;
+	DWORD m_dwChatBlockTime;
 
 	/// 외치기 시간 제한에 사용되는 멤버
-	bool	m_bCheckShoutRestrict;
-	DWORD   m_dwShoutRestrictTime;
-	DWORD   m_dwPrevUseShoutTime;
-	
+	bool m_bCheckShoutRestrict;
+	DWORD m_dwShoutRestrictTime;
+	DWORD m_dwPrevUseShoutTime;
 
+	std::string m_strLastSendMsg;
+	int m_iSelectedTab;
 
-	//DWORD   m_dwChatRestrictTime;	///사용안함
-	//DWORD   m_dwPrevSendChatTime; ///사용안함
+	short m_nChatLineCNT;
 
-	std::string				m_strLastSendMsg;					/// 마지막 서버에 보낸 입력글 저장
-	int						m_iSelectedTab;						/// 현재 탭 구분
+	static int m_iCaptureCount;
 
-	short					m_nChatLineCNT;						/// 채팅 라인수 
-	static					int m_iCaptureCount;	
+	std::vector<ChatFilter> m_Filters;
 
-	std::vector< ChatFilter >		m_Filters;
+	/// 다국어 지원용
+	std::vector<std::wstring> m_ShoutCommands;
+	std::vector<std::wstring> m_TradeCommands;
+	std::vector<std::wstring> m_WhisperCommands;
+	std::vector<std::wstring> m_ClanCommands;
+	std::vector<std::wstring> m_PartyCommands;
+	std::vector<std::wstring> m_HelpCommands;
+	std::vector<std::wstring> m_AlliedCommands;
+	std::vector<std::wstring> m_Spaces;
 
+	std::map<int, tagITEM> m_ItemLinkItems;
 
-	/// 다국어 지원용 : 2바이트문자에서도 동작할수 있도록 유니코드로 등록
-	std::vector< std::wstring >		m_ShoutCommands;			
-	std::vector< std::wstring > 	m_TradeCommands;
-	std::vector< std::wstring >		m_WhisperCommands;
-	std::vector< std::wstring >		m_ClanCommands;
-	std::vector< std::wstring >		m_PartyCommands;
-	std::vector< std::wstring >		m_HelpCommands;
-	std::vector< std::wstring >		m_AlliedCommands;
-	std::vector< std::wstring >		m_Spaces;
+	int m_iNextItemLinkID;
+
+	tagITEM m_PendingChatItemLink;
+
+	short m_nPendingChatItemInventoryIndex;
+
+	bool m_bHasPendingChatItemLink;
 };
+
 #endif

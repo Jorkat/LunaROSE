@@ -124,7 +124,7 @@
 
 const D3DCOLOR c_dwChatColorAll		= D3DCOLOR_ARGB( 255,255,255,255 );
 const D3DCOLOR c_dwChatColorShout	= D3DCOLOR_ARGB( 255,189,250,255 );
-const D3DCOLOR c_dwChatColorParty	= D3DCOLOR_ARGB( 255,255,237,140 );
+const D3DCOLOR c_dwChatColorParty	= D3DCOLOR_ARGB( 255,201,163,255 );
 const D3DCOLOR c_dwChatColorWhisper	= D3DCOLOR_ARGB( 255,201,255,144 );
 const D3DCOLOR c_dwChatColorNotice	= D3DCOLOR_ARGB( 255,255,188,172 );
 const D3DCOLOR c_dwChatColorSystem	= D3DCOLOR_ARGB( 255,255,224,229 );

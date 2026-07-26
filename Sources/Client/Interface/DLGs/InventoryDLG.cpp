@@ -170,9 +170,14 @@ void CInventoryDLG::DrawWeightANDGold()
 	::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL ], true, &rt,D3DCOLOR_XRGB( 255, 240, 0 ), DT_RIGHT|DT_VCENTER, "%d", g_pAVATAR->Get_MONEY() );
 }
 
-unsigned int CInventoryDLG::Process(UINT uiMsg,WPARAM wParam,LPARAM lParam)
+unsigned int CInventoryDLG::Process(
+	UINT uiMsg,
+	WPARAM wParam,
+	LPARAM lParam
+)
 {
 	unsigned iProcID = 0;
+
 	if( iProcID = CTDialog::Process(uiMsg,wParam,lParam)) 
 	{
 		///Slots처리

@@ -4,6 +4,7 @@
 #include "../interfacetype.h"
 #include "../dlgs/subclass/cslot.h"
 #include "../it_mgr.h"
+#include "../dlgs/ChattingDlg.h"
 #include "../TypeResource.h"
 #include "../IO_ImageRes.h"
 #include "../slotcontainer/CItemSlot.h"
@@ -403,10 +404,20 @@ const char*	CIconItem::GetName()
 	return CIcon::GetName();	
 }
 
-unsigned CIconItem::Process(unsigned uiMsg, WPARAM wParam, LPARAM lParam)
+unsigned CIconItem::Process(
+	unsigned uiMsg,
+	WPARAM wParam,
+	LPARAM lParam
+)
 {
-	if (uiMsg != WM_LBUTTONDOWN || !m_pItem)
+	if (uiMsg != WM_LBUTTONDOWN ||
+		!m_pItem)
+	{
 		return 0;
+	}
+
+	const bool isShiftDown =
+		(wParam & MK_SHIFT) != 0;
 
 	const bool isAltDown =
 		(GetAsyncKeyState(VK_MENU) & 0x8000) != 0;
@@ -414,19 +425,49 @@ unsigned CIconItem::Process(unsigned uiMsg, WPARAM wParam, LPARAM lParam)
 	const bool isCtrlDown =
 		(wParam & MK_CONTROL) != 0;
 
-	if (isAltDown)
+	if (isShiftDown)
+	{
+		tagITEM& item =
+			m_pItem->GetItem();
+
+		if (item.IsEmpty())
+			return uiMsg;
+
+		CTDialog* pDialog =
+			g_itMGR.FindDlg(DLG_TYPE_CHAT);
+
+		if (pDialog != NULL)
+		{
+			CChatDLG* pChatDlg =
+				(CChatDLG*)pDialog;
+
+			pChatDlg->Show();
+
+			pChatDlg->InsertItemLinkIntoChat(
+				item,
+				(short)m_pItem->GetIndex()
+			);
+
+			return uiMsg;
+		}
+	}
+	else if (isAltDown)
 	{
 		tagITEM& item = m_pItem->GetItem();
 
 		if (item.GetTYPE() == ITEM_TYPE_USE)
 		{
-			const int itemNo = item.GetItemNO();
-			const int bagID = USEITEM_BAG_ID(itemNo);
+			const int itemNo =
+				item.GetItemNO();
+
+			const int bagID =
+				USEITEM_BAG_ID(itemNo);
 
 			if (bagID > 0)
 			{
 				CBagPreviewDlg* pDlg =
-					(CBagPreviewDlg*)g_itMGR.FindDlg(
+					(CBagPreviewDlg*)
+					g_itMGR.FindDlg(
 						DLG_TYPE_BAG_PREVIEW
 					);
 
@@ -446,7 +487,9 @@ unsigned CIconItem::Process(unsigned uiMsg, WPARAM wParam, LPARAM lParam)
 	else if (isCtrlDown)
 	{
 		CTCmdAddItem2WishList* pCmd =
-			new CTCmdAddItem2WishList(m_pItem->GetItem());
+			new CTCmdAddItem2WishList(
+				m_pItem->GetItem()
+			);
 
 		g_itMGR.OpenMsgBox(
 			CStr::Printf(
@@ -454,7 +497,8 @@ unsigned CIconItem::Process(unsigned uiMsg, WPARAM wParam, LPARAM lParam)
 				m_pItem->GetName(),
 				STR_QUERY_REGIST_WISHLIST
 			),
-			CMsgBox::BT_OK | CMsgBox::BT_CANCEL,
+			CMsgBox::BT_OK |
+			CMsgBox::BT_CANCEL,
 			true,
 			0,
 			pCmd,

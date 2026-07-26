@@ -144,6 +144,153 @@ bool CObjCHAR::Send_gsv_CHAT( char *szMsg )
 
 	return true;
 }
+
+bool CObjCHAR::Send_gsv_CHAT_ITEM_LINK(
+	const char* pszMsg,
+	const tagITEM& item,
+	BYTE btChatType
+)
+{
+	if (pszMsg == NULL ||
+		pszMsg[0] == '\0')
+	{
+		return false;
+	}
+
+	if (this->GetZONE() == NULL)
+		return false;
+
+	if (btChatType > ITEM_LINK_CHAT_CLAN)
+		return false;
+
+	tagITEM itemCopy = item;
+
+	if (itemCopy.IsEmpty())
+		return false;
+
+	classPACKET* pCPacket =
+		Packet_AllocNLock();
+
+	if (pCPacket == NULL)
+		return false;
+
+	pCPacket->m_HEADER.m_wType =
+		GSV_CHAT_ITEM_LINK;
+
+	pCPacket->m_HEADER.m_nSize =
+		sizeof(gsv_CHAT_ITEM_LINK);
+
+	pCPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_wObjectIDX =
+		this->Get_INDEX();
+
+	pCPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_btChatType =
+		btChatType;
+
+	pCPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_ITEM
+		.m_wLSB =
+		itemCopy.m_wLSB;
+
+	pCPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_ITEM
+		.m_dwMSB =
+		itemCopy.m_dwMSB;
+
+	strncpy(
+		pCPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_szMessage,
+		pszMsg,
+		ITEM_LINK_CHAT_MSG_LENGTH - 1
+	);
+
+	pCPacket
+		->m_gsv_CHAT_ITEM_LINK
+		.m_szMessage[
+			ITEM_LINK_CHAT_MSG_LENGTH - 1
+		] = '\0';
+
+	switch (btChatType)
+	{
+	case ITEM_LINK_CHAT_NORMAL:
+	{
+		this->GetZONE()
+			->SendPacketToSectors(
+				this,
+				pCPacket
+			);
+
+		break;
+	}
+
+	case ITEM_LINK_CHAT_SHOUT:
+	{
+		this->GetZONE()
+			->SendShout(
+				this,
+				pCPacket
+			);
+
+		break;
+	}
+
+	case ITEM_LINK_CHAT_PARTY:
+	{
+		this->SendPacketToPARTY(
+			pCPacket
+		);
+
+		Packet_ReleaseNUnlock(
+			pCPacket
+		);
+
+		break;
+	}
+
+	case ITEM_LINK_CHAT_CLAN:
+	{
+		/*
+			Clan loopt via de WorldServer.
+			Dat voegen we afzonderlijk toe.
+		*/
+		Packet_ReleaseNUnlock(
+			pCPacket
+		);
+
+		return false;
+	}
+
+	case ITEM_LINK_CHAT_WHISPER:
+	{
+		/*
+			Whisper heeft ook een ontvanger nodig.
+		*/
+		Packet_ReleaseNUnlock(
+			pCPacket
+		);
+
+		return false;
+	}
+
+	default:
+	{
+		Packet_ReleaseNUnlock(
+			pCPacket
+		);
+
+		return false;
+	}
+	}
+
+	return true;
+}
+
 bool CObjCHAR::Send_gsv_SHOUT( char *szMsg )
 {
     classPACKET *pCPacket = Packet_AllocNLock ();

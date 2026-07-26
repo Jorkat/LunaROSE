@@ -103,3 +103,17 @@ Players can choose an unlocked title from the Character Information window. The 
 Players can select `None` to remove their active title. Staff-only titles are excluded from the normal title list.
 
 ![Player titles](images/player-titles.png)
+
+
+---
+
+
+### 11. Item Linking
+
+**Added:** An item linking system for chat messages and item notifications.
+
+Players can link items directly in chat, allowing other players to view the item's details and attributes by hovering over the linked item.
+
+Item links are supported in normal chat, party chat, shouts, item pickup messages, purchase messages, and personal shop sold messages.
+
+![Item Linking](images/item-link.png)

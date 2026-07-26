@@ -91,6 +91,11 @@ public :
 	void Give_DAMAGE (CObjCHAR *pTarget, uniDAMAGE sDamage, bool bDropItem=true);
 
 	bool  Send_gsv_CHAT ( char *szMsg );
+	bool  Send_gsv_CHAT_ITEM_LINK(
+		const char* pszMsg,
+		const tagITEM& item,
+		BYTE btChatType
+	);
 	bool  Send_gsv_SHOUT( char *szMsg );
 	void  Send_gsv_ANNOUNCE_CHAT( char *szMsg );
 	bool  Send_gsv_ALLIED_CHAT( char *szMsg );
