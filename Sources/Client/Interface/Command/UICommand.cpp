@@ -764,3 +764,13 @@ bool CTCmdChangeStateInterface::Exec( CTObject* pObj )
 	g_itMGR.ChangeState( m_state );
 	return true;
 }
+
+bool CTCmdStopNoExperience::Exec(CTObject* pObj)
+{
+	if (g_pNet == NULL)
+		return true;
+
+	g_pNet->Send_cli_STOP_NO_EXPERIENCE();
+
+	return true;
+}

@@ -1293,6 +1293,7 @@ Direct3D9: (ERROR) :RenderTargets are not lockable unless application specifies 
  CreateAdditionalSwapChain or Reset. Lockable render targets incur a performance cost on some graphics hardware.
 */
 
+
 void CGame::ScreenCAPTURE ()
 {
 	//홍근 : 스샷에 서버이름 날짜 그리기.
@@ -1303,7 +1304,7 @@ void CGame::ScreenCAPTURE ()
 
 		SYSTEMTIME SystemTime;
 		GetLocalTime( &SystemTime );			
-
+		/*
 		::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL_OUTLINE ], true, 820,720, D3DCOLOR_XRGB( 255, 255, 255),		
 						"%s \n%s \n%s %d, %d \n%d.%d.%d %d:%d:%d",
 						this->GetServerInfo().strServerName.c_str(),	// 서버 이름
@@ -1320,6 +1321,7 @@ void CGame::ScreenCAPTURE ()
 						SystemTime.wHour,
 						SystemTime.wMinute,
 						SystemTime.wSecond);
+		*/
 
 		::endSprite();
 		::endScene();		
@@ -1380,7 +1382,7 @@ void CGame::ScreenCAPTURE (SYSTEMTIME SystemTime)
 	{
 		::beginSprite( D3DXSPRITE_ALPHABLEND );	
 		// Text 넣는곳
-
+		/*
 		::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL_OUTLINE ], true, 820,720, D3DCOLOR_XRGB( 255, 255, 255),		
 			"%s \n%s \n%s %d, %d \n%d.%d.%d %d:%d",
 			this->GetServerInfo().strServerName.c_str(),	// 서버 이름
@@ -1396,6 +1398,7 @@ void CGame::ScreenCAPTURE (SYSTEMTIME SystemTime)
 			SystemTime.wDay,
 			SystemTime.wHour,
 			SystemTime.wMinute);
+		*/
 
 		::endSprite();
 		::endScene();		

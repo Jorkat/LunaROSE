@@ -46,6 +46,8 @@ public:
 		m_bWritable = true;
 		m_bVerified = false;
 		m_pSockNODE = NULL;
+		m_lPendingIO = 0;
+		m_lClosing = 0;
 	}
 
 	SOCKET Get_SOCKET()
@@ -53,134 +55,208 @@ public:
 		return m_Socket;
 	}
 
-	char*  Get_IP()
+	char* Get_IP()
 	{
 		return m_IP.Get();
 	}
 
-	DWORD  Get_CheckTIME()
+	DWORD Get_CheckTIME()
 	{
 		return m_dwCheckTIME;
 	}
 
 	void Clear_LIST(void);
 
+	void AddPendingIO()
+	{
+		::InterlockedIncrement(&m_lPendingIO);
+	}
+
+	LONG ReleasePendingIO()
+	{
+		return ::InterlockedDecrement(&m_lPendingIO);
+	}
+
+	LONG GetPendingIO() const
+	{
+		return m_lPendingIO;
+	}
+
+	bool IsClosing() const
+	{
+		return m_lClosing != 0;
+	}
+
+	void MarkClosing()
+	{
+		::InterlockedExchange(&m_lClosing, 1);
+	}
+
+	bool Fail_Send(tagIO_DATA* pSendDATA);
+
 	ePacketRECV Recv_Start(void);
-	ePacketRECV Recv_Complete(tagIO_DATA *pRecvDATA);
+	ePacketRECV Recv_Complete(tagIO_DATA* pRecvDATA);
 
-	bool Send_Start(classPACKET *pCPacket);
-	bool Send_Complete(tagIO_DATA *pSendDATA);
+	bool Send_Start(classPACKET* pCPacket);
+	bool Send_Complete(tagIO_DATA* pSendDATA);
 
-	virtual bool Recv_Done(tagIO_DATA *pRecvDATA);
-	virtual bool HandlePACKET(t_PACKETHEADER *pPacket) = 0;
+	virtual bool Recv_Done(tagIO_DATA* pRecvDATA);
+	virtual bool HandlePACKET(t_PACKETHEADER* pPacket) = 0;
 
-	virtual WORD  E_SendP(t_PACKETHEADER *pPacket)
+	virtual WORD E_SendP(t_PACKETHEADER* pPacket)
 	{
 		return pPacket->m_nSize;
 	}
 
-	virtual WORD  D_RecvH(t_PACKETHEADER *pPacket)
+	virtual WORD D_RecvH(t_PACKETHEADER* pPacket)
 	{
 		return pPacket->m_nSize;
 	}
 
-	virtual short D_RecvB(t_PACKETHEADER *pPacket)
+	virtual short D_RecvB(t_PACKETHEADER* pPacket)
 	{
 		return pPacket->m_nSize;
 	}
 
-	virtual WORD P_Length(t_PACKETHEADER *pPacket)
+	virtual WORD P_Length(t_PACKETHEADER* pPacket)
 	{
 		return pPacket->m_nSize;
 	}
 
-	classDLLNODE<tagIO_DATA> *Alloc_RecvIODATA(void)
+	classDLLNODE<tagIO_DATA>* Alloc_RecvIODATA(void)
 	{
-		classDLLNODE<tagIO_DATA> *pRecvDATA;
+		CPoolRECVIO* pRecvPool = CPoolRECVIO::GetInstance();
+		CPoolPACKET* pPacketPool = CPoolPACKET::GetInstance();
 
-		pRecvDATA = CPoolRECVIO::GetInstance()->Pool_Alloc();
-		if(pRecvDATA)
+		if (pRecvPool == NULL || pPacketPool == NULL)
+			return NULL;
+
+		classDLLNODE<tagIO_DATA>* pRecvDATA = pRecvPool->Pool_Alloc();
+		if (pRecvDATA == NULL)
+			return NULL;
+
+		pRecvPool->InitData(pRecvDATA);
+		pRecvDATA->DATA.m_pCPacket = pPacketPool->AllocNLock();
+
+		if (pRecvDATA->DATA.m_pCPacket == NULL)
 		{
-			//ZeroMemory(&pRecvDATA->m_Overlapped, sizeof(OVERLAPPED));
-			// 2003. 11. 12 반드시 0으로 초기화 !!!, 빼먹어서 Recv_Start에서 기존의 쓰레기 패킷 뒤에 추가로 받아졌다.
-			CPoolRECVIO::GetInstance()->InitData(pRecvDATA);
-			pRecvDATA->DATA.m_pCPacket = CPoolPACKET::GetInstance()->AllocNLock();
+			pRecvPool->Pool_Free(pRecvDATA);
+			return NULL;
 		}
 
 		return pRecvDATA;
 	}
 
-	static void Free_RecvIODATA(tagIO_DATA *pRecvDATA)
+	static void Free_RecvIODATA(tagIO_DATA* pRecvDATA)
 	{
-		assert(pRecvDATA->m_pCPacket->GetRefCnt() == 1);
+		if (pRecvDATA == NULL)
+			return;
 
-		CPoolPACKET::GetInstance()->ReleaseOnly(pRecvDATA->m_pCPacket);
-		CPoolRECVIO::GetInstance()->Pool_Free(pRecvDATA->m_pNODE);
+		CPoolPACKET* pPacketPool = CPoolPACKET::GetInstance();
+		CPoolRECVIO* pRecvPool = CPoolRECVIO::GetInstance();
+
+		if (pPacketPool == NULL || pRecvPool == NULL)
+			return;
+
+		if (pRecvDATA->m_pCPacket != NULL)
+		{
+			/*
+				Alloc_RecvIODATA() obtains this packet through AllocNLock(),
+				which initializes the reference count to 1. It must therefore
+				be returned through ReleaseNUnlock(), not ReleaseOnly().
+			*/
+			assert(pRecvDATA->m_pCPacket->GetRefCnt() == 1);
+			pPacketPool->ReleaseNUnlock(pRecvDATA->m_pCPacket);
+			pRecvDATA->m_pCPacket = NULL;
+		}
+
+		if (pRecvDATA->m_pNODE != NULL)
+		{
+			pRecvPool->Pool_Free(pRecvDATA->m_pNODE);
+		}
 	}
 
-	classDLLNODE<tagIO_DATA> *Alloc_SendIODATA(classPACKET *pCPacket)
+	classDLLNODE<tagIO_DATA>* Alloc_SendIODATA(classPACKET* pCPacket)
 	{
-		if(0 == pCPacket->GetLength())
+		if (pCPacket == NULL)
+			return NULL;
+
+		if (0 == pCPacket->GetLength())
 		{
 			pCPacket->SetLength(this->E_SendP(&pCPacket->m_HEADER));
 		}
 
-		classDLLNODE<tagIO_DATA> *pSendDATA;
-		pSendDATA = CPoolSENDIO::GetInstance()->Pool_Alloc();
-		if(nullptr != pSendDATA)
+		if (pCPacket->GetLength() < sizeof(t_PACKETHEADER) ||
+			pCPacket->GetLength() > MAX_PACKET_SIZE)
 		{
-			//ZeroMemory(&pSendDATA->m_Overlapped, sizeof(OVERLAPPED));
-			// 2003. 11. 12 반드시 0으로 초기화 !!!, 빼먹어서 Recv_Start에서 기존의 쓰레기 패킷 뒤에 추가로 받아졌다.
-			//pSendDATA->m_dwIOBytes = 0;
-
-			//pSendDATA->m_IOmode = ioWRITE;
-			//pSendDATA->m_pCPacket = pCPacket;
-			CPoolSENDIO::GetInstance()->InitData(pSendDATA);
-			pSendDATA->DATA.m_pCPacket = pCPacket;
-
-			pCPacket->IncRefCnt();
-
-			assert(pSendDATA->DATA.m_IOmode == ioWRITE);
-			assert(pSendDATA->DATA.m_dwIOBytes == 0);
+			return NULL;
 		}
+
+		CPoolSENDIO* pSendPool = CPoolSENDIO::GetInstance();
+		if (pSendPool == NULL)
+			return NULL;
+
+		classDLLNODE<tagIO_DATA>* pSendDATA = pSendPool->Pool_Alloc();
+		if (pSendDATA == NULL)
+			return NULL;
+
+		pSendPool->InitData(pSendDATA);
+		pSendDATA->DATA.m_pCPacket = pCPacket;
+		pCPacket->IncRefCnt();
+
+		assert(pSendDATA->DATA.m_IOmode == ioWRITE);
+		assert(pSendDATA->DATA.m_dwIOBytes == 0);
+
 		return pSendDATA;
 	}
 
-	static void  Free_SendIODATA(tagIO_DATA *pSendDATA)
+	static void Free_SendIODATA(tagIO_DATA* pSendDATA)
 	{
-		// pSendDATA->m_pCPacket->m_pIOData = pSendDATA;
+		if (pSendDATA == NULL)
+			return;
 
-		CPoolPACKET::GetInstance()->DecRefCount(pSendDATA->m_pCPacket);
-		CPoolSENDIO::GetInstance()->Pool_Free(pSendDATA->m_pNODE);
+		CPoolPACKET* pPacketPool = CPoolPACKET::GetInstance();
+		CPoolSENDIO* pSendPool = CPoolSENDIO::GetInstance();
+
+		if (pPacketPool == NULL || pSendPool == NULL)
+			return;
+
+		if (pSendDATA->m_pCPacket != NULL)
+		{
+			pPacketPool->DecRefCount(pSendDATA->m_pCPacket);
+			pSendDATA->m_pCPacket = NULL;
+		}
+
+		if (pSendDATA->m_pNODE != NULL)
+		{
+			pSendPool->Pool_Free(pSendDATA->m_pNODE);
+		}
 	}
 
 public:
-	SOCKET		m_Socket;
-	int			m_iSocketIDX;
-	CStrVAR		m_IP;
-	t_HASHKEY	m_HashKeyIP;
+	SOCKET m_Socket;
+	int m_iSocketIDX;
+	CStrVAR m_IP;
+	t_HASHKEY m_HashKeyIP;
 
-	bool		m_bVerified;						// 맞는 클라이언트에서 접속된거냐 ??
-	CDLList<iocpSOCKET*>::tagNODE *m_pSockNODE;
-	DWORD		m_dwConnTIME;						// 접속된 시간
+	bool m_bVerified;
+	CDLList<iocpSOCKET*>::tagNODE* m_pSockNODE;
+	DWORD m_dwConnTIME;
+	volatile LONG m_lPendingIO;
+	volatile LONG m_lClosing;
 
 private:
-	ePacketRECV Recv_Continue(tagIO_DATA *pRecvDATA);
-
-	bool Send_Continue(tagIO_DATA *pSendDATA);
-
-	CCriticalSection			m_csSOCKET;
+	ePacketRECV Recv_Continue(tagIO_DATA* pRecvDATA);
+	bool Send_Continue(tagIO_DATA* pSendDATA);
+	CCriticalSection m_csSOCKET;
 
 protected:
-	CCriticalSection			m_csSendQ;
-	CCriticalSection			m_csRecvQ;
-
-	// Client에게 보낼 데이타 리스트.
+	CCriticalSection m_csSendQ;
+	CCriticalSection m_csRecvQ;
 	classDLLIST<tagIO_DATA> m_SendList;
-	bool m_bWritable; // WriteFile에 보낼수 있냐 ?
-
-	// Client에서 받은 데이타 리스트.
+	bool m_bWritable;
 	classDLLIST<tagIO_DATA> m_RecvList;
-	DWORD m_dwCheckTIME; // 마지막 보내기 시도한 시간
+	DWORD m_dwCheckTIME;
 };
+
 #endif

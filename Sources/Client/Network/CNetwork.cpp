@@ -540,6 +540,14 @@ void CNetwork::Proc_ZonePacket ()
 				Recv_gsv_ITEM_LINK_MESSAGE();
 				break;
 
+			case GSV_CUSTOM_MESSAGE:
+				Recv_gsv_CUSTOM_MESSAGE();
+				break;
+
+			case GSV_NO_EXPERIENCE_STATUS:
+				Recv_gsv_NO_EXPERIENCE_STATUS();
+				break;
+
 			case GSV_P_STORE_MONEYnINV:
 				Recv_gsv_P_STORE_MONEYnINV();
 				break;

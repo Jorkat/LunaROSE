@@ -21,6 +21,24 @@ public:
 	virtual bool Exec( CTObject* pObj );
 };
 
+class CTCmdUseNoExperienceMedal : public CTCommand
+{
+private:
+	short m_nInventoryIndex;
+
+public:
+	CTCmdUseNoExperienceMedal(short nInventoryIndex)
+	{
+		m_nInventoryIndex = nInventoryIndex;
+	}
+
+	virtual ~CTCmdUseNoExperienceMedal(void)
+	{
+	}
+
+	virtual bool Exec(CTObject* pObj);
+};
+
 class CTCmdItemEtcInInventory : public CTCommand
 {
 public:

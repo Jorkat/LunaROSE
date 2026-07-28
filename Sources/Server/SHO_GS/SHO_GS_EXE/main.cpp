@@ -1,4 +1,5 @@
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <tuple>
@@ -14,6 +15,11 @@
 #include <stdexcept>
 
 #pragma comment(lib, "Dbghelp.lib")
+
+#ifndef MiniDumpIgnoreInaccessibleMemory
+#define MiniDumpIgnoreInaccessibleMemory ((MINIDUMP_TYPE)0x00020000)
+#endif
+
 
 BOOL WINAPI CloseHandler(_In_ DWORD dwCtrlType);
 
@@ -53,37 +59,153 @@ struct Settings
 
 bool quit = false;
 
+static LONG g_CrashHandlerActive = 0;
+
+
+static bool GetCrashDumpDirectory(
+	char* outputDirectory,
+	size_t outputDirectorySize)
+{
+	if (outputDirectory == nullptr ||
+		outputDirectorySize == 0)
+	{
+		return false;
+	}
+
+	char executablePath[MAX_PATH]{};
+
+	const DWORD pathLength = GetModuleFileNameA(
+		nullptr,
+		executablePath,
+		MAX_PATH);
+
+	if (pathLength == 0 ||
+		pathLength >= MAX_PATH)
+	{
+		return false;
+	}
+
+	char* lastSlash = strrchr(
+		executablePath,
+		'\\');
+
+	if (lastSlash == nullptr)
+	{
+		lastSlash = strrchr(
+			executablePath,
+			'/');
+	}
+
+	if (lastSlash != nullptr)
+	{
+		*lastSlash = '\0';
+	}
+	else
+	{
+		strcpy_s(
+			executablePath,
+			".");
+	}
+
+	if (sprintf_s(
+		outputDirectory,
+		outputDirectorySize,
+		"%s\\CrashDumps",
+		executablePath) < 0)
+	{
+		return false;
+	}
+
+	if (!CreateDirectoryA(
+		outputDirectory,
+		nullptr))
+	{
+		const DWORD errorCode = GetLastError();
+
+		if (errorCode != ERROR_ALREADY_EXISTS)
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+static void AppendCrashMessage(
+	const char* crashLogName,
+	const char* message)
+{
+	if (crashLogName == nullptr ||
+		message == nullptr)
+	{
+		return;
+	}
+
+	HANDLE logFile = CreateFileA(
+		crashLogName,
+		FILE_APPEND_DATA,
+		FILE_SHARE_READ | FILE_SHARE_WRITE,
+		nullptr,
+		OPEN_ALWAYS,
+		FILE_ATTRIBUTE_NORMAL,
+		nullptr);
+
+	if (logFile == INVALID_HANDLE_VALUE)
+		return;
+
+	DWORD bytesWritten = 0;
+
+	WriteFile(
+		logFile,
+		message,
+		static_cast<DWORD>(strlen(message)),
+		&bytesWritten,
+		nullptr);
+
+	FlushFileBuffers(logFile);
+	CloseHandle(logFile);
+}
+
 static void WriteCrashText(
 	const char* crashLogName,
 	EXCEPTION_POINTERS* exceptionInfo)
 {
 	FILE* crashLog = nullptr;
 
-	if (fopen_s(&crashLog, crashLogName, "a") != 0 || !crashLog)
+	if (fopen_s(
+		&crashLog,
+		crashLogName,
+		"a") != 0 ||
+		crashLog == nullptr)
+	{
 		return;
+	}
 
-	SYSTEMTIME time;
+	SYSTEMTIME time{};
 	GetLocalTime(&time);
 
 	fprintf(
 		crashLog,
 		"\n============================================================\n"
-		"GameServer crash: %04u-%02u-%02u %02u:%02u:%02u\n",
+		"GameServer crash: %04u-%02u-%02u %02u:%02u:%02u.%03u\n",
 		time.wYear,
 		time.wMonth,
 		time.wDay,
 		time.wHour,
 		time.wMinute,
-		time.wSecond);
+		time.wSecond,
+		time.wMilliseconds);
 
-	if (exceptionInfo && exceptionInfo->ExceptionRecord)
+	if (exceptionInfo != nullptr &&
+		exceptionInfo->ExceptionRecord != nullptr)
 	{
-		const EXCEPTION_RECORD* record = exceptionInfo->ExceptionRecord;
+		const EXCEPTION_RECORD* record =
+			exceptionInfo->ExceptionRecord;
 
 		fprintf(
 			crashLog,
 			"Exception code   : 0x%08lX\n"
-			"Exception address: 0x%p\n"
+			"Exception address: %p\n"
 			"Thread ID        : %lu\n",
 			record->ExceptionCode,
 			record->ExceptionAddress,
@@ -92,142 +214,366 @@ static void WriteCrashText(
 		switch (record->ExceptionCode)
 		{
 		case EXCEPTION_ACCESS_VIOLATION:
-			fprintf(crashLog, "Reason           : Access violation\n");
+		{
+			fprintf(
+				crashLog,
+				"Reason           : Access violation\n");
 
 			if (record->NumberParameters >= 2)
 			{
-				const char* operation = "unknown operation";
+				const char* operation =
+					"unknown operation";
 
 				if (record->ExceptionInformation[0] == 0)
 					operation = "reading";
-				else if (record->ExceptionInformation[0] == 1)
+				else if (
+					record->ExceptionInformation[0] == 1)
 					operation = "writing";
-				else if (record->ExceptionInformation[0] == 8)
+				else if (
+					record->ExceptionInformation[0] == 8)
 					operation = "executing";
 
 				fprintf(
 					crashLog,
-					"Memory operation : %s address 0x%p\n",
+					"Memory operation : %s address %p\n",
 					operation,
 					reinterpret_cast<void*>(
-						record->ExceptionInformation[1]));
+						record
+						->ExceptionInformation[1]));
 			}
+
 			break;
+		}
 
 		case EXCEPTION_INT_DIVIDE_BY_ZERO:
-			fprintf(crashLog, "Reason           : Integer divide by zero\n");
+			fprintf(
+				crashLog,
+				"Reason           : Integer divide by zero\n");
 			break;
 
 		case EXCEPTION_STACK_OVERFLOW:
-			fprintf(crashLog, "Reason           : Stack overflow\n");
+			fprintf(
+				crashLog,
+				"Reason           : Stack overflow\n");
 			break;
 
 		case EXCEPTION_ARRAY_BOUNDS_EXCEEDED:
-			fprintf(crashLog, "Reason           : Array bounds exceeded\n");
+			fprintf(
+				crashLog,
+				"Reason           : Array bounds exceeded\n");
 			break;
 
 		case EXCEPTION_ILLEGAL_INSTRUCTION:
-			fprintf(crashLog, "Reason           : Illegal instruction\n");
+			fprintf(
+				crashLog,
+				"Reason           : Illegal instruction\n");
 			break;
 
 		default:
-			fprintf(crashLog, "Reason           : Unknown/unhandled exception\n");
+			fprintf(
+				crashLog,
+				"Reason           : Unknown/unhandled exception\n");
 			break;
 		}
 	}
 	else
 	{
-		fprintf(crashLog, "No EXCEPTION_POINTERS information available.\n");
+		fprintf(
+			crashLog,
+			"No EXCEPTION_POINTERS information available.\n");
 	}
 
 	fflush(crashLog);
 	fclose(crashLog);
 }
 
-static void WriteMiniDump(
+static bool WriteMiniDump(
 	const char* dumpFileName,
+	const char* crashLogName,
 	EXCEPTION_POINTERS* exceptionInfo)
 {
+	if (dumpFileName == nullptr ||
+		crashLogName == nullptr)
+	{
+		return false;
+	}
+
 	HANDLE dumpFile = CreateFileA(
 		dumpFileName,
 		GENERIC_WRITE,
-		0,
+		FILE_SHARE_READ,
 		nullptr,
 		CREATE_ALWAYS,
 		FILE_ATTRIBUTE_NORMAL,
 		nullptr);
 
 	if (dumpFile == INVALID_HANDLE_VALUE)
-		return;
+	{
+		const DWORD errorCode = GetLastError();
+
+		char errorMessage[512]{};
+
+		sprintf_s(
+			errorMessage,
+			"CreateFileA failed for dump '%s'. "
+			"Windows error: %lu (0x%08lX)\r\n",
+			dumpFileName,
+			errorCode,
+			errorCode);
+
+		AppendCrashMessage(
+			crashLogName,
+			errorMessage);
+
+		return false;
+	}
 
 	MINIDUMP_EXCEPTION_INFORMATION dumpInfo{};
 	dumpInfo.ThreadId = GetCurrentThreadId();
 	dumpInfo.ExceptionPointers = exceptionInfo;
 	dumpInfo.ClientPointers = FALSE;
 
-	const MINIDUMP_TYPE dumpType = static_cast<MINIDUMP_TYPE>(
-		MiniDumpWithDataSegs |
-		MiniDumpWithHandleData |
-		MiniDumpWithThreadInfo |
-		MiniDumpWithIndirectlyReferencedMemory);
+	const MINIDUMP_TYPE fullDumpType =
+		static_cast<MINIDUMP_TYPE>(
+			MiniDumpNormal |
+			MiniDumpWithDataSegs |
+			MiniDumpWithHandleData |
+			MiniDumpWithThreadInfo |
+			MiniDumpWithIndirectlyReferencedMemory |
+			MiniDumpWithUnloadedModules |
+			MiniDumpIgnoreInaccessibleMemory);
 
-	const BOOL dumpCreated = MiniDumpWriteDump(
+	SetLastError(ERROR_SUCCESS);
+
+	BOOL dumpCreated = MiniDumpWriteDump(
 		GetCurrentProcess(),
 		GetCurrentProcessId(),
 		dumpFile,
-		dumpType,
-		exceptionInfo ? &dumpInfo : nullptr,
+		fullDumpType,
+		exceptionInfo != nullptr
+		? &dumpInfo
+		: nullptr,
 		nullptr,
 		nullptr);
 
+	DWORD dumpError = dumpCreated
+		? ERROR_SUCCESS
+		: GetLastError();
+
 	if (!dumpCreated)
 	{
-		const DWORD errorCode = GetLastError();
+		char firstErrorMessage[512]{};
 
-		char errorMessage[256]{};
 		sprintf_s(
-			errorMessage,
-			"MiniDumpWriteDump failed. Windows error: %lu\n",
-			errorCode);
+			firstErrorMessage,
+			"Full MiniDumpWriteDump failed. "
+			"Windows error: %lu (0x%08lX). "
+			"Trying MiniDumpNormal fallback.\r\n",
+			dumpError,
+			dumpError);
 
-		OutputDebugStringA(errorMessage);
+		AppendCrashMessage(
+			crashLogName,
+			firstErrorMessage);
+
+		SetFilePointer(
+			dumpFile,
+			0,
+			nullptr,
+			FILE_BEGIN);
+
+		SetEndOfFile(dumpFile);
+
+		const MINIDUMP_TYPE fallbackDumpType =
+			static_cast<MINIDUMP_TYPE>(
+				MiniDumpNormal |
+				MiniDumpIgnoreInaccessibleMemory);
+
+		SetLastError(ERROR_SUCCESS);
+
+		dumpCreated = MiniDumpWriteDump(
+			GetCurrentProcess(),
+			GetCurrentProcessId(),
+			dumpFile,
+			fallbackDumpType,
+			exceptionInfo != nullptr
+			? &dumpInfo
+			: nullptr,
+			nullptr,
+			nullptr);
+
+		dumpError = dumpCreated
+			? ERROR_SUCCESS
+			: GetLastError();
+	}
+
+	if (!dumpCreated)
+	{
+		char secondErrorMessage[512]{};
+
+		sprintf_s(
+			secondErrorMessage,
+			"Fallback dump with exception context failed. "
+			"Windows error: %lu (0x%08lX). "
+			"Trying context-free MiniDumpNormal.\r\n",
+			dumpError,
+			dumpError);
+
+		AppendCrashMessage(
+			crashLogName,
+			secondErrorMessage);
+
+		SetFilePointer(
+			dumpFile,
+			0,
+			nullptr,
+			FILE_BEGIN);
+
+		SetEndOfFile(dumpFile);
+		SetLastError(ERROR_SUCCESS);
+
+		dumpCreated = MiniDumpWriteDump(
+			GetCurrentProcess(),
+			GetCurrentProcessId(),
+			dumpFile,
+			MiniDumpNormal,
+			nullptr,
+			nullptr,
+			nullptr);
+
+		dumpError = dumpCreated
+			? ERROR_SUCCESS
+			: GetLastError();
 	}
 
 	FlushFileBuffers(dumpFile);
 	CloseHandle(dumpFile);
+
+	if (!dumpCreated)
+	{
+		char errorMessage[512]{};
+
+		sprintf_s(
+			errorMessage,
+			"All MiniDumpWriteDump attempts failed for '%s'. "
+			"Windows error: %lu (0x%08lX)\r\n",
+			dumpFileName,
+			dumpError,
+			dumpError);
+
+		AppendCrashMessage(
+			crashLogName,
+			errorMessage);
+
+		DeleteFileA(dumpFileName);
+		return false;
+	}
+
+	WIN32_FILE_ATTRIBUTE_DATA fileData{};
+	ULONGLONG dumpSize = 0;
+
+	if (GetFileAttributesExA(
+		dumpFileName,
+		GetFileExInfoStandard,
+		&fileData))
+	{
+		dumpSize =
+			(static_cast<ULONGLONG>(
+				fileData.nFileSizeHigh) << 32) |
+			fileData.nFileSizeLow;
+	}
+
+	char successMessage[512]{};
+
+	sprintf_s(
+		successMessage,
+		"MiniDump created successfully: '%s', "
+		"size=%llu bytes\r\n",
+		dumpFileName,
+		dumpSize);
+
+	AppendCrashMessage(
+		crashLogName,
+		successMessage);
+
+	return true;
 }
 
 static LONG WINAPI GameServerCrashHandler(
 	EXCEPTION_POINTERS* exceptionInfo)
 {
+	const LONG previousState =
+		InterlockedCompareExchange(
+			&g_CrashHandlerActive,
+			1,
+			0);
+
+	if (previousState != 0)
+	{
+		// Een andere thread is de crash al aan het verwerken.
+		return EXCEPTION_EXECUTE_HANDLER;
+	}
+
 	SYSTEMTIME time{};
 	GetLocalTime(&time);
 
+	const DWORD threadId =
+		GetCurrentThreadId();
+
+	char crashDirectory[MAX_PATH]{};
 	char crashLogName[MAX_PATH]{};
 	char dumpFileName[MAX_PATH]{};
 
+	if (!GetCrashDumpDirectory(
+		crashDirectory,
+		sizeof(crashDirectory)))
+	{
+		// Absolute path creation failed. Fall back to the current directory.
+		strcpy_s(
+			crashDirectory,
+			".");
+	}
+
 	sprintf_s(
 		crashLogName,
-		"SHO_GS_CRASH_%04u-%02u-%02u_%02u-%02u-%02u.log",
+		"%s\\SHO_GS_CRASH_"
+		"%04u-%02u-%02u_"
+		"%02u-%02u-%02u-%03u_"
+		"T%lu.log",
+		crashDirectory,
 		time.wYear,
 		time.wMonth,
 		time.wDay,
 		time.wHour,
 		time.wMinute,
-		time.wSecond);
+		time.wSecond,
+		time.wMilliseconds,
+		threadId);
 
 	sprintf_s(
 		dumpFileName,
-		"SHO_GS_CRASH_%04u-%02u-%02u_%02u-%02u-%02u.dmp",
+		"%s\\SHO_GS_CRASH_"
+		"%04u-%02u-%02u_"
+		"%02u-%02u-%02u-%03u_"
+		"T%lu.dmp",
+		crashDirectory,
 		time.wYear,
 		time.wMonth,
 		time.wDay,
 		time.wHour,
 		time.wMinute,
-		time.wSecond);
+		time.wSecond,
+		time.wMilliseconds,
+		threadId);
 
-	WriteCrashText(crashLogName, exceptionInfo);
-	WriteMiniDump(dumpFileName, exceptionInfo);
+	WriteCrashText(
+		crashLogName,
+		exceptionInfo);
+
+	WriteMiniDump(
+		dumpFileName,
+		crashLogName,
+		exceptionInfo);
 
 	return EXCEPTION_EXECUTE_HANDLER;
 }
@@ -345,6 +691,14 @@ int wmain(int argc, wchar_t* argv[])
 	}
 
 	GS_SetUserLIMIT(settings.userLimit);
+
+	/*
+		The GameServer DLL may install its own unhandled-exception filter
+		during GS_Init(), GS_ConnectSERVER() or GS_Start(). Install ours
+		again after all DLL startup calls so our dump writer remains active.
+	*/
+	SetUnhandledExceptionFilter(
+		GameServerCrashHandler);
 
 	MSG message;
 	HACCEL accelTable = nullptr;

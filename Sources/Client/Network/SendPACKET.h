@@ -69,6 +69,8 @@ public   :
 
 	bool Send_cli_USE_ITEM (short nInventoryIndex, bool bTargetSkill, int iClientTarget);
 
+	void Send_cli_STOP_NO_EXPERIENCE();
+
 	void Send_cli_CHANGE_SKIN (BYTE btBodyIDX, short nItemNO);
 
 	void Send_cli_EQUIP_ITEM (short nEquipInvIDX, short nWeaponInvIDX);

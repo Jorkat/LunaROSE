@@ -19,6 +19,8 @@ iocpSOCKET::iocpSOCKET()
 	, m_HashKeyIP()
 	, m_bVerified(false)
 	, m_dwConnTIME(0)
+	, m_lPendingIO(0)
+	, m_lClosing(0)
 	, m_csSOCKET()
 	, m_csSendQ()
 	, m_csRecvQ(4000)
@@ -39,15 +41,15 @@ iocpSOCKET::~iocpSOCKET()
 
 void iocpSOCKET::CloseSocket(void)
 {
-	if(m_Socket != INVALID_SOCKET)
+	if (m_Socket != INVALID_SOCKET)
 	{
-		struct linger li = {0, 0};
+		struct linger li = { 0, 0 };
 
-		#ifndef SD_BOTH // From winsock2.h
-			#define SD_BOTH         0x02
-		#endif
+#ifndef SD_BOTH // From winsock2.h
+#define SD_BOTH         0x02
+#endif
 		::shutdown(m_Socket, SD_BOTH);
-		::setsockopt(m_Socket, SOL_SOCKET, SO_LINGER, (char *)&li, sizeof(li));
+		::setsockopt(m_Socket, SOL_SOCKET, SO_LINGER, (char*)&li, sizeof(li));
 		::closesocket(m_Socket);
 
 		m_Socket = INVALID_SOCKET;
@@ -57,15 +59,15 @@ void iocpSOCKET::CloseSocket(void)
 
 void iocpSOCKET::Clear_LIST(void)
 {
-	classDLLNODE<tagIO_DATA> *pNode;
+	classDLLNODE<tagIO_DATA>* pNode;
 
 	m_csRecvQ.Lock();
 	{
 		pNode = m_RecvList.GetHeadNode();
-		while(pNode)
+		while (pNode)
 		{
-			m_RecvList.DeleteNode( pNode );
-			this->Free_RecvIODATA( &pNode->DATA );
+			m_RecvList.DeleteNode(pNode);
+			this->Free_RecvIODATA(&pNode->DATA);
 
 			pNode = m_RecvList.GetHeadNode();
 		}
@@ -75,10 +77,10 @@ void iocpSOCKET::Clear_LIST(void)
 	m_csSendQ.Lock();
 	{
 		pNode = m_SendList.GetHeadNode();
-		while(pNode)
+		while (pNode)
 		{
-			m_SendList.DeleteNode( pNode );
-			this->Free_SendIODATA ( &pNode->DATA );
+			m_SendList.DeleteNode(pNode);
+			this->Free_SendIODATA(&pNode->DATA);
 
 			pNode = m_SendList.GetHeadNode();
 		}
@@ -88,11 +90,19 @@ void iocpSOCKET::Clear_LIST(void)
 
 //-------------------------------------------------------------------------------------------------
 // pRecvNode에 이어 받기.
-ePacketRECV iocpSOCKET::Recv_Continue (tagIO_DATA *pRecvDATA)
+ePacketRECV iocpSOCKET::Recv_Continue(tagIO_DATA* pRecvDATA)
 {
+	if (pRecvDATA == NULL || pRecvDATA->m_pCPacket == NULL)
+		return eRESULT_PACKET_DISCONNECT;
+
+	if (m_Socket == INVALID_SOCKET)
+		return eRESULT_PACKET_DISCONNECT;
+
 	assert(pRecvDATA->m_pCPacket->GetRefCnt() == 1);
 
-	if(0 == ::ReadFile(
+	this->AddPendingIO();
+
+	if (0 == ::ReadFile(
 		(HANDLE)m_Socket,
 		&pRecvDATA->m_pCPacket->m_pDATA[pRecvDATA->m_dwIOBytes],
 		MAX_PACKET_SIZE - pRecvDATA->m_dwIOBytes,
@@ -100,9 +110,10 @@ ePacketRECV iocpSOCKET::Recv_Continue (tagIO_DATA *pRecvDATA)
 		(LPOVERLAPPED)pRecvDATA))
 	{
 		// Function failed ..
-		if(ERROR_IO_PENDING != ::GetLastError())
+		if (ERROR_IO_PENDING != ::GetLastError())
 		{
-			DWORD dwCode = ::GetLastError ();
+			this->ReleasePendingIO();
+			DWORD dwCode = ::GetLastError();
 			g_LOG.CS_ODS(
 				0xffff,
 				"$$$$$$$  SocketIDX: %d : ERROR[ %d:%s ] ::: ReadFile \n",
@@ -119,29 +130,29 @@ ePacketRECV iocpSOCKET::Recv_Continue (tagIO_DATA *pRecvDATA)
 }
 
 // 새로 받기.
-ePacketRECV iocpSOCKET::Recv_Start (void)
+ePacketRECV iocpSOCKET::Recv_Start(void)
 {
-	classDLLNODE<tagIO_DATA> *pRecvNODE;
+	classDLLNODE<tagIO_DATA>* pRecvNODE;
 
 	pRecvNODE = this->Alloc_RecvIODATA();
-	if(NULL == pRecvNODE)
+	if (NULL == pRecvNODE)
 		return eRESULT_PACKET_DISCONNECT;
 
 	assert(pRecvNODE->DATA.m_IOmode == ioREAD);
 	assert(pRecvNODE->DATA.m_dwIOBytes == 0);
 
-	return this->Recv_Continue( &pRecvNODE->DATA );
+	return this->Recv_Continue(&pRecvNODE->DATA);
 }
 
 // CThreadWORKER::STATUS_ReturnTRUE () 에서만 호출된다.
-ePacketRECV iocpSOCKET::Recv_Complete (tagIO_DATA *pRecvDATA)
+ePacketRECV iocpSOCKET::Recv_Complete(tagIO_DATA* pRecvDATA)
 {
 	ePacketRECV eResult;
 
 	g_LOG.CS_ODS(0xffff, "Locking socket...\n");
 	this->LockSOCKET();
 
-	if(pRecvDATA->m_dwIOBytes < sizeof(t_PACKETHEADER))
+	if (pRecvDATA->m_dwIOBytes < sizeof(t_PACKETHEADER))
 	{
 		// 디코딩 안된 패킷의 크기는 0이다 !!!
 		assert(0 == pRecvDATA->m_pCPacket->GetLength());
@@ -150,11 +161,11 @@ ePacketRECV iocpSOCKET::Recv_Complete (tagIO_DATA *pRecvDATA)
 		goto _JUMP_RETURN;
 	}
 
-	if(0 == pRecvDATA->m_pCPacket->GetLength())
+	if (0 == pRecvDATA->m_pCPacket->GetLength())
 	{
 		// 디코딩 안되어 있다면...
 		pRecvDATA->m_pCPacket->SetLength(this->D_RecvH(&pRecvDATA->m_pCPacket->m_HEADER));
-		if(0 == pRecvDATA->m_pCPacket->GetLength())
+		if (0 == pRecvDATA->m_pCPacket->GetLength())
 		{
 			// 블랙 리스트에 ip 등록...
 			g_LOG.CS_ODS(
@@ -189,7 +200,7 @@ ePacketRECV iocpSOCKET::Recv_Complete (tagIO_DATA *pRecvDATA)
 		return eRESULT_PACKET_DISCONNECT;
 	}*/
 
-	assert( pRecvDATA->m_pCPacket->GetLength() >= sizeof(t_PACKETHEADER) );
+	assert(pRecvDATA->m_pCPacket->GetLength() >= sizeof(t_PACKETHEADER));
 
 	// 2006.06.13/김대성/수정 - 해커가 고의로 pRecvDATA->m_pCPacket->GetLength() < sizeof(t_PACKETHEADER) 인 패킷을 보낼경우
 	// 서버가 멈추는 것을 막기위해서 _ASSERT() 대신 에러리턴
@@ -206,22 +217,22 @@ ePacketRECV iocpSOCKET::Recv_Complete (tagIO_DATA *pRecvDATA)
 		return eRESULT_PACKET_DISCONNECT;
 	}*/
 
-	if((short)pRecvDATA->m_dwIOBytes < pRecvDATA->m_pCPacket->GetLength())
+	if ((short)pRecvDATA->m_dwIOBytes < pRecvDATA->m_pCPacket->GetLength())
 	{
 		eResult = this->Recv_Continue(pRecvDATA);	// 이어 받기.
 		goto _JUMP_RETURN;
 	}
-	else if((short)pRecvDATA->m_dwIOBytes == pRecvDATA->m_pCPacket->GetLength())
+	else if ((short)pRecvDATA->m_dwIOBytes == pRecvDATA->m_pCPacket->GetLength())
 	{
 		g_LOG.CS_ODS(0xffff, "Unlocking socket...\n");
 		this->UnlockSOCKET();
-		if(!this->Recv_Done(pRecvDATA))		// Free_RecvIODATA( pRecvDATA ); <-- Recv_done에서 호출되어옴
+		if (!this->Recv_Done(pRecvDATA))		// Free_RecvIODATA( pRecvDATA ); <-- Recv_done에서 호출되어옴
 			return eRESULT_PACKET_DISCONNECT;//false;
 		return this->Recv_Start();	// RecvComplete
 	}
 
 	// 뭉쳐온 패킷 분리.
-	t_PACKETHEADER *pHEADER;
+	t_PACKETHEADER* pHEADER;
 	short	nRemainBytes, nPacketSIZE;
 
 	assert(pRecvDATA->m_dwIOBytes > pRecvDATA->m_pCPacket->GetLength());
@@ -229,12 +240,12 @@ ePacketRECV iocpSOCKET::Recv_Complete (tagIO_DATA *pRecvDATA)
 	nRemainBytes = (short)pRecvDATA->m_dwIOBytes - pRecvDATA->m_pCPacket->GetLength();
 	pHEADER = (t_PACKETHEADER*)&pRecvDATA->m_pCPacket->m_pDATA[pRecvDATA->m_pCPacket->GetLength()];
 	nPacketSIZE = 0;
-	while(nRemainBytes >= sizeof(t_PACKETHEADER))
+	while (nRemainBytes >= sizeof(t_PACKETHEADER))
 	{
-		if(0 == nPacketSIZE)
+		if (0 == nPacketSIZE)
 		{
 			nPacketSIZE = this->D_RecvH(pHEADER);
-			if(0 == nPacketSIZE)
+			if (0 == nPacketSIZE)
 			{
 				g_LOG.CS_ODS(0xffff, "Unlocking socket...\n");
 				this->UnlockSOCKET();
@@ -247,16 +258,16 @@ ePacketRECV iocpSOCKET::Recv_Complete (tagIO_DATA *pRecvDATA)
 			}
 		}
 
-		if(nRemainBytes == nPacketSIZE)
+		if (nRemainBytes == nPacketSIZE)
 		{
 			g_LOG.CS_ODS(0xffff, "Unlocking socket...\n");
 			this->UnlockSOCKET();
-			if(!this->Recv_Done(pRecvDATA))		// 완성 패킷 추가, Free_RecvIODATA( pRecvDATA );<-- Recv_done에서 호출되어옴
+			if (!this->Recv_Done(pRecvDATA))		// 완성 패킷 추가, Free_RecvIODATA( pRecvDATA );<-- Recv_done에서 호출되어옴
 				return eRESULT_PACKET_DISCONNECT;//false;
 			return this->Recv_Start();					// 새로 받기. :: RecvComplete
 		}
 
-		if(nRemainBytes > nPacketSIZE)
+		if (nRemainBytes > nPacketSIZE)
 		{
 			// 추가 패킷이 있다.
 			nRemainBytes -= nPacketSIZE;
@@ -268,11 +279,11 @@ ePacketRECV iocpSOCKET::Recv_Complete (tagIO_DATA *pRecvDATA)
 	}
 
 	// 모자란 부분을 다시 읽어들일 데이타 생성.
-	classDLLNODE<tagIO_DATA> *pNewNODE;
+	classDLLNODE<tagIO_DATA>* pNewNODE;
 	pNewNODE = this->Alloc_RecvIODATA();
-	if(pNewNODE)
+	if (pNewNODE)
 	{
-		if(nRemainBytes >= sizeof(t_PACKETHEADER))
+		if (nRemainBytes >= sizeof(t_PACKETHEADER))
 		{
 			// Header가 Decoding 되었다..
 			pNewNODE->DATA.m_pCPacket->SetLength(this->P_Length(pHEADER));
@@ -286,7 +297,7 @@ ePacketRECV iocpSOCKET::Recv_Complete (tagIO_DATA *pRecvDATA)
 
 		g_LOG.CS_ODS(0xffff, "Unlocking socket...\n");
 		this->UnlockSOCKET();
-		if(!this->Recv_Done(pRecvDATA))
+		if (!this->Recv_Done(pRecvDATA))
 		{
 			// 2003. 11. 04 밑에 함수 추가... 빼먹어서 메모리 흘렸었음..
 			this->Free_RecvIODATA(&pNewNODE->DATA);
@@ -305,11 +316,17 @@ _JUMP_RETURN:
 }
 
 // pSendNode에 이어 보내기.
-bool iocpSOCKET::Send_Continue(tagIO_DATA *pSendDATA)
+bool iocpSOCKET::Send_Continue(tagIO_DATA* pSendDATA)
 {
+	if (pSendDATA == NULL || pSendDATA->m_pCPacket == NULL)
+		return false;
+
+	if (m_Socket == INVALID_SOCKET)
+		return false;
+
 	// 2004. 10. 25 아래 assert 걸림...
 	// assert( pSendDATA->m_pCPacket->GetLength() > pSendDATA->m_dwIOBytes );
-	if(pSendDATA->m_dwIOBytes >= pSendDATA->m_pCPacket->GetLength())
+	if (pSendDATA->m_dwIOBytes >= pSendDATA->m_pCPacket->GetLength())
 	{
 		g_LOG.CS_ODS(
 			0xffff,
@@ -324,7 +341,8 @@ bool iocpSOCKET::Send_Continue(tagIO_DATA *pSendDATA)
 	// 2003. 12. 16
 	// 한번 보내면 전송 완료 되던가, 오류가 발생되어 접속을 끊던가...
 	this->m_bWritable = false;
-	if(0 == ::WriteFile(
+	this->AddPendingIO();
+	if (0 == ::WriteFile(
 		(HANDLE)m_Socket,
 		&pSendDATA->m_pCPacket->m_pDATA[pSendDATA->m_dwIOBytes],
 		pSendDATA->m_pCPacket->GetLength() - pSendDATA->m_dwIOBytes,
@@ -332,8 +350,9 @@ bool iocpSOCKET::Send_Continue(tagIO_DATA *pSendDATA)
 		(LPOVERLAPPED)pSendDATA))
 	{
 		// Function failed ..
-		if(ERROR_IO_PENDING != GetLastError())
+		if (ERROR_IO_PENDING != GetLastError())
 		{
+			this->ReleasePendingIO();
 			DWORD dwCode = GetLastError();
 			g_LOG.CS_ODS(
 				0xffff,
@@ -351,14 +370,33 @@ bool iocpSOCKET::Send_Continue(tagIO_DATA *pSendDATA)
 	return true;
 }
 
-bool iocpSOCKET::Send_Start(classPACKET *pCPacket)
+bool iocpSOCKET::Fail_Send(tagIO_DATA* pSendDATA)
 {
-	if(m_Socket == INVALID_SOCKET)
+	if (pSendDATA == NULL || pSendDATA->m_pNODE == NULL)
 		return false;
 
-	classDLLNODE<tagIO_DATA> *pSendNODE;
-	pSendNODE = this->Alloc_SendIODATA( pCPacket );
-	if(NULL == pSendNODE)
+	m_csSendQ.Lock();
+	{
+		m_SendList.DeleteNode(pSendDATA->m_pNODE);
+		this->Free_SendIODATA(pSendDATA);
+		m_bWritable = true;
+	}
+	m_csSendQ.Unlock();
+
+	return true;
+}
+
+bool iocpSOCKET::Send_Start(classPACKET* pCPacket)
+{
+	if (pCPacket == NULL)
+		return false;
+
+	if (m_Socket == INVALID_SOCKET)
+		return false;
+
+	classDLLNODE<tagIO_DATA>* pSendNODE;
+	pSendNODE = this->Alloc_SendIODATA(pCPacket);
+	if (NULL == pSendNODE)
 		return false;
 
 	assert(pSendNODE->DATA.m_pCPacket->GetRefCnt() >= 1);
@@ -373,27 +411,30 @@ bool iocpSOCKET::Send_Start(classPACKET *pCPacket)
 	{
 		m_SendList.AppendNode(pSendNODE);
 
-		if(m_bWritable)
+		if (m_bWritable)
 		{
 			pSendNODE = m_SendList.GetHeadNode();
 
-			if(!Send_Continue(&pSendNODE->DATA))
+			if (!Send_Continue(&pSendNODE->DATA))
 			{
-				{
-					m_csSendQ.Unlock();
-					CloseSocket();
-					return false;
-				}
+				// WriteFile failed before an overlapped operation was queued.
+				// No completion will arrive for this node, so release it here.
+				m_SendList.DeleteNode(pSendNODE);
+				this->Free_SendIODATA(&pSendNODE->DATA);
+
+				m_csSendQ.Unlock();
+				CloseSocket();
+				return false;
 			}
 			else
 			{
 				int iQedCnt = m_SendList.GetNodeCount();
-				if(iQedCnt > 100)
+				if (iQedCnt > 100)
 				{
 					// 보내기 시도한 후 아직까지 다음 패킷을 보내지 못하고 있는넘...
 					// 패킷을 쌓놓고 있다면 짤라버려야지...
 					DWORD dwPassTime = ::timeGetTime() - this->m_dwCheckTIME;
-					if(dwPassTime >= 30 * 1000 || iQedCnt > 1000)
+					if (dwPassTime >= 30 * 1000 || iQedCnt > 1000)
 					{
 						g_LOG.CS_ODS(
 							0xffff,
@@ -418,11 +459,11 @@ bool iocpSOCKET::Send_Start(classPACKET *pCPacket)
 
 //-------------------------------------------------------------------------------------------------
 // CThreadWORKER::STATUS_ReturnTRUE() 에서만 호출된다.
-bool iocpSOCKET::Send_Complete(tagIO_DATA *pSendDATA)
+bool iocpSOCKET::Send_Complete(tagIO_DATA* pSendDATA)
 {
 	m_csSendQ.Lock();
 	{
-		if(0 == this->m_iSocketIDX) // 종료됐다.
+		if (0 == this->m_iSocketIDX) // 종료됐다.
 		{
 			// 2004. 10. 3... 
 			// _ASSERT( pHeadNODE == pSendDATA->m_pNODE ); 에서 오류 발생...
@@ -439,37 +480,41 @@ bool iocpSOCKET::Send_Complete(tagIO_DATA *pSendDATA)
 		}
 
 		this->m_bWritable = true;
-		if(pSendDATA->m_dwIOBytes == pSendDATA->m_pCPacket->GetLength()) // 전체 전송 완료..
+		if (pSendDATA->m_dwIOBytes == pSendDATA->m_pCPacket->GetLength()) // 전체 전송 완료..
 		{
 			// ** 아래 라인에서 m_SendList에서 pSendNode를 삭제하는 과정에서
 			//    오류가 난것은 pUSER가 이미 접속종료되어 ClearIOList() 함수를
 			//    실행하여 m_SendList가 이미 비어있기 때문이다.
-			classDLLNODE<tagIO_DATA> *pHeadNODE = m_SendList.GetHeadNode();
+			classDLLNODE<tagIO_DATA>* pHeadNODE = m_SendList.GetHeadNode();
 			assert(pHeadNODE == pSendDATA->m_pNODE);
 
-			classDLLNODE<tagIO_DATA> *pNextNODE = m_SendList.GetNextNode(pHeadNODE);
-			if(pNextNODE)
+			classDLLNODE<tagIO_DATA>* pNextNODE = m_SendList.GetNextNode(pHeadNODE);
+			if (pNextNODE)
 				assert(pNextNODE->DATA.m_dwIOBytes == 0);
 
 			m_SendList.DeleteNode(pSendDATA->m_pNODE);
 			this->Free_SendIODATA(pSendDATA);
 
-			classDLLNODE<tagIO_DATA> *pSendNODE = m_SendList.GetHeadNode();
-			if(pSendNODE)
+			classDLLNODE<tagIO_DATA>* pSendNODE = m_SendList.GetHeadNode();
+			if (pSendNODE)
 			{
 				assert(pSendNODE->DATA.m_dwIOBytes == 0);
 
-				if(!this->Send_Continue(&pSendNODE->DATA))
+				if (!this->Send_Continue(&pSendNODE->DATA))
 				{
+					m_SendList.DeleteNode(pSendNODE);
+					this->Free_SendIODATA(&pSendNODE->DATA);
 					m_csSendQ.Unlock();
 					return false;
 				}
 			}
 		}
-		else if(pSendDATA->m_dwIOBytes < pSendDATA->m_pCPacket->GetLength()) // 부분 전송됨..
+		else if (pSendDATA->m_dwIOBytes < pSendDATA->m_pCPacket->GetLength()) // 부분 전송됨..
 		{
-			if(!this->Send_Continue(pSendDATA))
+			if (!this->Send_Continue(pSendDATA))
 			{
+				m_SendList.DeleteNode(pSendDATA->m_pNODE);
+				this->Free_SendIODATA(pSendDATA);
 				m_csSendQ.Unlock();
 				return false;
 			}
@@ -484,16 +529,16 @@ bool iocpSOCKET::Send_Complete(tagIO_DATA *pSendDATA)
 	return true;
 }
 
-bool iocpSOCKET::Recv_Done(tagIO_DATA *pRecvDATA)
+bool iocpSOCKET::Recv_Done(tagIO_DATA* pRecvDATA)
 {
 	// 바로 처리하는 함수...
 	//assert(pRecvDATA == m_RecvList.front().get());
-	t_PACKETHEADER *pPacket = (t_PACKETHEADER*)&pRecvDATA->m_pCPacket->m_pDATA;
+	t_PACKETHEADER* pPacket = (t_PACKETHEADER*)&pRecvDATA->m_pCPacket->m_pDATA;
 
 	do
 	{
 		short const nTotalPacketLEN = this->D_RecvB(pPacket);
-		if(!nTotalPacketLEN)
+		if (!nTotalPacketLEN)
 		{
 			// 패킷이 변조되어 왔다.
 			// 헤킹인가 ???
@@ -509,7 +554,7 @@ bool iocpSOCKET::Recv_Done(tagIO_DATA *pRecvDATA)
 			return false;
 		}
 
-		if(!this->HandlePACKET(pPacket))
+		if (!this->HandlePACKET(pPacket))
 		{
 			this->Free_RecvIODATA(pRecvDATA);
 			return false;
@@ -517,7 +562,7 @@ bool iocpSOCKET::Recv_Done(tagIO_DATA *pRecvDATA)
 
 		pRecvDATA->m_dwIOBytes -= nTotalPacketLEN;
 		pPacket = (t_PACKETHEADER*)(pPacket->m_pDATA + nTotalPacketLEN);
-	} while(pRecvDATA->m_dwIOBytes);
+	} while (pRecvDATA->m_dwIOBytes);
 
 	this->Free_RecvIODATA(pRecvDATA);
 

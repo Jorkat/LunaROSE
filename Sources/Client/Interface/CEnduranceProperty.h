@@ -45,6 +45,10 @@ private:
 	CEnduranceProperty*						m_EntityList[ ING_MAX_STATUS ];	
 	CObjCHAR*								m_pObjCHAR;
 
+	RECT									m_rcNoExperienceIcon;
+	bool									m_bNoExperienceIconVisible;
+	bool									m_bNoExperienceRightButtonDown;
+
 
 
 public:

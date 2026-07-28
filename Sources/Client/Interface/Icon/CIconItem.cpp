@@ -76,24 +76,42 @@ CIconItem::~CIconItem(void)
 
 void CIconItem::Draw()
 {
-	assert( m_pItem );
+	assert(m_pItem);
 
-	if( m_pItem == NULL )
+	if (m_pItem == NULL)
 		return;
 
-	tagITEM& Item			= m_pItem->GetItem();
+	tagITEM& Item = m_pItem->GetItem();
 
-	if( Item.IsEmpty() ) 
+	if (Item.IsEmpty())
 	{
-		assert( 0 && "Item is Empty @CIconItem::Draw()" );
+		assert(0 && "Item is Empty @CIconItem::Draw()");
 		return;
 	}
 
-	m_iIconGraphicID	= ITEM_ICON_NO( Item.GetTYPE(), Item.GetItemNO() );
+	const int iItemType = Item.GetTYPE();
+	const int iItemNo = Item.GetItemNO();
 
+	if (iItemType < ITEM_TYPE_FACE_ITEM ||
+		iItemType > ITEM_TYPE_RIDE_PART)
+	{
+		return;
+	}
 
+	if (g_pTblSTBs[iItemType] == NULL)
+	{
+		return;
+	}
 
-	if( Item.GetTYPE() != ITEM_TYPE_USE )
+	if (iItemNo <= 0 ||
+		iItemNo >= g_pTblSTBs[iItemType]->m_nDataCnt)
+	{
+		return;
+	}
+
+	m_iIconGraphicID = ITEM_ICON_NO(iItemType, iItemNo);
+
+	if (Item.GetTYPE() != ITEM_TYPE_USE)
 	{
 		CIcon::Draw();
 	}

@@ -110,6 +110,9 @@ public   :
 
 	void Recv_gsv_ITEM_LINK_MESSAGE();
 
+	void Recv_gsv_CUSTOM_MESSAGE();
+	void Recv_gsv_NO_EXPERIENCE_STATUS();
+
 	void Recv_gsv_CHANGE_SKIN ();
 	void Recv_gsv_EQUIP_ITEM ();
 

@@ -143,6 +143,12 @@ CGAMEDATA::CGAMEDATA ()
 	m_dwFrevFrameTime		= 0;				/// 이전 프레임 타임
 	m_dwElapsedGameTime		= 0;				/// 게임 시작후 진행시간.
 	m_dwElapsedFrameTime	= 0;				/// 이전 프레임에서의 진행시간..
+
+	m_bNoExperienceActive	= false;
+	m_dwNoExperienceRemainingSeconds	= 0;
+	m_dwNoExperienceReceivedTime	= 0;
+	m_bNoExperienceExpiredMessageShown = false;
+
 	m_bForOpenTestServer    = false;
 
 	GetSystemTime( &m_SystemTime );
@@ -182,6 +188,32 @@ void CGAMEDATA::UpdateGameTime()
 
 	m_dwElapsedFrameTime = m_dwElapsedGameTime - m_dwFrevFrameTime;
 	m_dwFrevFrameTime = m_dwElapsedGameTime;
+}
+
+DWORD CGAMEDATA::GetNoExperienceRemainingSeconds() const
+{
+	if (!m_bNoExperienceActive)
+		return 0;
+
+	const DWORD dwCurrentTime =
+		::timeGetTime();
+
+	const DWORD dwElapsedMilliseconds =
+		dwCurrentTime -
+		m_dwNoExperienceReceivedTime;
+
+	const DWORD dwElapsedSeconds =
+		dwElapsedMilliseconds / 1000;
+
+	if (dwElapsedSeconds >=
+		m_dwNoExperienceRemainingSeconds)
+	{
+		return 0;
+	}
+
+	return
+		m_dwNoExperienceRemainingSeconds -
+		dwElapsedSeconds;
 }
 
 void CGAMEDATA::Update()

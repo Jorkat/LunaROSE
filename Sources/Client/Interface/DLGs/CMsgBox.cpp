@@ -3,6 +3,8 @@
 #include "TCommand.h"
 #include "TMsgBox.h"
 #include "TListBox.h"
+#include "TControlMgr.h"
+#include "ITFont.h"
 
 #include "../IO_ImageRes.h"
 
@@ -15,13 +17,19 @@ CMsgBox::CMsgBox(void)
 {
 	m_pCmdOk = NULL;
 	m_pCmdCancel = NULL;
-	
+
+	m_strCustomTitle.clear();
+	m_dwCustomTitleColor =
+		D3DCOLOR_ARGB(255, 255, 220, 0);
+	m_bCustomTitle = false;
+
 	CSlot Slot;
-	for( int i = 0 ; i < 4; ++i )
+
+	for (int i = 0; i < 4; ++i)
 	{
-		Slot.SetParent( DLG_TYPE_MSGBOX );
-		Slot.SetOffset( 2, 0 );
-		m_Slots.push_back( Slot );
+		Slot.SetParent(DLG_TYPE_MSGBOX);
+		Slot.SetOffset(2, 0);
+		m_Slots.push_back(Slot);
 	}
 }
 
@@ -135,14 +143,137 @@ void CMsgBox::SetIcons( std::list<CIcon*>& Icons )
 		AddExtraHeight( (*iter)->GetHeight() + 20 );
 	}
 }
+
+void CMsgBox::SetCustomTitle(
+	const char* szTitle,
+	DWORD dwColor
+)
+{
+	if (szTitle == NULL || szTitle[0] == '\0')
+	{
+		m_strCustomTitle.clear();
+		m_bCustomTitle = false;
+		return;
+	}
+
+	m_strCustomTitle = szTitle;
+	m_dwCustomTitleColor = dwColor;
+	m_bCustomTitle = true;
+}
+
 void CMsgBox::Draw()
 {
-	if( !IsVision() ) return;
+	if (!IsVision())
+		return;
+
 	CTMsgBox::Draw();
 
+	if (m_bCustomTitle && !m_strCustomTitle.empty())
+	{
+		ITFont* pFontMgr =
+			CTControlMgr::GetInstance()->GetFontMgr();
+
+		if (pFontMgr)
+		{
+			const int iFont =
+				FONT_NORMAL_BOLD;
+
+			SIZE titleSize =
+				pFontMgr->GetFontTextExtent(
+					iFont,
+					m_strCustomTitle.c_str()
+				);
+
+			int iTitleX =
+				(GetWidth() - titleSize.cx) / 2;
+
+			int iTitleY = 8;
+
+			pFontMgr->SetTransformSprite(
+				(float)m_sPosition.x,
+				(float)m_sPosition.y
+			);
+
+			const D3DCOLOR dwOutlineColor =
+				D3DCOLOR_ARGB(255, 0, 0, 0);
+
+			pFontMgr->Draw(
+				iFont, true,
+				iTitleX - 1, iTitleY,
+				dwOutlineColor,
+				m_strCustomTitle.c_str()
+			);
+
+			pFontMgr->Draw(
+				iFont, true,
+				iTitleX + 1, iTitleY,
+				dwOutlineColor,
+				m_strCustomTitle.c_str()
+			);
+
+			pFontMgr->Draw(
+				iFont, true,
+				iTitleX, iTitleY - 1,
+				dwOutlineColor,
+				m_strCustomTitle.c_str()
+			);
+
+			pFontMgr->Draw(
+				iFont, true,
+				iTitleX, iTitleY + 1,
+				dwOutlineColor,
+				m_strCustomTitle.c_str()
+			);
+
+			pFontMgr->Draw(
+				iFont, true,
+				iTitleX - 1, iTitleY - 1,
+				dwOutlineColor,
+				m_strCustomTitle.c_str()
+			);
+
+			pFontMgr->Draw(
+				iFont, true,
+				iTitleX + 1, iTitleY - 1,
+				dwOutlineColor,
+				m_strCustomTitle.c_str()
+			);
+
+			pFontMgr->Draw(
+				iFont, true,
+				iTitleX - 1, iTitleY + 1,
+				dwOutlineColor,
+				m_strCustomTitle.c_str()
+			);
+
+			pFontMgr->Draw(
+				iFont, true,
+				iTitleX + 1, iTitleY + 1,
+				dwOutlineColor,
+				m_strCustomTitle.c_str()
+			);
+
+			pFontMgr->Draw(
+				iFont,
+				true,
+				iTitleX,
+				iTitleY,
+				m_dwCustomTitleColor,
+				m_strCustomTitle.c_str()
+			);
+		}
+	}
+
 	std::vector<CSlot>::iterator iter;
-	for( iter =	m_Slots.begin(); iter != m_Slots.end(); ++iter )
+
+	for (
+		iter = m_Slots.begin();
+		iter != m_Slots.end();
+		++iter
+		)
+	{
 		iter->Draw();
+	}
 }
 
 void CMsgBox::Update( POINT ptMouse )
@@ -162,16 +293,25 @@ void CMsgBox::MoveWindow( POINT pt )
 		iter->MoveWindow( m_sPosition );
 }
 
-void CMsgBox::SetString( const char* szString )
+void CMsgBox::SetString(const char* szString)
 {
-	CTMsgBox::SetString( szString );
+	CTMsgBox::SetString(szString);
+
 	std::vector<CSlot>::iterator iter;
 	int iCount = 0;
 	POINT pt;
-	for( iter =	m_Slots.begin(); iter != m_Slots.end(); ++iter , ++iCount)
+
+	for (
+		iter = m_Slots.begin();
+		iter != m_Slots.end();
+		++iter, ++iCount
+		)
 	{
 		pt.y = GetExtraHeightStartPoint() + 20;
-		pt.x = 10 + (iter->GetWidth() + 5) * iCount;
-		iter->SetOffset( pt );
+		pt.x =
+			10 +
+			(iter->GetWidth() + 5) * iCount;
+
+		iter->SetOffset(pt);
 	}
 }

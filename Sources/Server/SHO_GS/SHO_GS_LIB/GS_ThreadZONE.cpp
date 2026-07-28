@@ -528,8 +528,12 @@ bool CZoneTHREAD::SendPacketToZONE(t_PACKET* pSendPacket)
 	pNewNODE = new classSLLNODE< classPACKET* >;
 
 	pNewNODE->DATA = ::Packet_AllocOnly();
+
 	if (NULL == pNewNODE->DATA)
+	{
+		SAFE_DELETE(pNewNODE);
 		return false;
+	}
 	pNewNODE->DATA->SetRefCnt(1);
 
 	assert(pNewNODE->DATA->GetRefCnt() == 1);
@@ -939,15 +943,34 @@ bool CZoneTHREAD::AddObjectToSector(CGameOBJ* pObj, BYTE btUpdateFLAG)
 }
 
 //-------------------------------------------------------------------------------------------------
-void CZoneTHREAD::SubObjectFromSector(CGameOBJ* pObj, char cUpdateFLAG)
+void CZoneTHREAD::SubObjectFromSector(
+	CGameOBJ* pObj,
+	char cUpdateFLAG
+)
 {
-	//m_ppSECTOR[ pObj->m_PosSECTOR.y ][ pObj->m_PosSECTOR.x ].DelFromSEC( pObj );
-	pObj->m_pGroupSECTOR->DelFromSEC(pObj);
+	if (pObj == NULL)
+		return;
 
-	/*
-		if ( cUpdateFLAG < 0 )
-			return;
-	*/
+	if (pObj->m_pGroupSECTOR != NULL)
+	{
+		pObj->m_pGroupSECTOR->DelFromSEC(pObj);
+	}
+	else
+	{
+		LogString(
+			LOG_NORMAL,
+			"SubObjectFromSector: m_pGroupSECTOR is NULL. "
+			"Zone=%d Index=%d Type=%d Name=%s Sector=%d,%d\n",
+			this->Get_ZoneNO(),
+			pObj->Get_INDEX(),
+			pObj->Get_TYPE(),
+			pObj->Get_NAME()
+			? pObj->Get_NAME()
+			: "UNKNOWN",
+			pObj->m_PosSECTOR.x,
+			pObj->m_PosSECTOR.y
+		);
+	}
 
 	classPACKET* pCPacket = Packet_AllocNLock();
 	if (!pCPacket)
@@ -975,8 +998,30 @@ void CZoneTHREAD::SubObjectFromSector(CGameOBJ* pObj, char cUpdateFLAG)
 //-------------------------------------------------------------------------------------------------
 bool CZoneTHREAD::UpdateSECTOR(CObjCHAR* pCHAR)
 {
-	POINTS	PosADJUST;
-	BYTE	btUpdateFLAG = 0;
+	if (pCHAR == NULL)
+		return false;
+
+	if (pCHAR->m_pGroupSECTOR == NULL)
+	{
+		LogString(
+			LOG_NORMAL,
+			"UpdateSECTOR: m_pGroupSECTOR is NULL. "
+			"Zone=%d Index=%d Type=%d Name=%s Sector=%d,%d\n",
+			this->Get_ZoneNO(),
+			pCHAR->Get_INDEX(),
+			pCHAR->Get_TYPE(),
+			pCHAR->Get_NAME()
+			? pCHAR->Get_NAME()
+			: "UNKNOWN",
+			pCHAR->m_PosSECTOR.x,
+			pCHAR->m_PosSECTOR.y
+		);
+
+		return false;
+	}
+
+	POINTS PosADJUST;
+	BYTE btUpdateFLAG = 0;
 
 	// 섹터 그룹 갱신 - 센터 섹터 갱신.
 	if ((int)pCHAR->m_PosCUR.x - pCHAR->m_pGroupSECTOR->m_iCenterX < -(this->m_iSectorLIMIT)) {

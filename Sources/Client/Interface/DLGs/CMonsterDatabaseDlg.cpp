@@ -510,28 +510,41 @@ void CMonsterDatabaseDlg::LoadSelectedMonsterDrops()
         if (bAlreadyAdded)
             continue;
 
-        tagITEM sItem;
-        ZeroMemory(&sItem, sizeof(tagITEM));
-
-        sItem.m_cType =
-            (BYTE)iItemType;
-
-        sItem.m_nItemNo =
-            iItemNo;
-
-        sItem.m_uiQuantity =
-            1;
-
-        if (sItem.IsEquipITEM() ||
-            sItem.GetTYPE() == ITEM_TYPE_RIDE_PART)
+        if (iItemType < ITEM_TYPE_FACE_ITEM ||
+            iItemType > ITEM_TYPE_RIDE_PART)
         {
-            sItem.m_nLife =
-                MAX_ITEM_LIFE;
+            continue;
+        }
 
-            sItem.m_cDurability =
+        if (g_pTblSTBs[iItemType] == NULL)
+            continue;
+
+        if (iItemNo <= 0 ||
+            iItemNo >= g_pTblSTBs[iItemType]->m_nDataCnt)
+        {
+            continue;
+        }
+
+        tagITEM* pItem = new tagITEM;
+
+        if (pItem == NULL)
+            continue;
+
+        ZeroMemory(pItem, sizeof(tagITEM));
+
+        pItem->m_cType = (BYTE)iItemType;
+        pItem->m_nItemNo = iItemNo;
+        pItem->m_uiQuantity = 1;
+
+        if (pItem->IsEquipITEM() ||
+            pItem->GetTYPE() == ITEM_TYPE_RIDE_PART)
+        {
+            pItem->m_nLife = MAX_ITEM_LIFE;
+
+            pItem->m_cDurability =
                 ITEM_DURABITY(
-                    sItem.GetTYPE(),
-                    sItem.GetItemNO()
+                    pItem->GetTYPE(),
+                    pItem->GetItemNO()
                 );
         }
 
@@ -539,7 +552,14 @@ void CMonsterDatabaseDlg::LoadSelectedMonsterDrops()
 
         sDrop.iItemType = iItemType;
         sDrop.iItemNo = iItemNo;
-        sDrop.pIcon = new CIconItem(&sItem);
+        sDrop.pItem = pItem;
+        sDrop.pIcon = new CIconItem(pItem);
+
+        if (sDrop.pIcon == NULL)
+        {
+            delete pItem;
+            continue;
+        }
 
         m_MonsterDrops.push_back(sDrop);
     }
@@ -552,6 +572,7 @@ void CMonsterDatabaseDlg::ClearMonsterDrops()
         ++i)
     {
         SAFE_DELETE(m_MonsterDrops[i].pIcon);
+        SAFE_DELETE(m_MonsterDrops[i].pItem);
     }
 
     m_MonsterDrops.clear();

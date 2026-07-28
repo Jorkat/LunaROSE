@@ -365,4 +365,13 @@ protected:
 	int		m_state;
 };
 
+class CTCmdStopNoExperience : public CTCommand
+{
+public:
+	CTCmdStopNoExperience() {}
+	virtual ~CTCmdStopNoExperience() {}
+
+	virtual bool Exec(CTObject* pObj);
+};
+
 #endif

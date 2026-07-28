@@ -903,6 +903,18 @@ void CItem::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 
 			switch( ITEM_TYPE( nItemType, nItemIdx ) )
 			{
+			case USE_ITEM_NO_EXPERIENCE_ITEM:
+			{
+				ToolTip.AddString(
+					CStr::Printf(
+						"[No Experience for 30 minutes]"
+					),
+					g_dwBlueToolTip, g_GameDATA.m_hFONT[FONT_NORMAL_BOLD]);
+
+				if (bIsDetail)
+					AddItemDefaultBottomText(sItem, ToolTip);
+			}
+			break;
 			case USE_ITEM_FUEL:
 				{
 					ToolTip.AddString( CStr::Printf("%s : %d", 

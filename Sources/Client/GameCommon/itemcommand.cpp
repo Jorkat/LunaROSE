@@ -269,6 +269,20 @@ bool CTCmdItemEquipInInventory::Exec( CTObject* pObj )
 	return true;
 }
 
+bool CTCmdUseNoExperienceMedal::Exec(CTObject* pObj)
+{
+	if (g_pNet == NULL)
+		return true;
+
+	g_pNet->Send_cli_USE_ITEM(
+		m_nInventoryIndex,
+		false,
+		0
+	);
+
+	return true;
+}
+
 bool CTCmdItemUseInInventory::Exec( CTObject* pObj )
 {
 	if( pObj == NULL )
@@ -288,6 +302,39 @@ bool CTCmdItemUseInInventory::Exec( CTObject* pObj )
 		return true;
 	}
 
+	if (USE_ITEM_NO_EXPERIENCE_ITEM ==
+		ITEM_TYPE(Item.GetTYPE(), Item.GetItemNO()))
+	{
+		CTCommand* pCmdOk =
+			new CTCmdUseNoExperienceMedal(
+				pItem->GetIndex()
+			);
+
+		g_itMGR.OpenMsgBox(
+			"Are you sure you want to use No Experience Medal?",
+			CMsgBox::BT_OK | CMsgBox::BT_CANCEL,
+			true,
+			0,
+			pCmdOk,
+			NULL,
+			CMsgBox::MSGTYPE_NO_EXPERIENCE_MEDAL
+		);
+
+		CMsgBox* pMsgBox =
+			g_itMGR.FindMsgBox(
+				CMsgBox::MSGTYPE_NO_EXPERIENCE_MEDAL
+			);
+
+		if (pMsgBox)
+		{
+			pMsgBox->SetCustomTitle(
+				"No Experience Medal",
+				D3DCOLOR_ARGB(255, 255, 220, 0)
+			);
+		}
+
+		return true;
+	}
 
 
 	DWORD dwNowTime = timeGetTime();

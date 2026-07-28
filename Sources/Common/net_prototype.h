@@ -615,6 +615,10 @@
 #define CLI_CHAT_ITEM_LINK			0x07f3
 #define GSV_CHAT_ITEM_LINK			0x07f3
 
+#define GSV_CUSTOM_MESSAGE			0x07f4
+#define GSV_NO_EXPERIENCE_STATUS	0x07f5
+#define CLI_STOP_NO_EXPERIENCE		0x07f6
+
 enum EItemLinkMessageType
 {
 	ITEM_LINK_MSG_BOUGHT = 1,
@@ -1121,6 +1125,24 @@ struct cli_WHISPER : public t_PACKETHEADER {
 struct gsv_WHISPER : public t_PACKETHEADER {
 	// szFromAccount[]
 	// szChatMSG[]
+};
+
+struct gsv_CUSTOM_MESSAGE
+{
+	t_PACKETHEADER	m_HEADER;
+
+	BYTE			m_btRed;
+	BYTE			m_btGreen;
+	BYTE			m_btBlue;
+	BYTE			m_btAlpha;
+};
+
+struct gsv_NO_EXPERIENCE_STATUS
+{
+	t_PACKETHEADER m_HEADER;
+
+	BYTE  m_btActive;
+	DWORD m_dwRemainingSeconds;
 };
 
 struct cli_SHOUT : public cli_CHAT {
@@ -3316,6 +3338,9 @@ struct t_PACKET {
 		cli_SET_PLAYER_TITLE		m_cli_SET_PLAYER_TITLE;
 
 		gsv_ITEM_LINK_MESSAGE		m_gsv_ITEM_LINK_MESSAGE;
+
+		gsv_CUSTOM_MESSAGE				m_gsv_CUSTOM_MESSAGE;
+		gsv_NO_EXPERIENCE_STATUS		m_gsv_NO_EXPERIENCE_STATUS;
 
 		cli_SCREEN_SHOT_TIME		m_cli_SCREEN_SHOT_TIME;
 		gsv_SCREEN_SHOT_TIME		m_gsv_SCREEN_SHOT_TIME;

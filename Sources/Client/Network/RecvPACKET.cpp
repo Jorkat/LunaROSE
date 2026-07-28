@@ -3093,6 +3093,95 @@ void CRecvPACKET::Recv_gsv_ITEM_LINK_MESSAGE()
 	);
 }
 
+void CRecvPACKET::Recv_gsv_CUSTOM_MESSAGE()
+{
+	if (m_pRecvPacket == NULL)
+		return;
+
+	if (m_pRecvPacket->m_HEADER.m_nSize <
+		sizeof(gsv_CUSTOM_MESSAGE) + 1)
+	{
+		return;
+	}
+
+	short nOffset =
+		sizeof(gsv_CUSTOM_MESSAGE);
+
+	char* szMessage =
+		Packet_GetStringPtr(
+			m_pRecvPacket,
+			nOffset
+		);
+
+	if (szMessage == NULL ||
+		szMessage[0] == '\0')
+	{
+		return;
+	}
+
+	const DWORD dwColor =
+		D3DCOLOR_RGBA(
+			m_pRecvPacket
+			->m_gsv_CUSTOM_MESSAGE
+			.m_btRed,
+
+			m_pRecvPacket
+			->m_gsv_CUSTOM_MESSAGE
+			.m_btGreen,
+
+			m_pRecvPacket
+			->m_gsv_CUSTOM_MESSAGE
+			.m_btBlue,
+
+			m_pRecvPacket
+			->m_gsv_CUSTOM_MESSAGE
+			.m_btAlpha
+		);
+
+	g_itMGR.AppendChatMsg(
+		szMessage,
+		IT_MGR::CHAT_TYPE_SYSTEM,
+		dwColor
+	);
+}
+
+void CRecvPACKET::Recv_gsv_NO_EXPERIENCE_STATUS()
+{
+	if (m_pRecvPacket == NULL)
+		return;
+
+	if (m_pRecvPacket->m_HEADER.m_nSize <
+		sizeof(gsv_NO_EXPERIENCE_STATUS))
+	{
+		return;
+	}
+
+	const BYTE btActive =
+		m_pRecvPacket
+		->m_gsv_NO_EXPERIENCE_STATUS
+		.m_btActive;
+
+	const DWORD dwRemainingSeconds =
+		m_pRecvPacket
+		->m_gsv_NO_EXPERIENCE_STATUS
+		.m_dwRemainingSeconds;
+
+	g_GameDATA.m_bNoExperienceActive =
+		btActive != 0 &&
+		dwRemainingSeconds > 0;
+
+	g_GameDATA.m_dwNoExperienceRemainingSeconds =
+		dwRemainingSeconds;
+
+	g_GameDATA.m_dwNoExperienceReceivedTime =
+		g_GameDATA.GetGameTime();
+
+	if (g_GameDATA.m_bNoExperienceActive)
+	{
+		g_GameDATA.m_bNoExperienceExpiredMessageShown =
+			false;
+	}
+}
 
 //-------------------------------------------------------------------------------------------------
 /// 1.7 몹이 드랍하는 아이템은 데미지에 붙어서 온다. 이 패킷은 내가 떨어뜨리거나, 다른 아바타가 떨어뜨렸을때 옴.

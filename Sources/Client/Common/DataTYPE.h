@@ -432,6 +432,8 @@ enum t_eItemCLASS {
 
 	USE_ITEM_MAINTAIN_ITEM		= 321,		// 지속 시간으로 유지되는 아이템(창고무료서비스,창고확장...)
 
+	USE_ITEM_NO_EXPERIENCE_ITEM = 322,		// 경험치 획득이 없는 아이템
+
 	TUNING_PART_BODY_CART			= 511,	// 튜닝부품 - 카트 바디
 	TUNING_PART_BODY_CASTLEGEAR		= 512,	// 튜닝부품 - 케슬기어 바디
 	TUNING_PART_ENGINE_CART			= 521,	// 튜닝부품 - 카트 엔진

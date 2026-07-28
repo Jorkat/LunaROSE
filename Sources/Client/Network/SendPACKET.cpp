@@ -862,6 +862,22 @@ bool CSendPACKET::Send_cli_USE_ITEM ( short nInventoryIndex, bool bTargetSkill, 
 	return true;
 }
 
+void CSendPACKET::Send_cli_STOP_NO_EXPERIENCE()
+{
+	if (g_pNet->m_bWarping)
+		return;
+
+	m_pSendPacket->m_HEADER.m_wType =
+		CLI_STOP_NO_EXPERIENCE;
+
+	m_pSendPacket->m_HEADER.m_nSize =
+		sizeof(t_PACKETHEADER);
+
+	this->Send_PACKET(
+		m_pSendPacket
+	);
+}
+
 //-------------------------------------------------------------------------------------------------
 void CSendPACKET::Send_cli_CHANGE_SKIN (BYTE btBodyIDX, short nItemNO)
 {

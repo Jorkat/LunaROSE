@@ -20,59 +20,6 @@ pEVENT->m_pSourCHAR;
 
 
 //-------------------------------------------------------------------------------------------------
-// Tijdelijke diagnostische logging voor F_AIACT03.
-static void LogAIACT03(
-	const char* stage,
-	stActHead* pActDATA,
-	t_AIPARAM* pEVENT,
-	int distance,
-	int speed,
-	float curX,
-	float curY,
-	float posX,
-	float posY,
-	const char* exceptionText = NULL)
-{
-	FILE* logFile = NULL;
-
-	if (fopen_s(&logFile, "SHO_GS_AIACT03.log", "a") != 0 || logFile == NULL)
-		return;
-
-	SYSTEMTIME localTime = {};
-	GetLocalTime(&localTime);
-
-	fprintf(
-		logFile,
-		"[%04u-%02u-%02u %02u:%02u:%02u.%03u] "
-		"stage=%s pActDATA=%p pEVENT=%p source=%p "
-		"distance=%d speed=%d cur=(%.3f, %.3f) dest=(%.3f, %.3f)",
-		localTime.wYear,
-		localTime.wMonth,
-		localTime.wDay,
-		localTime.wHour,
-		localTime.wMinute,
-		localTime.wSecond,
-		localTime.wMilliseconds,
-		stage != NULL ? stage : "(null)",
-		pActDATA,
-		pEVENT,
-		pEVENT != NULL ? pEVENT->m_pSourCHAR : NULL,
-		distance,
-		speed,
-		static_cast<double>(curX),
-		static_cast<double>(curY),
-		static_cast<double>(posX),
-		static_cast<double>(posY));
-
-	if (exceptionText != NULL)
-		fprintf(logFile, " exception=%s", exceptionText);
-
-	fprintf(logFile, "\n");
-	fflush(logFile);
-	fclose(logFile);
-}
-
-//-------------------------------------------------------------------------------------------------
 void F_AIACT00(stActHead* pActDATA, t_AIPARAM* pEVENT)
 {
 #if !defined( __SERVER ) && !defined( __VIRTUAL_SERVER )
@@ -125,20 +72,6 @@ void F_AIACT03(stActHead* pActDATA, t_AIPARAM* pEVENT)
 	return;
 #endif
 
-	if (pActDATA == NULL || pEVENT == NULL || pEVENT->m_pSourCHAR == NULL)
-	{
-		LogAIACT03(
-			"invalid pointer",
-			pActDATA,
-			pEVENT,
-			0,
-			-1,
-			0.0f,
-			0.0f,
-			0.0f,
-			0.0f);
-		return;
-	}
 
 	AIACT03* pAct = (AIACT03*)pActDATA;
 
@@ -150,24 +83,6 @@ void F_AIACT03(stActHead* pActDATA, t_AIPARAM* pEVENT)
 	float fPosX = 0.0f;
 	float fPosY = 0.0f;
 
-	// Voorkomt AI_SysRANDOM(0), negatieve ranges en integer overflow.
-	if (distance <= 0 || distance > (INT_MAX / 2))
-	{
-		LogAIACT03(
-			"invalid distance",
-			pActDATA,
-			pEVENT,
-			distance,
-			speed,
-			curX,
-			curY,
-			fPosX,
-			fPosY);
-		return;
-	}
-
-	try
-	{
 		curX = pEVENT->m_pSourCHAR->Get_CurXPOS();
 		curY = pEVENT->m_pSourCHAR->Get_CurYPOS();
 
@@ -176,48 +91,7 @@ void F_AIACT03(stActHead* pActDATA, t_AIPARAM* pEVENT)
 		fPosX = curX + AI_SysRANDOM(randomRange) - distance;
 		fPosY = curY + AI_SysRANDOM(randomRange) - distance;
 
-		LogAIACT03(
-			"before SetCMD_MOVE2D",
-			pActDATA,
-			pEVENT,
-			distance,
-			speed,
-			curX,
-			curY,
-			fPosX,
-			fPosY);
-
 		pEVENT->m_pSourCHAR->SetCMD_MOVE2D(fPosX, fPosY, pAct->cSpeed);
-	}
-	catch (const std::exception& exception)
-	{
-		LogAIACT03(
-			"std::exception",
-			pActDATA,
-			pEVENT,
-			distance,
-			speed,
-			curX,
-			curY,
-			fPosX,
-			fPosY,
-			exception.what());
-		return;
-	}
-	catch (...)
-	{
-		LogAIACT03(
-			"unknown C++ exception",
-			pActDATA,
-			pEVENT,
-			distance,
-			speed,
-			curX,
-			curY,
-			fPosX,
-			fPosY);
-		return;
-	}
 }
 
 //-------------------------------------------------------------------------------------------------

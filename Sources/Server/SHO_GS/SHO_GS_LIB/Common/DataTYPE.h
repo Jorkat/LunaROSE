@@ -167,6 +167,8 @@
 */
 
 
+#include <CVector.h>
+#include <stdint.h>
 #ifndef	__DATATYPE_H
 #define	__DATATYPE_H
 //-------------------------------------------------------------------------------------------------
@@ -405,6 +407,8 @@ enum t_eItemCLASS {
 	USE_ITEM_VOLATILITY_ITEM	= 320,		// 습득시 바로 소모되는 아이템
 
 	USE_ITEM_MAINTAIN_ITEM		= 321,		// 지속 시간으로 유지되는 아이템(창고무료서비스,창고확장...)
+
+	USE_ITEM_NO_EXPERIENCE_ITEM = 322,
 
 	TUNING_PART_BODY_CART			= 511,	// 튜닝부품 - 카트 바디
 	TUNING_PART_BODY_CASTLEGEAR		= 512,	// 튜닝부품 - 케슬기어 바디
@@ -812,8 +816,8 @@ enum eING_TYPE {
 
 //*************************************************************************************************
 /// eING_TYPE의 지속 상태로 상태 플레그 값 뽑는 테이블..
-#ifndef	__ADTOOLS
-const DWORD c_dwIngFLAG[] = {
+#ifndef __ADTOOLS
+const uint32_t c_dwIngFLAG[] = {
 	0						,    //	ING_NULL,			
 	FLAG_ING_HP				,    //	ING_INC_HP,			
 	FLAG_ING_MP				,    //	ING_INC_MP,			

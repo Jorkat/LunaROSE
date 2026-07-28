@@ -148,6 +148,16 @@ public:
 	DWORD				GetElapsedFrameTime(){return m_dwElapsedFrameTime; }	// 이전 프레임으로부터의 경과 시간.
 	DWORD				GetElapsedGameTime(){return m_dwElapsedGameTime;}
 
+	//--------------------------------------------------------------------------------------
+	/// No Experience client timer
+	//--------------------------------------------------------------------------------------
+	bool  m_bNoExperienceActive;
+	DWORD m_dwNoExperienceRemainingSeconds;
+	DWORD m_dwNoExperienceReceivedTime;
+	bool m_bNoExperienceExpiredMessageShown;
+
+	DWORD GetNoExperienceRemainingSeconds() const;
+
 	/// 게임시작후 진행된 프레임수
 	DWORD				m_dwElapsedGameFrame;
 

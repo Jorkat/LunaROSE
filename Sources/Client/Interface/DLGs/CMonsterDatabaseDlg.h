@@ -9,6 +9,7 @@
 
 #include <vector>
 #include <string>
+#include <Icon/CIconItem.h>
 
 class CIconItem;
 
@@ -17,7 +18,17 @@ struct SMonsterDrop
     int iItemType;
     int iItemNo;
 
+    tagITEM* pItem;
+
     CIconItem* pIcon;
+
+    SMonsterDrop()
+    {
+        iItemType = 0;
+        iItemNo = 0;
+        pItem = NULL;
+        pIcon = NULL;
+    }
 };
 
 class CMonsterDatabaseDlg : public CTDialog

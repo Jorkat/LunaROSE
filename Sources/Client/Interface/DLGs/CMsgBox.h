@@ -24,6 +24,8 @@ public:
 	virtual void SetString( const char* szString );
 	virtual unsigned int Process(UINT uiMsg,WPARAM wParam,LPARAM lParam);
 
+	void SetCustomTitle( const char* szTitle, DWORD dwColor );
+
 
 	void SetCommand( CTCommand* pCmdOk, CTCommand* pCmdCancel );
 	void SetInvokerDlgID( unsigned int iDlgID );
@@ -36,12 +38,18 @@ public:
 		MSGTYPE_RECV_PARTY_REQ,
 		MSGTYPE_RECV_CLANJOIN_REQ,
 		MSGTYPE_RECV_CART_RIDE_REQ,	//2인승 카트
+		MSGTYPE_NO_EXPERIENCE_MEDAL
 	};
 	
 	enum{
 		IID_BTN_OK		= 255,
 		IID_BTN_CANCEL	= 256
 	};
+
+private:
+	std::string m_strCustomTitle;
+	DWORD       m_dwCustomTitleColor;
+	bool        m_bCustomTitle;
 
 protected:
 	void SendCommand( unsigned int iDlgID, CTCommand* pCmd );
