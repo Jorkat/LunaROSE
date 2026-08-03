@@ -34,6 +34,15 @@ public:
 
 	bool	ChangeMemberInfoByUserTag( tag_PARTY_MEMBER& MemberInfo );
 
+	bool	MemberDamaged(
+		WORD wObjSvrIdx,
+		WORD wDamage
+	);
+
+	bool	MemberDead(
+		WORD wObjSvrIdx
+	);
+
 	bool	HasParty();						
 	bool	IsPartyFull();					
 	bool	IsPartyLeader();				

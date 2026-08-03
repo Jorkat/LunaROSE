@@ -325,11 +325,6 @@ bool CWS_ThreadSQL::Proc_cli_CHAR_LIST( tagQueryDATA *pSqlPACKET )
 		g_LOG.CS_ODS(LOG_NORMAL, "Query ERROR:: %s \n", m_pSQL->GetERROR() );
 		return false;
 	}
-	if ( !this->m_pSQL->QuerySQLBuffer() ) {
-		// ???
-		g_LOG.CS_ODS(LOG_NORMAL, "Query ERROR:: %s \n", m_pSQL->GetERROR() );
-		return false;
-	}
 
     classPACKET *pCPacket = Packet_AllocNLock ();
 	if ( !pCPacket )
@@ -384,6 +379,7 @@ bool CWS_ThreadSQL::Proc_cli_CHAR_LIST( tagQueryDATA *pSqlPACKET )
 					sCHAR.m_btCharRACE		= pBE->m_btCharRACE;
 					sCHAR.m_nJOB			= pBI->m_nClass;
 					sCHAR.m_nLEVEL			= pGA->m_nLevel;
+					sCHAR.m_nZoneNO			= pBE->m_nZoneNO;
 					sCHAR.m_dwRemainSEC		= dwDelSEC;
 #ifdef	__INC_PLATINUM
 	#ifdef __KCHS_BATTLECART__
@@ -568,16 +564,12 @@ bool CWS_ThreadSQL::Proc_cli_SELECT_CHAR( tagQueryDATA *pSqlPACKET )
 	return false;
 }
 
-#define	MAX_BEGINNER_POS	5
+#define	MAX_BEGINNER_POS	1
 tPOINTF	s_BeginnerPOS[ MAX_BEGINNER_POS ] = {
-	{	530500,	539500	},
-	{	568700,	520222	},
-	{	568000,	473400	},
-	{	512100,	469900	},
-	{	499900,	515600	}
+	{	575300,	520200	}
 } ;
 
-#define	BEGINNER_ZONE	20
+#define	BEGINNER_ZONE	22
 #define	ADVENTURE_ZONE	22
 
 //-------------------------------------------------------------------------------------------------
@@ -588,7 +580,7 @@ bool CWS_ThreadSQL::Proc_cli_CREATE_CHAR( tagQueryDATA *pSqlPACKET )
 
 	short nOffset=sizeof(cli_CREATE_CHAR), nOutStrLen;
 	char *pCharName=Packet_GetStringPtr( pPacket, nOffset, nOutStrLen );
-	if ( NULL == pCharName || nOutStrLen < 4) {
+	if ( NULL == pCharName || nOutStrLen < 1) {
 		// 클라이언트 버그로 엄청긴 이름이 전달되어 오는 경우있다.
 		g_pUserLIST->Send_wsv_CREATE_CHAR( pSqlPACKET->m_iTAG, RESULT_CREATE_CHAR_FAILED );
 		return false;

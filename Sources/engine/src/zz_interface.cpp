@@ -1,6 +1,6 @@
-/** 
+/**
  * @file zz_interface.cpp
- * @brief znzin external interface class 
+ * @brief znzin external interface class
  * @author Jiho Choi (zho@korea.com)
  * @version 1.0
  * @date    28-nov-2002
@@ -8,12 +8,12 @@
  * $Header: /engine/src/zz_interface.cpp 288   07-04-06 9:17p Choo0219 $
  */
 
-//-----------------------------------------------------------------------------------------------
-//#define FORCE_LOGGING
-//#define PROFILE_INTERFACE // activate this, if you want to log interface profiling information
-//#define LOG_SWAPTIME
-//#define PROFILE_NORMAL
-//-----------------------------------------------------------------------------------------------
+ //-----------------------------------------------------------------------------------------------
+ //#define FORCE_LOGGING
+ //#define PROFILE_INTERFACE // activate this, if you want to log interface profiling information
+ //#define LOG_SWAPTIME
+ //#define PROFILE_NORMAL
+ //-----------------------------------------------------------------------------------------------
 
 #include "zz_tier0.h"
 #include "zz_algebra.h"
@@ -137,18 +137,18 @@ int exclude_classes = ZZ_TYPE_NONE; // initially exclude all classes
 
 bool save_screenshot_once = false; // for save screenshot
 
-zz_render_state * state = NULL;
+zz_render_state* state = NULL;
 
 #ifdef _WIN32
 extern HINSTANCE g_hinstDLL;
-void setWindowInstance ( HINSTANCE hInstance )
+void setWindowInstance(HINSTANCE hInstance)
 {
 	g_hinstDLL = hInstance;
 }
 #endif
 
 ZZ_SCRIPT
-int setScreen ( int Width, int Height, int Depth, int bUseFullScreen )
+int setScreen(int Width, int Height, int Depth, int bUseFullScreen)
 {
 	CHECK_INTERFACE(setScreen);
 
@@ -169,7 +169,7 @@ int setScreen ( int Width, int Height, int Depth, int bUseFullScreen )
 }
 
 ZZ_SCRIPT
-void setBuffer ( int Width, int Height, int Depth )
+void setBuffer(int Width, int Height, int Depth)
 {
 	CHECK_INTERFACE(setBuffer);
 
@@ -179,7 +179,7 @@ void setBuffer ( int Width, int Height, int Depth )
 }
 
 ZZ_SCRIPT
-int useHardwareVertexProcessing ( int bUse )
+int useHardwareVertexProcessing(int bUse)
 {
 	CHECK_INTERFACE(useHardwareVertexProcessing);
 	state->use_hw_vertex_processing_support = ISTRUE(bUse);
@@ -202,7 +202,7 @@ int useHardwareVertexProcessing ( int bUse )
 //
 
 ZZ_SCRIPT
-int useVertexShader ( int bUse )
+int useVertexShader(int bUse)
 {
 	CHECK_INTERFACE(useVertexShader);
 	static bool old;
@@ -212,7 +212,7 @@ int useVertexShader ( int bUse )
 }
 
 ZZ_SCRIPT
-int usePixelShader ( int bUse )
+int usePixelShader(int bUse)
 {
 	CHECK_INTERFACE(usePixelShader);
 	static bool old;
@@ -230,64 +230,64 @@ int usePixelShader ( int bUse )
 //
 
 ZZ_SCRIPT
-void useShadowmap ( int bUse )
+void useShadowmap(int bUse)
 {
 	CHECK_INTERFACE(useShadowmap);
 	state->use_shadowmap = ISTRUE(bUse);
 }
 
 ZZ_SCRIPT
-void setShadowmapColor ( float fColorR, float fColorG, float fColorB )
+void setShadowmapColor(float fColorR, float fColorG, float fColorB)
 {
 	CHECK_INTERFACE(setShadowmapColor);
 	state->shadowmap_color = vec3(fColorR, fColorG, fColorB);
 }
 
 ZZ_SCRIPT
-void useGlow ( int bUse )
+void useGlow(int bUse)
 {
 	state->use_glow = ISTRUE(bUse);
 }
 
 ZZ_SCRIPT
-	void useSSAO ( int bUse )
+void useSSAO(int bUse)
 {
 	state->use_ssao = ISTRUE(bUse);
 }
 
 ZZ_SCRIPT
-void useFullSceneGlow ( int bUse )
+void useFullSceneGlow(int bUse)
 {
 	state->use_glow_fullscene = ISTRUE(bUse);
 }
 
 ZZ_SCRIPT
-void setGlowmapSize ( int iSize )
+void setGlowmapSize(int iSize)
 {
 	state->glowmap_size = iSize;
 }
 
 
 ZZ_SCRIPT
-void setGlowColor ( float fColorR, float fColorG, float fColorB )
+void setGlowColor(float fColorR, float fColorG, float fColorB)
 {
 	state->glow_color = vec3(fColorR, fColorG, fColorB);
 }
 
 ZZ_SCRIPT
-void setFullSceneGlowColor ( float fColorR, float fColorG, float fColorB )
+void setFullSceneGlowColor(float fColorR, float fColorG, float fColorB)
 {
 	state->glow_color_fullscene = vec3(fColorR, fColorG, fColorB);
 }
 
 ZZ_SCRIPT
-void setFullSceneGlowType ( int iType )
+void setFullSceneGlowType(int iType)
 {
 	state->fullscene_glow_type = iType;
 }
 
 ZZ_SCRIPT
-int useWireMode ( int bUse )
+int useWireMode(int bUse)
 {
 	CHECK_INTERFACE(useWireMode);
 	static bool old;
@@ -298,7 +298,7 @@ int useWireMode ( int bUse )
 }
 
 ZZ_SCRIPT
-void useFog ( int bUse )
+void useFog(int bUse)
 {
 	CHECK_INTERFACE(useFog);
 
@@ -313,7 +313,7 @@ void useFog ( int bUse )
 //}
 
 ZZ_SCRIPT
-int useCull ( int bCull )
+int useCull(int bCull)
 {
 	CHECK_INTERFACE(useCull);
 	static int old = state->use_cull;
@@ -323,7 +323,7 @@ int useCull ( int bCull )
 }
 
 ZZ_SCRIPT
-int useDrawBoundingVolume ( int bDraw )
+int useDrawBoundingVolume(int bDraw)
 {
 	CHECK_INTERFACE(useDrawBoundingVolume);
 	static int old = state->use_draw_bounding_volume;
@@ -334,14 +334,14 @@ int useDrawBoundingVolume ( int bDraw )
 }
 
 ZZ_SCRIPT
-void setClearColor ( float fClearColorX, float fClearColorY, float fClearColorZ )
+void setClearColor(float fClearColorX, float fClearColorY, float fClearColorZ)
 {
 	CHECK_INTERFACE(setClearColor);
 	state->clear_color = vec3(fClearColorX, fClearColorY, fClearColorZ);
 }
 
 ZZ_SCRIPT
-int setShadowmapSize ( int Size )
+int setShadowmapSize(int Size)
 {
 	CHECK_INTERFACE(setShadowmapSize);
 	static int old;
@@ -351,7 +351,7 @@ int setShadowmapSize ( int Size )
 }
 
 ZZ_SCRIPT
-int useDrawViewFrustum ( int bDraw )
+int useDrawViewFrustum(int bDraw)
 {
 	CHECK_INTERFACE(useDrawViewFrustum);
 	static int old;
@@ -361,7 +361,7 @@ int useDrawViewFrustum ( int bDraw )
 }
 
 ZZ_SCRIPT
-int setDrawShadowmapViewport ( int bDraw )
+int setDrawShadowmapViewport(int bDraw)
 {
 	CHECK_INTERFACE(setDrawShadowmapViewport);
 	static int old;
@@ -371,7 +371,7 @@ int setDrawShadowmapViewport ( int bDraw )
 }
 
 ZZ_SCRIPT
-int useDrawTextRect ( int bDraw )
+int useDrawTextRect(int bDraw)
 {
 	static int old;
 	old = state->use_draw_text_rect ? 1 : 0;
@@ -380,7 +380,7 @@ int useDrawTextRect ( int bDraw )
 }
 
 ZZ_SCRIPT
-int useRefreshCull ( int bRefresh )
+int useRefreshCull(int bRefresh)
 {
 	CHECK_INTERFACE(useRefreshCull);
 	static int old;
@@ -390,7 +390,7 @@ int useRefreshCull ( int bRefresh )
 }
 
 ZZ_SCRIPT
-int useObjectSorting ( int bUse )
+int useObjectSorting(int bUse)
 {
 	CHECK_INTERFACE(useObjectSorting);
 	static int old;
@@ -400,7 +400,7 @@ int useObjectSorting ( int bUse )
 }
 
 ZZ_SCRIPT
-int usePolygonSorting ( int bUse )
+int usePolygonSorting(int bUse)
 {
 	CHECK_INTERFACE(usePolygonSorting);
 	static int old;
@@ -410,7 +410,7 @@ int usePolygonSorting ( int bUse )
 }
 
 ZZ_SCRIPT
-int setTimeDelay ( int Delay )
+int setTimeDelay(int Delay)
 {
 	CHECK_INTERFACE(setTimeDelay);
 	static int old;
@@ -420,7 +420,7 @@ int setTimeDelay ( int Delay )
 }
 
 ZZ_SCRIPT
-int setTextureLoadingScale ( int iScale )
+int setTextureLoadingScale(int iScale)
 {
 	CHECK_INTERFACE(setTextureLoadingScale);
 	static int old;
@@ -431,7 +431,7 @@ int setTextureLoadingScale ( int iScale )
 }
 
 ZZ_SCRIPT
-int setMipmapFilter ( int FilterType ) 
+int setMipmapFilter(int FilterType)
 {
 	CHECK_INTERFACE(setMipmapFilter);
 	int old = int(znzin->get_rs()->mipmap_filter);
@@ -440,7 +440,7 @@ int setMipmapFilter ( int FilterType )
 }
 
 ZZ_SCRIPT
-int setMipmapLevel ( int Level )
+int setMipmapLevel(int Level)
 {
 	CHECK_INTERFACE(setMipmapLevel);
 	int old = znzin->get_rs()->mipmap_level;
@@ -449,7 +449,7 @@ int setMipmapLevel ( int Level )
 }
 
 ZZ_SCRIPT
-int setMinFilter ( int FilterType )
+int setMinFilter(int FilterType)
 {
 	CHECK_INTERFACE(setMinFilter);
 	int old = int(znzin->get_rs()->min_filter);
@@ -458,7 +458,7 @@ int setMinFilter ( int FilterType )
 }
 
 ZZ_SCRIPT
-int setMagFilter ( int FilterType )
+int setMagFilter(int FilterType)
 {
 	CHECK_INTERFACE(setMagFilter);
 	int old = znzin->get_rs()->mag_filter;
@@ -467,7 +467,7 @@ int setMagFilter ( int FilterType )
 }
 
 ZZ_SCRIPT
-int setFullSceneAntiAliasing ( int Type )
+int setFullSceneAntiAliasing(int Type)
 {
 	CHECK_INTERFACE(setFullSceneAntiAliasing);
 	int old = znzin->get_rs()->fsaa_type;
@@ -480,12 +480,12 @@ int setFullSceneAntiAliasing ( int Type )
 //==========================
 
 ZZ_SCRIPT
-HNODE findNode ( ZSTRING pNodeName )
+HNODE findNode(ZSTRING pNodeName)
 {
 	CHECK_INTERFACE(findNode);
 	if (pNodeName == 0) return 0;
 
-	zz_node * node = znzin->find(pNodeName, zz_system::ZZ_SC_ALL);
+	zz_node* node = znzin->find(pNodeName, zz_system::ZZ_SC_ALL);
 	if (!node) {
 		//ZZ_LOG("interface: findNode(%s) node not found\n", pNodeName);
 		return 0;
@@ -494,21 +494,21 @@ HNODE findNode ( ZSTRING pNodeName )
 }
 
 ZZ_SCRIPT
-HNODE loadMesh ( ZSTRING pMeshName, ZSTRING pMeshPath )
+HNODE loadMesh(ZSTRING pMeshName, ZSTRING pMeshPath)
 {
 	CHECK_INTERFACE(loadMesh);
 
-	zz_mesh * mesh;
-	
+	zz_mesh* mesh;
+
 	zz_assertf(!znzin->meshes->find(pMeshName), "loadMesh(%s) failed. already exists", pMeshName);
 
-	mesh = (zz_mesh *)znzin->meshes->spawn(pMeshName, ZZ_RUNTIME_TYPE(zz_mesh), false /* not to autoload */);
+	mesh = (zz_mesh*)znzin->meshes->spawn(pMeshName, ZZ_RUNTIME_TYPE(zz_mesh), false /* not to autoload */);
 	zz_assert(mesh);
-	
+
 	mesh->set_path(pMeshPath);
 
 	// set mesh min/max default
-	const float DEFAULT_MAX = 10.0f*ZZ_SCALE_IN;
+	const float DEFAULT_MAX = 10.0f * ZZ_SCALE_IN;
 
 	mesh->set_min(vec3(0, 0, 0));
 	mesh->set_max(vec3(DEFAULT_MAX, DEFAULT_MAX, DEFAULT_MAX));
@@ -524,10 +524,10 @@ HNODE loadMesh ( ZSTRING pMeshName, ZSTRING pMeshPath )
 }
 
 ZZ_SCRIPT
-HNODE loadColormapMaterial ( 
-							ZSTRING pMaterialName,
-							HNODE hShader,
-							ZSTRING pMapFileName )
+HNODE loadColormapMaterial(
+	ZSTRING pMaterialName,
+	HNODE hShader,
+	ZSTRING pMapFileName)
 {
 	CHECK_INTERFACE(loadColormapMaterial);
 
@@ -539,10 +539,10 @@ HNODE loadColormapMaterial (
 	zz_assertf(znzin->file_system.exist(pMapFileName),
 		"[%s] not found.\n", pMapFileName);
 
-	zz_material_colormap * color_map = 
-		(zz_material_colormap *)znzin->materials->find_or_spawn(pMaterialName, ZZ_RUNTIME_TYPE(zz_material_colormap));
-	
-	zz_shader * shader = reinterpret_cast<zz_shader *>(hShader);
+	zz_material_colormap* color_map =
+		(zz_material_colormap*)znzin->materials->find_or_spawn(pMaterialName, ZZ_RUNTIME_TYPE(zz_material_colormap));
+
+	zz_shader* shader = reinterpret_cast<zz_shader*>(hShader);
 
 	zz_assert(color_map);
 	if (!color_map) {
@@ -567,19 +567,19 @@ HNODE loadColormapMaterial (
 }
 
 ZZ_SCRIPT
-HNODE loadNullColormapMaterial ( 
-						ZSTRING pMaterialName,
-						HNODE hShader,
-						int iWidth, 
-						int iHeight
-						)
+HNODE loadNullColormapMaterial(
+	ZSTRING pMaterialName,
+	HNODE hShader,
+	int iWidth,
+	int iHeight
+)
 {
 	CHECK_INTERFACE(loadNullColormapMaterial);
-	
-	zz_material_colormap * color_map = 
-		(zz_material_colormap *)znzin->materials->find_or_spawn(pMaterialName, ZZ_RUNTIME_TYPE(zz_material_colormap));
-	
-	zz_shader * shader = reinterpret_cast<zz_shader *>(hShader);
+
+	zz_material_colormap* color_map =
+		(zz_material_colormap*)znzin->materials->find_or_spawn(pMaterialName, ZZ_RUNTIME_TYPE(zz_material_colormap));
+
+	zz_shader* shader = reinterpret_cast<zz_shader*>(hShader);
 
 	zz_assert(color_map);
 	if (!color_map) {
@@ -706,11 +706,11 @@ HNODE loadNullColormapMaterial (
 //}
 
 ZZ_SCRIPT
-int setMaterialUseAlpha ( HNODE hMaterial, int bUseAlpha )
+int setMaterialUseAlpha(HNODE hMaterial, int bUseAlpha)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialUseAlpha);
-	static zz_material * mat;
-	mat = reinterpret_cast<zz_material *>(hMaterial);
+	static zz_material* mat;
+	mat = reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	if (!mat) return 0;
 	mat->set_texturealpha(ISTRUE(bUseAlpha));
@@ -720,11 +720,11 @@ int setMaterialUseAlpha ( HNODE hMaterial, int bUseAlpha )
 }
 
 ZZ_SCRIPT
-int setMaterialUseAlphaTest ( HNODE hMaterial, int bUseAlphaTest )
+int setMaterialUseAlphaTest(HNODE hMaterial, int bUseAlphaTest)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialUseAlphaTest);
-	static zz_material * mat;
-	mat = reinterpret_cast<zz_material *>(hMaterial);
+	static zz_material* mat;
+	mat = reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	if (!mat) return 0;
 	mat->set_alpha_test(ISTRUE(bUseAlphaTest));
@@ -732,11 +732,11 @@ int setMaterialUseAlphaTest ( HNODE hMaterial, int bUseAlphaTest )
 }
 
 ZZ_SCRIPT
-int setMaterialAlphaRef ( HNODE hMaterial, int iAlphaRef )
+int setMaterialAlphaRef(HNODE hMaterial, int iAlphaRef)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialAlphaRef);
-	static zz_material * mat;
-	mat = reinterpret_cast<zz_material *>(hMaterial);
+	static zz_material* mat;
+	mat = reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	if (!mat) return 0;
 	mat->set_alpha_ref(iAlphaRef);
@@ -744,11 +744,11 @@ int setMaterialAlphaRef ( HNODE hMaterial, int iAlphaRef )
 }
 
 ZZ_SCRIPT
-int setMaterialUseTwoSide ( HNODE hMaterial, int bUseTwoSide )
+int setMaterialUseTwoSide(HNODE hMaterial, int bUseTwoSide)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialUseTwoSide);
-	static zz_material * mat;
-	mat = reinterpret_cast<zz_material *>(hMaterial);
+	static zz_material* mat;
+	mat = reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	if (!mat) return 0;
 	mat->set_twoside(ISTRUE(bUseTwoSide));
@@ -760,16 +760,16 @@ int setMaterialUseTwoSide ( HNODE hMaterial, int bUseTwoSide )
 
 
 ZZ_SCRIPT
-int setMaterialGlow (
-	  HNODE hMaterial,
-	  int iGlowType,
-	  float fRed, float fGreen, float fBlue
+int setMaterialGlow(
+	HNODE hMaterial,
+	int iGlowType,
+	float fRed, float fGreen, float fBlue
 )
 {
-	zz_material * mat = reinterpret_cast<zz_material *>(hMaterial);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	if (!mat) return 0;
-	
+
 	assert(fRed <= 1.0f);
 	assert(fGreen <= 1.0f);
 	assert(fBlue <= 1.0f);
@@ -777,23 +777,23 @@ int setMaterialGlow (
 	assert(fGreen >= 0);
 	assert(fBlue >= 0);
 
-	mat->set_glow_type( zz_glow_type(iGlowType) );
-	mat->set_glow_color( vec3(fRed, fGreen, fBlue) );
+	mat->set_glow_type(zz_glow_type(iGlowType));
+	mat->set_glow_color(vec3(fRed, fGreen, fBlue));
 
 	return 1;
 }
 
 ZZ_SCRIPT
-int setVisibleGlow (
-	  HNODE hVisible,
-	  int iGlowType,
-	  float fRed, float fGreen, float fBlue
+int setVisibleGlow(
+	HNODE hVisible,
+	int iGlowType,
+	float fRed, float fGreen, float fBlue
 )
 {
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
 	if (!vis) return 0;
-	
+
 	assert(fRed <= 1.0f);
 	assert(fGreen <= 1.0f);
 	assert(fBlue <= 1.0f);
@@ -801,22 +801,22 @@ int setVisibleGlow (
 	assert(fGreen >= 0);
 	assert(fBlue >= 0);
 
-	vis->set_glow( zz_glow_type(iGlowType), vec3(fRed, fGreen, fBlue) );
+	vis->set_glow(zz_glow_type(iGlowType), vec3(fRed, fGreen, fBlue));
 
 	return 1;
 }
 
 ZZ_SCRIPT
-int setVisibleGlowRecursive (
-	  HNODE hVisible,
-	  int iGlowType,
-	  float fRed, float fGreen, float fBlue
+int setVisibleGlowRecursive(
+	HNODE hVisible,
+	int iGlowType,
+	float fRed, float fGreen, float fBlue
 )
 {
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
 	if (!vis) return 0;
-	
+
 	assert(fRed <= 1.0f);
 	assert(fGreen <= 1.0f);
 	assert(fBlue <= 1.0f);
@@ -824,18 +824,18 @@ int setVisibleGlowRecursive (
 	assert(fGreen >= 0);
 	assert(fBlue >= 0);
 
-	vis->set_glow_recursive( zz_glow_type(iGlowType), vec3(fRed, fGreen, fBlue) );
+	vis->set_glow_recursive(zz_glow_type(iGlowType), vec3(fRed, fGreen, fBlue));
 
 	return 1;
 }
 
 ZZ_SCRIPT
-int setVisibleRenderUnitGlow ( HNODE hVisible, int iRenderUnit, int iGlowType, float fRed, float fGreen, float fBlue )
+int setVisibleRenderUnitGlow(HNODE hVisible, int iRenderUnit, int iGlowType, float fRed, float fGreen, float fBlue)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
 	if (!vis) return 0;
-	
+
 	assert(fRed <= 1.0f);
 	assert(fGreen <= 1.0f);
 	assert(fBlue <= 1.0f);
@@ -844,32 +844,32 @@ int setVisibleRenderUnitGlow ( HNODE hVisible, int iRenderUnit, int iGlowType, f
 	assert(fBlue >= 0);
 	assert(iRenderUnit < (int)vis->get_num_runits());
 
-	vis->set_glow_runit( iRenderUnit, zz_glow_type(iGlowType), vec3(fRed, fGreen, fBlue) );
+	vis->set_glow_runit(iRenderUnit, zz_glow_type(iGlowType), vec3(fRed, fGreen, fBlue));
 
 	return 1;
 }
 
 ZZ_SCRIPT
-HNODE loadVisible ( ZSTRING pVisibleName,
-				  HNODE hMesh,
-				  HNODE hMaterial,
-				  HNODE hLight )
+HNODE loadVisible(ZSTRING pVisibleName,
+	HNODE hMesh,
+	HNODE hMaterial,
+	HNODE hLight)
 {
 	CHECK_INTERFACE(loadVisible);
-	zz_visible * vis = (zz_visible *)(znzin->visibles->find(pVisibleName));
-	
+	zz_visible* vis = (zz_visible*)(znzin->visibles->find(pVisibleName));
+
 	if (vis) {
 		ZZ_LOG("interface: loadVisible(%s) already exists\n", pVisibleName);
 		return 0;
 	}
 	else {
-		vis = (zz_visible *)znzin->visibles->spawn(pVisibleName, ZZ_RUNTIME_TYPE(zz_visible));
+		vis = (zz_visible*)znzin->visibles->spawn(pVisibleName, ZZ_RUNTIME_TYPE(zz_visible));
 	}
 
-	zz_mesh * mesh = reinterpret_cast<zz_mesh *>(hMesh);
-	zz_material * mat = reinterpret_cast<zz_material *>(hMaterial);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	zz_assert(vis); // light and mesh can be NULL
 	if (!vis) return 0;
 
@@ -888,25 +888,25 @@ HNODE loadVisible ( ZSTRING pVisibleName,
 }
 
 ZZ_DLL
-HNODE loadVisibleEx ( ZSTRING pVisibleName,
-				  HNODE hMesh,
-				  HNODE hMaterial,
-				  HNODE hLight )
+HNODE loadVisibleEx(ZSTRING pVisibleName,
+	HNODE hMesh,
+	HNODE hMaterial,
+	HNODE hLight)
 {
 	CHECK_INTERFACE(loadVisible);
-	zz_visible * vis = (zz_visible *)(znzin->visibles->find(pVisibleName));
-	
+	zz_visible* vis = (zz_visible*)(znzin->visibles->find(pVisibleName));
+
 	if (vis) {
 		return reinterpret_cast<HNODE>(vis);;
 	}
 	else {
-		vis = (zz_visible *)znzin->visibles->spawn(pVisibleName, ZZ_RUNTIME_TYPE(zz_visible));
+		vis = (zz_visible*)znzin->visibles->spawn(pVisibleName, ZZ_RUNTIME_TYPE(zz_visible));
 	}
 
-	zz_mesh * mesh = reinterpret_cast<zz_mesh *>(hMesh);
-	zz_material * mat = reinterpret_cast<zz_material *>(hMaterial);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	zz_assert(vis); // light and mesh can be NULL
 	if (!vis) return 0;
 
@@ -927,17 +927,17 @@ HNODE loadVisibleEx ( ZSTRING pVisibleName,
 
 
 ZZ_SCRIPT
-int setObbox ( HNODE hVisible,
-			   float LocalCenterX, float LocalCenterY, float LocalCenterZ,
-			   float HalfLengthX, float HalfLengthY, float HalfLengthZ )
+int setObbox(HNODE hVisible,
+	float LocalCenterX, float LocalCenterY, float LocalCenterZ,
+	float HalfLengthX, float HalfLengthY, float HalfLengthZ)
 {
 	CHECK_INTERFACE(setObbox);
-	zz_visible * visible = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* visible = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(visible);
 	if (!visible) return 0;
 
 	visible->set_bvolume_type(ZZ_BV_OBB);
-	zz_bvolume * bv = visible->get_bvolume();
+	zz_bvolume* bv = visible->get_bvolume();
 	LocalCenterX *= ZZ_SCALE_IN;
 	LocalCenterY *= ZZ_SCALE_IN;
 	LocalCenterZ *= ZZ_SCALE_IN;
@@ -951,20 +951,20 @@ int setObbox ( HNODE hVisible,
 }
 
 ZZ_SCRIPT
-HNODE loadMorpher ( ZSTRING pMorpherName,
-				  HNODE hMesh,
-				  HNODE hMotion,
-				  HNODE hMaterial,
-				  HNODE hLight )
+HNODE loadMorpher(ZSTRING pMorpherName,
+	HNODE hMesh,
+	HNODE hMotion,
+	HNODE hMaterial,
+	HNODE hLight)
 {
 	CHECK_INTERFACE(loadMorpher);
 	zz_assert(!znzin->visibles->find(pMorpherName));
 
-	zz_mesh * mesh = reinterpret_cast<zz_mesh *>(hMesh);
-	zz_motion * motion = reinterpret_cast<zz_motion *>(hMotion);
-	zz_material * material = reinterpret_cast<zz_material *>(hMaterial);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hMotion);
+	zz_material* material = reinterpret_cast<zz_material*>(hMaterial);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	zz_assert(mesh && material);
 	if (!mesh || !material) {
 		ZZ_LOG("interface: loadMorpher(%s) failed. not found one or more resource file(s)\n",
@@ -972,10 +972,10 @@ HNODE loadMorpher ( ZSTRING pMorpherName,
 		return 0;
 	}
 
-	zz_morpher * morpher = (zz_morpher *)znzin->visibles->spawn(pMorpherName, ZZ_RUNTIME_TYPE(zz_morpher));
-	
+	zz_morpher* morpher = (zz_morpher*)znzin->visibles->spawn(pMorpherName, ZZ_RUNTIME_TYPE(zz_morpher));
+
 	morpher->add_runit(mesh, material, light);
-	
+
 	if (motion) {
 		morpher->attach_motion(motion);
 	}
@@ -988,18 +988,18 @@ HNODE loadMorpher ( ZSTRING pMorpherName,
 }
 
 ZZ_SCRIPT
-HNODE loadSkeleton (
+HNODE loadSkeleton(
 	ZSTRING pSkeletonName,
-	ZSTRING pSkeletonPath )
+	ZSTRING pSkeletonPath)
 {
 	CHECK_INTERFACE(loadSkeleton);
-	static zz_skeleton * skel;
+	static zz_skeleton* skel;
 	skel = static_cast<zz_skeleton*>(znzin->find(pSkeletonName, zz_system::ZZ_SC_SKELETON));
 	if (skel) {
 		ZZ_LOG("interface: loadSkeleton(%s) failed. already exists. return current.\n", pSkeletonName);
 		return 0;
 	}
-	skel = static_cast<zz_skeleton *>
+	skel = static_cast<zz_skeleton*>
 		(znzin->skeletons->spawn(pSkeletonName, ZZ_RUNTIME_TYPE(zz_skeleton)));
 	zz_assert(skel);
 	if (!skel) {
@@ -1019,22 +1019,22 @@ HNODE loadSkeleton (
 
 
 ZZ_SCRIPT
-HNODE loadModel ( ZSTRING pModelName,
-				HNODE hSkeleton,
-				HNODE hMotion,
-				float ScaleInLoad )
+HNODE loadModel(ZSTRING pModelName,
+	HNODE hSkeleton,
+	HNODE hMotion,
+	float ScaleInLoad)
 {
 	CHECK_INTERFACE(loadModel);
 
 	zz_assertf(!znzin->visibles->find(pModelName), "loadModel(%s) failed. already exists", pModelName);
-	
-	zz_model * model;
-	zz_motion * motion;
-	zz_skeleton * skel;
-	model = static_cast<zz_model *>(znzin->visibles->spawn(pModelName, ZZ_RUNTIME_TYPE(zz_model)));
-	motion = reinterpret_cast<zz_motion *>(hMotion);
-	skel = reinterpret_cast<zz_skeleton *>(hSkeleton);
-	
+
+	zz_model* model;
+	zz_motion* motion;
+	zz_skeleton* skel;
+	model = static_cast<zz_model*>(znzin->visibles->spawn(pModelName, ZZ_RUNTIME_TYPE(zz_model)));
+	motion = reinterpret_cast<zz_motion*>(hMotion);
+	skel = reinterpret_cast<zz_skeleton*>(hSkeleton);
+
 	zz_assert(model);
 	if (!model) {
 		ZZ_LOG("interface: loadModel(%s) failed. no model\n",
@@ -1062,17 +1062,17 @@ HNODE loadModel ( ZSTRING pModelName,
 
 
 ZZ_SCRIPT
-int addRenderUnit ( HNODE hVisible,
-					HNODE hMesh,
-					HNODE hMaterial,
-					HNODE hLight )
+int addRenderUnit(HNODE hVisible,
+	HNODE hMesh,
+	HNODE hMaterial,
+	HNODE hLight)
 {
 	CHECK_INTERFACE(addRenderUnit);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
-	zz_mesh * mesh = reinterpret_cast<zz_mesh *>(hMesh);
-	zz_material * material = reinterpret_cast<zz_material *>(hMaterial);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_material* material = reinterpret_cast<zz_material*>(hMaterial);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	zz_assert(vis);
 	zz_assert(mesh);
 	if (!vis) return 0;
@@ -1086,10 +1086,10 @@ int addRenderUnit ( HNODE hVisible,
 }
 
 ZZ_SCRIPT
-int clearRenderUnit ( HNODE hVisible )
+int clearRenderUnit(HNODE hVisible)
 {
 	CHECK_INTERFACE(clearRenderUnit);
-	zz_visible * vis = reinterpret_cast<zz_model *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_model*>(hVisible);
 	zz_assert(vis);
 	if (!vis) return 0;
 
@@ -1102,11 +1102,11 @@ int clearRenderUnit ( HNODE hVisible )
 
 // sync with linkVisibleWorld
 ZZ_SCRIPT
-int linkNode ( HNODE hParent, HNODE hNode )
+int linkNode(HNODE hParent, HNODE hNode)
 {
 	CHECK_INTERFACE(linkNode);
-	zz_node * child = reinterpret_cast<zz_node *>(hNode);
-	zz_node * parent = reinterpret_cast<zz_node *>(hParent);
+	zz_node* child = reinterpret_cast<zz_node*>(hNode);
+	zz_node* parent = reinterpret_cast<zz_node*>(hParent);
 
 	zz_assert(child && "interface: linkNode():");
 	zz_assert(parent && "interface: linkNode():");
@@ -1122,14 +1122,14 @@ int linkNode ( HNODE hParent, HNODE hNode )
 	}
 
 	if (child->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
-		zz_visible * vis = static_cast<zz_visible*>(child);
+		zz_visible* vis = static_cast<zz_visible*>(child);
 	}
 
 	if (parent) {
 		parent->link_child(child);;
 	}
 	else {
-		zz_node * root = child->get_root();
+		zz_node* root = child->get_root();
 		root->link_child(child); // make top-level
 	}
 
@@ -1138,15 +1138,15 @@ int linkNode ( HNODE hParent, HNODE hNode )
 
 // sync with unlinkNodeWorld
 ZZ_SCRIPT
-int unlinkNode ( HNODE hNode )
+int unlinkNode(HNODE hNode)
 {
 	CHECK_INTERFACE(unlinkNode);
-	zz_node * child = reinterpret_cast<zz_node *>(hNode);
-	
+	zz_node* child = reinterpret_cast<zz_node*>(hNode);
+
 	if (!child) return 0; // invalid hnode
 
-	zz_node * parent = child->get_parent();
-	
+	zz_node* parent = child->get_parent();
+
 	if (!parent) return 0; // already unlinked
 
 	if (!child || !parent) return 0;
@@ -1160,11 +1160,11 @@ int unlinkNode ( HNODE hNode )
 }
 
 ZZ_SCRIPT
-int linkBone ( HNODE hParentModel, HNODE hNode, int iBone )
+int linkBone(HNODE hParentModel, HNODE hNode, int iBone)
 {
 	CHECK_INTERFACE(linkBone);
-	zz_visible * child = reinterpret_cast<zz_visible *>(hNode);
-	zz_model * parent = reinterpret_cast<zz_model *>(hParentModel);
+	zz_visible* child = reinterpret_cast<zz_visible*>(hNode);
+	zz_model* parent = reinterpret_cast<zz_model*>(hParentModel);
 
 	zz_assert(parent);
 	zz_assert(child && parent);
@@ -1177,11 +1177,11 @@ int linkBone ( HNODE hParentModel, HNODE hNode, int iBone )
 }
 
 ZZ_SCRIPT
-int linkDummy ( HNODE hParentModel, HNODE hNode, int iDummy )
+int linkDummy(HNODE hParentModel, HNODE hNode, int iDummy)
 {
 	CHECK_INTERFACE(linkDummy);
-	zz_visible * child = reinterpret_cast<zz_visible *>(hNode);
-	zz_model * parent = reinterpret_cast<zz_model *>(hParentModel);
+	zz_visible* child = reinterpret_cast<zz_visible*>(hNode);
+	zz_model* parent = reinterpret_cast<zz_model*>(hParentModel);
 
 	zz_assert(child && parent);
 	if (!child || !parent) return 0;
@@ -1196,22 +1196,22 @@ int linkDummy ( HNODE hParentModel, HNODE hNode, int iDummy )
 ZZ_DLL
 void InputSceneModelDummyAxis(HNODE hNode, int Index, float Size)
 {
-	zz_model * model = reinterpret_cast<zz_model *>(hNode);
-		
-	zz_dummy * dummy = model->get_dummy(Index);
+	zz_model* model = reinterpret_cast<zz_model*>(hNode);
+
+	zz_dummy* dummy = model->get_dummy(Index);
 	znzin->scene.input_scene_axis((zz_visible*)dummy, Size * ZZ_SCALE_IN);
 }
 
 
 ZZ_SCRIPT
-HNODE loadLight ( ZSTRING pLightName )
+HNODE loadLight(ZSTRING pLightName)
 {
 	CHECK_INTERFACE(loadLight);
-	
+
 	zz_assert(!znzin->lights->find(pLightName));
-	
-	zz_light_direct * light = (zz_light_direct *)znzin->lights->spawn(pLightName, ZZ_RUNTIME_TYPE(zz_light_direct));
-	
+
+	zz_light_direct* light = (zz_light_direct*)znzin->lights->spawn(pLightName, ZZ_RUNTIME_TYPE(zz_light_direct));
+
 	zz_assert(light);
 	if (!znzin->get_light()) {
 		znzin->set_light(light);
@@ -1222,9 +1222,9 @@ HNODE loadLight ( ZSTRING pLightName )
 }
 
 ZZ_SCRIPT
-void setDefaultLight ( HNODE hLight )
+void setDefaultLight(HNODE hLight)
 {
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
 
 	zz_assert(light);
 
@@ -1232,28 +1232,28 @@ void setDefaultLight ( HNODE hLight )
 }
 
 ZZ_SCRIPT
-HNODE getDefaultLight ( HNODE hLight )
+HNODE getDefaultLight(HNODE hLight)
 {
 	return reinterpret_cast<HNODE>(znzin->get_light());
 }
 
 ZZ_SCRIPT
-HNODE loadLightPoint ( ZSTRING pLightName )
+HNODE loadLightPoint(ZSTRING pLightName)
 {
 	CHECK_INTERFACE(loadLightPoint);
 	if (znzin->lights->find(pLightName)) {
 		return 0;
 	}
-	zz_light_point * light = (zz_light_point *)znzin->lights->spawn(pLightName, ZZ_RUNTIME_TYPE(zz_light_point));
+	zz_light_point* light = (zz_light_point*)znzin->lights->spawn(pLightName, ZZ_RUNTIME_TYPE(zz_light_point));
 	zz_assert(light);
 	return reinterpret_cast<HNODE>(light);
 }
 
 ZZ_SCRIPT
-int setLight ( HNODE hLight, ZSTRING pProperty, float fValue1, float fValue2, float fValue3 )
+int setLight(HNODE hLight, ZSTRING pProperty, float fValue1, float fValue2, float fValue3)
 {
 	CHECK_INTERFACE(setLight);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
 
 	zz_assert(light);
 	if (!light) return 0;
@@ -1288,7 +1288,7 @@ int setLight ( HNODE hLight, ZSTRING pProperty, float fValue1, float fValue2, fl
 			return 0;
 		}
 
-		zz_light_direct * directional_light = static_cast<zz_light_direct*>(light);
+		zz_light_direct* directional_light = static_cast<zz_light_direct*>(light);
 
 		vec3 direction(fValue1, fValue2, fValue3);
 		direction.normalize();
@@ -1308,24 +1308,24 @@ int setLight ( HNODE hLight, ZSTRING pProperty, float fValue1, float fValue2, fl
 			ZZ_LOG("interface: setLight(%s:attenuation) failed. It is not a point light.\n", light->get_name());
 			return 0;
 		}
-		zz_light_point * point_light = static_cast<zz_light_point*>(light);
+		zz_light_point* point_light = static_cast<zz_light_point*>(light);
 		fValue1 *= ZZ_SCALE_IN;
 		fValue2 *= ZZ_SCALE_IN;
 		fValue3 *= ZZ_SCALE_IN;
 		float& start = fValue1;
 		float& end = fValue2;
 		float& scale = fValue3;
-		point_light->attenuation.set(1.0f - scale*start/(end - start), scale/(end - start), 0, 0);
+		point_light->attenuation.set(1.0f - scale * start / (end - start), scale / (end - start), 0, 0);
 	}
 
 	return 1;
 }
 
 ZZ_SCRIPT
-int setQuaternion ( HNODE hVisible, float qW, float qX, float qY, float qZ )
+int setQuaternion(HNODE hVisible, float qW, float qX, float qY, float qZ)
 {
 	CHECK_INTERFACE(setQuaternion);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
 	if (!vis) return 0;
 	quat q(qX, qY, qZ, qW);
@@ -1335,7 +1335,7 @@ int setQuaternion ( HNODE hVisible, float qW, float qX, float qY, float qZ )
 }
 
 ZZ_SCRIPT
-int setAxisAngle (
+int setAxisAngle(
 	HNODE hVisible,
 	float AngleDegree,
 	float AxisX,
@@ -1343,10 +1343,10 @@ int setAxisAngle (
 	float AxisZ)
 {
 	CHECK_INTERFACE(setAxisAngle);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
 	if (!vis) return 0;
-	quat q(vec3(AxisX, AxisY, AxisZ), AngleDegree*ZZ_TO_RAD);
+	quat q(vec3(AxisX, AxisY, AxisZ), AngleDegree * ZZ_TO_RAD);
 	vis->set_rotation(q);
 	vis->invalidate_transform();
 	//ZZ_LOG("setAxisAngle() -> quaternion(%f, %f, %f, %f)(w,x,y,z)\n", q.w, q.x, q.y, q.z);
@@ -1354,15 +1354,15 @@ int setAxisAngle (
 }
 
 ZZ_DLL
-int setPositionVec3 ( HNODE hVisible, float vPosition[3] )
+int setPositionVec3(HNODE hVisible, float vPosition[3])
 {
 	CHECK_INTERFACE(setPositionVec3);
 
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
-	
+
 	if (!vis) return 0;
-	
+
 	vec3 pos(vPosition);
 	pos *= ZZ_SCALE_IN;
 	const vec3& last_pos = vis->get_position();
@@ -1375,28 +1375,28 @@ int setPositionVec3 ( HNODE hVisible, float vPosition[3] )
 }
 
 ZZ_SCRIPT
-int setPosition (
+int setPosition(
 	HNODE hVisible,
 	float PositionX,
 	float PositionY,
-	float PositionZ )
+	float PositionZ)
 {
 	CHECK_INTERFACE(setPosition);
 	float position[3];
 	position[0] = PositionX; position[1] = PositionY; position[2] = PositionZ;
-	return setPositionVec3( hVisible, position );
+	return setPositionVec3(hVisible, position);
 }
 
-ZZ_SCRIPT 
-int setScale (
+ZZ_SCRIPT
+int setScale(
 	HNODE hVisible,
 	float ScaleX,
 	float ScaleY,
-	float ScaleZ )
+	float ScaleZ)
 {
 	CHECK_INTERFACE(setScale);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
-//	zz_assert(vis);                           //임시로 제거 2006 0623 버그 잡을때 까지...
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+	//	zz_assert(vis);                           //임시로 제거 2006 0623 버그 잡을때 까지...
 	if (!vis) return 0;
 	vis->set_scale(vec3(ScaleX, ScaleY, ScaleZ));
 	vis->invalidate_transform();
@@ -1404,22 +1404,22 @@ int setScale (
 }
 
 ZZ_DLL
-int setRotationQuat ( HNODE hVisible, float vRotation[4] )
+int setRotationQuat(HNODE hVisible, float vRotation[4])
 {
 	CHECK_INTERFACE(setRotationQuat);
 
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
-	
+
 	if (!vis) return 0;
-	
+
 	quat rot;
 
 	rot.w = vRotation[0];
 	rot.x = vRotation[1];
 	rot.y = vRotation[2];
 	rot.z = vRotation[3];
-	
+
 	vis->set_rotation_local(rot);
 	vis->invalidate_transform();
 
@@ -1428,15 +1428,15 @@ int setRotationQuat ( HNODE hVisible, float vRotation[4] )
 
 
 ZZ_DLL
-int setRotationQuat2 ( HNODE hVisible, float vRotation[4] )
+int setRotationQuat2(HNODE hVisible, float vRotation[4])
 {
 	CHECK_INTERFACE(setRotationQuat);
 
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
-	
+
 	if (!vis) return 0;
-	
+
 	quat rot;
 
 	rot.x = vRotation[0];
@@ -1453,23 +1453,23 @@ int setRotationQuat2 ( HNODE hVisible, float vRotation[4] )
 
 
 ZZ_SCRIPT
-int setShaderFormat (
-				   HNODE hShader,
-				   ZSTRING pVertexShaderPath,
-				   ZSTRING pPixelShaderPath,
-				   int iFormat
-				   )
+int setShaderFormat(
+	HNODE hShader,
+	ZSTRING pVertexShaderPath,
+	ZSTRING pPixelShaderPath,
+	int iFormat
+)
 {
 	CHECK_INTERFACE(setShader);
 
-	zz_shader * shader = reinterpret_cast<zz_shader*>(hShader);
+	zz_shader* shader = reinterpret_cast<zz_shader*>(hShader);
 
 	if (!shader) return 0;
 
 	int vshader(ZZ_HANDLE_NULL), pshader(ZZ_HANDLE_NULL);
 
 	vshader = shader->create_vshader(pVertexShaderPath, iFormat);
-	
+
 	if (znzin->get_rs()->use_pixel_shader) {
 		pshader = shader->create_pshader(pPixelShaderPath, iFormat);
 	}
@@ -1479,21 +1479,22 @@ int setShaderFormat (
 
 
 ZZ_SCRIPT
-HNODE loadShader (
-				  ZSTRING pShaderName,
-				  ZSTRING pVertexShaderPath,
-				  ZSTRING pPixelShaderPath,
-				  int bUseBinary,
-				  int iVertexFormat
-				  )
+HNODE loadShader(
+	ZSTRING pShaderName,
+	ZSTRING pVertexShaderPath,
+	ZSTRING pPixelShaderPath,
+	int bUseBinary,
+	int iVertexFormat
+)
 {
 	CHECK_INTERFACE(loadShader);
 
-	zz_shader * shader = (zz_shader *)znzin->shaders->find(pShaderName);
+	zz_shader* shader = (zz_shader*)znzin->shaders->find(pShaderName);
 
 	if (!shader) {
-		shader = (zz_shader *)znzin->shaders->spawn(pShaderName, ZZ_RUNTIME_TYPE(zz_shader));
-	} else {
+		shader = (zz_shader*)znzin->shaders->spawn(pShaderName, ZZ_RUNTIME_TYPE(zz_shader));
+	}
+	else {
 		// return false;
 	}
 
@@ -1526,13 +1527,13 @@ HNODE loadShader (
 	else if (strcmp(pShaderName, "shader_terrain") == 0) {
 		zz_shader::terrain_shader = shader;
 	}
-	else if (strcmp(pShaderName, "shader_ssao") == 0 ) {
+	else if (strcmp(pShaderName, "shader_ssao") == 0) {
 		zz_shader::ssao_shader = shader;
 	}
-	else if (strcmp(pShaderName, "shader_ssao_skin") == 0 ) {
+	else if (strcmp(pShaderName, "shader_ssao_skin") == 0) {
 		zz_shader::ssao_shader_skin = shader;
 	}
-	else if (strcmp(pShaderName, "shader_post_process") == 0 ) {
+	else if (strcmp(pShaderName, "shader_post_process") == 0) {
 		zz_shader::post_process_shader = shader;
 	}
 
@@ -1540,9 +1541,9 @@ HNODE loadShader (
 }
 
 ZZ_SCRIPT
-HNODE loadCamera ( ZSTRING pCameraName,
-				 ZSTRING pCameraPath,
-				 HNODE hCameraMotion )
+HNODE loadCamera(ZSTRING pCameraName,
+	ZSTRING pCameraPath,
+	HNODE hCameraMotion)
 {
 	CHECK_INTERFACE(loadCamera);
 	if (znzin->cameras->find(pCameraName)) {
@@ -1553,22 +1554,22 @@ HNODE loadCamera ( ZSTRING pCameraName,
 	//*******************************************
 	// CAUTION: WE CREATE FOLLOW CAMERA CURRENTLY
 	//*******************************************
-	zz_camera * camera;
+	zz_camera* camera;
 	if (hCameraMotion) {
-		camera = (zz_camera *)znzin->cameras->find_or_spawn(pCameraName, ZZ_RUNTIME_TYPE(zz_camera));
+		camera = (zz_camera*)znzin->cameras->find_or_spawn(pCameraName, ZZ_RUNTIME_TYPE(zz_camera));
 	}
 	else {
-		camera = (zz_camera *)znzin->cameras->find_or_spawn(pCameraName, ZZ_RUNTIME_TYPE(zz_camera_follow));
+		camera = (zz_camera*)znzin->cameras->find_or_spawn(pCameraName, ZZ_RUNTIME_TYPE(zz_camera_follow));
 	}
 	zz_assert(camera);
 
 	if (!camera) return 0;
 	camera->load(pCameraPath);
-	
+
 	// ignore source camera aspect ratio, and use screen rect's
 	camera->set_aspect_ratio((float)znzin->view->get_width() / znzin->view->get_height());
 
-	zz_motion * motion = reinterpret_cast<zz_motion *>(hCameraMotion);
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hCameraMotion);
 	if (motion) {
 		camera->attach_motion(motion);
 	}
@@ -1580,10 +1581,10 @@ HNODE loadCamera ( ZSTRING pCameraName,
 
 
 ZZ_SCRIPT
-int saveCamera ( HNODE hCamera, ZSTRING pCameraPath )
+int saveCamera(HNODE hCamera, ZSTRING pCameraPath)
 {
 	CHECK_INTERFACE(saveCamera);
-	zz_camera * camera = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* camera = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!camera) {
 		ZZ_LOG("interface: saveCamera() failed\n");
@@ -1597,10 +1598,10 @@ int saveCamera ( HNODE hCamera, ZSTRING pCameraPath )
 }
 
 ZZ_SCRIPT
-int setCameraAspectRatio ( HNODE hCamera, float AspectRatio )
+int setCameraAspectRatio(HNODE hCamera, float AspectRatio)
 {
 	CHECK_INTERFACE(setCameraAspectRatio);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	zz_assert(cam);
 
@@ -1614,43 +1615,43 @@ int setCameraAspectRatio ( HNODE hCamera, float AspectRatio )
 }
 
 ZZ_SCRIPT
-HNODE setCameraDefault ( HNODE hCamera )
+HNODE setCameraDefault(HNODE hCamera)
 {
-	zz_camera * old = znzin->get_camera();
+	zz_camera* old = znzin->get_camera();
 	znzin->set_camera(reinterpret_cast<zz_camera*>(hCamera));
 	return reinterpret_cast<HNODE>(old);
 }
 
 ZZ_SCRIPT
-HNODE getCameraDefault ( void )
+HNODE getCameraDefault(void)
 {
 	return reinterpret_cast<HNODE>(znzin->get_camera());
 }
 
 
 ZZ_SCRIPT
-HNODE getCameraLight ( void )
+HNODE getCameraLight(void)
 {
 	return reinterpret_cast<HNODE>(znzin->get_camera_light());
 }
 
 ZZ_SCRIPT
-HNODE setCameraLight ( HNODE hCamera )
+HNODE setCameraLight(HNODE hCamera)
 {
-	zz_camera * old = znzin->get_camera_light();
+	zz_camera* old = znzin->get_camera_light();
 	znzin->set_camera_light(reinterpret_cast<zz_camera*>(hCamera));
 	return reinterpret_cast<HNODE>(old);
 }
 
 
 ZZ_SCRIPT
-HNODE loadMotion ( ZSTRING pMotionName,
-				 ZSTRING pMotionFileName,
-				 int bUseLoop,
-				 int InterpTypePosition,
-				 int InterpTypeRotation,
-				 float Scale,
-				 int bForModel )
+HNODE loadMotion(ZSTRING pMotionName,
+	ZSTRING pMotionFileName,
+	int bUseLoop,
+	int InterpTypePosition,
+	int InterpTypeRotation,
+	float Scale,
+	int bForModel)
 {
 	CHECK_INTERFACE(loadMotion);
 	zz_assert(pMotionFileName);
@@ -1659,8 +1660,8 @@ HNODE loadMotion ( ZSTRING pMotionName,
 
 	zz_assertf(!znzin->motions->find(pMotionName), "interface: loadMotion(%s) already exists\n", pMotionName);
 
-	zz_motion * motion = (zz_motion *)znzin->motions->spawn(pMotionName, ZZ_RUNTIME_TYPE(zz_motion));
-	
+	zz_motion* motion = (zz_motion*)znzin->motions->spawn(pMotionName, ZZ_RUNTIME_TYPE(zz_motion));
+
 	zz_assert(motion);
 
 	znzin->motion_tool.load_motion(motion, pMotionFileName, ISTRUE(bUseLoop), InterpTypePosition, InterpTypeRotation, Scale);
@@ -1671,22 +1672,22 @@ HNODE loadMotion ( ZSTRING pMotionName,
 }
 
 ZZ_SCRIPT
-HNODE loadMotionMixer (ZSTRING pMixMotionName,
-					  HNODE hMotionA,
-					  HNODE hMotionB)
+HNODE loadMotionMixer(ZSTRING pMixMotionName,
+	HNODE hMotionA,
+	HNODE hMotionB)
 {
 	CHECK_INTERFACE(loadMotionMixer);
 	if (znzin->motions->find(pMixMotionName)) {
 		ZZ_LOG("interface: loadMixMotionName(%s) already exists\n", pMixMotionName);
 		return 0;
 	}
-	
-	zz_motion * motion1, * motion2;
-	motion1 = reinterpret_cast<zz_motion *>(hMotionA);
-	motion2 = reinterpret_cast<zz_motion *>(hMotionB);
+
+	zz_motion* motion1, * motion2;
+	motion1 = reinterpret_cast<zz_motion*>(hMotionA);
+	motion2 = reinterpret_cast<zz_motion*>(hMotionB);
 	zz_assert(motion1 && motion2);
 	if (!motion1 || !motion2) return 0;
-	zz_motion_mixer * mix_motion = znzin->motion_tool.create_blend_motion(pMixMotionName, motion1, motion2, 1.0f);
+	zz_motion_mixer* mix_motion = znzin->motion_tool.create_blend_motion(pMixMotionName, motion1, motion2, 1.0f);
 	zz_assert(mix_motion);
 	//ZZ_LOG("interface: loadMotionMixer(%s, %s, %s) done.\n",
 	//	pMixMotionName, motion1->get_name(), motion2->get_name());
@@ -1694,13 +1695,13 @@ HNODE loadMotionMixer (ZSTRING pMixMotionName,
 }
 
 ZZ_SCRIPT
-int attachMotion (HNODE hNode, HNODE hMotion)
+int attachMotion(HNODE hNode, HNODE hMotion)
 {
-	CHECK_INTERFACE(attachMotion);	zz_animatable * ani = reinterpret_cast<zz_animatable *>(hNode);
+	CHECK_INTERFACE(attachMotion);	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hNode);
 	zz_assert(ani);
 	if (!ani) return 0;
-	zz_motion * motion = reinterpret_cast<zz_motion *>(hMotion);
-	
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hMotion);
+
 	ani->attach_motion(motion);
 
 	//ZZ_LOG("interface: attach(%s, %s) done.\n", ani->get_name(), motion ? motion->get_name() : "none");
@@ -1709,7 +1710,7 @@ int attachMotion (HNODE hNode, HNODE hMotion)
 
 
 ZZ_SCRIPT
-int doScript (ZSTRING pScriptName)
+int doScript(ZSTRING pScriptName)
 {
 	CHECK_INTERFACE(doScript);
 	if (!znzin->file_system.exist(pScriptName)) {
@@ -1726,18 +1727,18 @@ int doScript (ZSTRING pScriptName)
 //}
 
 ZZ_SCRIPT
-void doLog (ZSTRING pLogMessage)
+void doLog(ZSTRING pLogMessage)
 {
 	CHECK_INTERFACE(doLog);
 	ZZ_LOG(pLogMessage);
 }
 
 ZZ_DLL
-void doLogf ( const char * pMsgFormat, ... )
+void doLogf(const char* pMsgFormat, ...)
 {
 	static va_list _va;
 	static char formatted_string[ZZ_MAX_STRING];
-	
+
 	va_start(_va, pMsgFormat);
 	vsprintf(formatted_string, pMsgFormat, _va);
 	va_end(_va);
@@ -1746,10 +1747,10 @@ void doLogf ( const char * pMsgFormat, ... )
 }
 
 ZZ_SCRIPT
-int turnModel (HNODE hModel, float Angle)
+int turnModel(HNODE hModel, float Angle)
 {
 	CHECK_INTERFACE(turnModel);
-	zz_model * model = reinterpret_cast<zz_model *>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	zz_assert(model);
 	if (!model) {
 		return 0;
@@ -1765,10 +1766,10 @@ int turnModel (HNODE hModel, float Angle)
 //}
 
 ZZ_SCRIPT
-int dollyCamera (HNODE hCamera, float StepSize)
+int dollyCamera(HNODE hCamera, float StepSize)
 {
 	CHECK_INTERFACE(dollyCamera);
-	zz_camera * camera = reinterpret_cast<zz_camera	 *>(hCamera);
+	zz_camera* camera = reinterpret_cast<zz_camera*>(hCamera);
 	zz_assert(camera);
 	if (!camera) {
 		return 0;
@@ -1778,24 +1779,24 @@ int dollyCamera (HNODE hCamera, float StepSize)
 }
 
 ZZ_SCRIPT
-float getFps (void)
+float getFps(void)
 {
 	CHECK_INTERFACE(getFps);
 	return znzin->get_fps();
 }
 
 ZZ_SCRIPT
-void setWindowText (ZSTRING pTitle)
+void setWindowText(ZSTRING pTitle)
 {
 	CHECK_INTERFACE(setWindowText);
 	znzin->view->set_window_text(pTitle);
 }
 
 ZZ_SCRIPT
-int traverseNode (HNODE hNode)
+int traverseNode(HNODE hNode)
 {
 	CHECK_INTERFACE(traverseNode);
-	zz_node * node = reinterpret_cast<zz_node *>(hNode);
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
 	if (!node) {
 		return 0;
 	}
@@ -1804,24 +1805,24 @@ int traverseNode (HNODE hNode)
 }
 
 ZZ_SCRIPT
-int rotateCamera (HNODE hCamera, int AxisType, float AngleDegree)
+int rotateCamera(HNODE hCamera, int AxisType, float AngleDegree)
 {
 	CHECK_INTERFACE(rotateCamera);
-	zz_camera * camera = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* camera = reinterpret_cast<zz_camera*>(hCamera);
 
 	zz_assert(camera);
 	if (!camera) return 0;
 
 	switch (AxisType) {
-		case 0: // x
-			camera->rotate_x(AngleDegree);
-			break;
-		case 1: // y
-			camera->rotate_y(AngleDegree);
-			break;
-		case 2: // z
-			camera->rotate_z(AngleDegree);
-			break;
+	case 0: // x
+		camera->rotate_x(AngleDegree);
+		break;
+	case 1: // y
+		camera->rotate_y(AngleDegree);
+		break;
+	case 2: // z
+		camera->rotate_z(AngleDegree);
+		break;
 	}
 	return 1;
 }
@@ -1854,10 +1855,10 @@ int rotateCamera (HNODE hCamera, int AxisType, float AngleDegree)
 //}
 
 ZZ_SCRIPT
-int beginTrackball (HNODE hCamera, float ScreenX, float ScreenY)
+int beginTrackball(HNODE hCamera, float ScreenX, float ScreenY)
 {
 	CHECK_INTERFACE(beginTrackball);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 	zz_assert(cam);
 	if (!cam) return 0;
 	cam->trackball_begin(ScreenX, ScreenY);
@@ -1865,10 +1866,10 @@ int beginTrackball (HNODE hCamera, float ScreenX, float ScreenY)
 }
 
 ZZ_SCRIPT
-int rotateTrackball (HNODE hCamera, float ScreenX, float ScreenY)
+int rotateTrackball(HNODE hCamera, float ScreenX, float ScreenY)
 {
 	CHECK_INTERFACE(rotateTrackball);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 	zz_assert(cam);
 	if (!cam) return 0;
 	cam->trackball_rotate(ScreenX, ScreenY);
@@ -1876,10 +1877,10 @@ int rotateTrackball (HNODE hCamera, float ScreenX, float ScreenY)
 }
 
 ZZ_SCRIPT
-int endTrackball (HNODE hCamera, float ScreenX, float ScreenY)
+int endTrackball(HNODE hCamera, float ScreenX, float ScreenY)
 {
 	CHECK_INTERFACE(endTrackball);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 	zz_assert(cam);
 	if (!cam) return 0;
 	cam->trackball_end(ScreenX, ScreenY);
@@ -1887,10 +1888,10 @@ int endTrackball (HNODE hCamera, float ScreenX, float ScreenY)
 }
 
 ZZ_SCRIPT
-int beginPan (HNODE hCamera, float ScreenX, float ScreenY)
+int beginPan(HNODE hCamera, float ScreenX, float ScreenY)
 {
 	CHECK_INTERFACE(beginPan);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 	zz_assert(cam);
 	if (!cam) return 0;
 	cam->pan_begin(ScreenX, ScreenY);
@@ -1898,10 +1899,10 @@ int beginPan (HNODE hCamera, float ScreenX, float ScreenY)
 }
 
 ZZ_SCRIPT
-int doPan (HNODE hCamera, float ScreenX, float ScreenY, float PanSize)
+int doPan(HNODE hCamera, float ScreenX, float ScreenY, float PanSize)
 {
 	CHECK_INTERFACE(doPan);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 	zz_assert(cam);
 	if (!cam) return 0;
 	cam->pan_move(ScreenX, ScreenY, PanSize);
@@ -1909,10 +1910,10 @@ int doPan (HNODE hCamera, float ScreenX, float ScreenY, float PanSize)
 }
 
 ZZ_SCRIPT
-int endPan (HNODE hCamera, float ScreenX, float ScreenY)
+int endPan(HNODE hCamera, float ScreenX, float ScreenY)
 {
 	CHECK_INTERFACE(endPan);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 	zz_assert(cam);
 	if (!cam) return 0;
 	cam->pan_end(ScreenX, ScreenY);
@@ -1920,7 +1921,7 @@ int endPan (HNODE hCamera, float ScreenX, float ScreenY)
 }
 
 ZZ_SCRIPT
-void buildScene (void)
+void buildScene(void)
 {
 	CHECK_INTERFACE(buildScene);
 	znzin->scene.build();
@@ -1928,7 +1929,7 @@ void buildScene (void)
 }
 
 ZZ_SCRIPT
-void cullScene (void)
+void cullScene(void)
 {
 	CHECK_INTERFACE(cullScene);
 	znzin->scene.cull();
@@ -1936,12 +1937,12 @@ void cullScene (void)
 }
 
 ZZ_SCRIPT
-int insertToScene (HNODE hVisible)
+int insertToScene(HNODE hVisible)
 {
-	CHECK_INTERFACE( insertToScene );
+	CHECK_INTERFACE(insertToScene);
 
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
-	
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+
 	zz_assert(vis);
 
 #if (0) // close-beta test code. can be deleted anytime
@@ -1954,21 +1955,21 @@ int insertToScene (HNODE hVisible)
 		}
 	}
 #endif
-	
+
 	vis->insert_scene();
-	
+
 	//ZZ_LOG("insertToScene(%s)\n", vis->get_name());
 
 	return 1;
 }
 
 ZZ_SCRIPT
-int removeFromScene (HNODE hVisible)
+int removeFromScene(HNODE hVisible)
 {
-	CHECK_INTERFACE( removeFromScene );
+	CHECK_INTERFACE(removeFromScene);
 
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
-	
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+
 	zz_assertf(vis, "removeFromScene() failed. null handle");
 
 #ifdef _DEBUG
@@ -1983,10 +1984,10 @@ int removeFromScene (HNODE hVisible)
 }
 
 ZZ_SCRIPT
-int moveCamera (HNODE hCamera, float deviationX, float deviationY, float deviationZ)
+int moveCamera(HNODE hCamera, float deviationX, float deviationY, float deviationZ)
 {
 	CHECK_INTERFACE(moveCamera);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 	zz_assert(cam);
 	if (!cam) return 0;
 	vec3 deviation(deviationX, deviationY, deviationZ);
@@ -1996,59 +1997,59 @@ int moveCamera (HNODE hCamera, float deviationX, float deviationY, float deviati
 }
 
 ZZ_DLL
-void getDefaultCameraMatrix( float *d3d_tm_4x4)
+void getDefaultCameraMatrix(float* d3d_tm_4x4)
 {
 	CHECK_INTERFACE_SPRITE(getDefaultCameraMatrix);
-	zz_camera *cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 	mat4 camera_m;
-	
+
 	cam->get_transform(zz_camera::ZZ_MATRIX_MODELVIEW, camera_m);
-	
-	memcpy(d3d_tm_4x4, camera_m.mat_array, sizeof(float)*16);
+
+	memcpy(d3d_tm_4x4, camera_m.mat_array, sizeof(float) * 16);
 }
 
 ZZ_DLL
-void getDefaultProjectionMatrix( float *d3d_tm_4x4)
+void getDefaultProjectionMatrix(float* d3d_tm_4x4)
 {
 	CHECK_INTERFACE_SPRITE(getDefaultCameraMatrix);
-	zz_camera *cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 	mat4 projection_m;
-	
+
 	cam->get_transform(zz_camera::ZZ_MATRIX_PROJECTION, projection_m);
-	
-	memcpy(d3d_tm_4x4, projection_m.mat_array, sizeof(float)*16);
+
+	memcpy(d3d_tm_4x4, projection_m.mat_array, sizeof(float) * 16);
 }
 
 ZZ_SCRIPT
-int getScreenWidth (void)
+int getScreenWidth(void)
 {
 	CHECK_INTERFACE(getScreenWidth);
 	return znzin->view->get_width();
 }
 
 ZZ_SCRIPT
-int getScreenHeight (void)
+int getScreenHeight(void)
 {
 	CHECK_INTERFACE(getScreenHeight);
 	return znzin->view->get_height();
 }
 
 ZZ_SCRIPT
-int getFullScreen ( void )
+int getFullScreen(void)
 {
 	CHECK_INTERFACE(getFullScreen);
 	return znzin->view->get_fullscreen() ? 1 : 0;
 }
 
 ZZ_SCRIPT
-void setFogColor (float colorR, float colorG, float colorB)
+void setFogColor(float colorR, float colorG, float colorB)
 {
 	CHECK_INTERFACE(setFogColor);
 	znzin->get_rs()->fog_color = vec3(colorR, colorG, colorB);
 }
 
 ZZ_SCRIPT
-void setFogRange (float rangeStart, float rangeEnd)
+void setFogRange(float rangeStart, float rangeEnd)
 {
 	CHECK_INTERFACE(setFogRange);
 	znzin->get_rs()->fog_start = rangeStart * ZZ_SCALE_IN;
@@ -2056,7 +2057,7 @@ void setFogRange (float rangeStart, float rangeEnd)
 }
 
 ZZ_SCRIPT
-void setAlphaFogRange ( float rangeStart, float rangeEnd )
+void setAlphaFogRange(float rangeStart, float rangeEnd)
 {
 	CHECK_INTERFACE(setAlphaFogRange);
 	znzin->get_rs()->alpha_fog_start = rangeStart * ZZ_SCALE_IN;
@@ -2064,14 +2065,14 @@ void setAlphaFogRange ( float rangeStart, float rangeEnd )
 }
 
 ZZ_SCRIPT
-int getUseFog (void)
+int getUseFog(void)
 {
 	CHECK_INTERFACE(getUseFog);
 	return znzin->get_rs()->use_fog ? 1 : 0;
 }
 
 ZZ_SCRIPT
-int getUseWireMode (void)
+int getUseWireMode(void)
 {
 	CHECK_INTERFACE(getUseWireMode);
 	return znzin->get_rs()->use_wire_mode ? 1 : 0;
@@ -2080,18 +2081,18 @@ int getUseWireMode (void)
 
 // This is not lua interface
 ZZ_DLL
-void initZnzin (void)
+void initZnzin(void)
 {
 	//ZZ_LOG("interface: initZnzin()\n");
 
 	ulong dxversion = DX_VERSION_9B;//get_dx_version();
 
 	if (dxversion < DX_VERSION_9B) {
-		
-/*		char bufferString[256];
-		sprintf(bufferString, "DirectX Version mismatch! [0x%x]", dxversion);
-		MessageBox( NULL, bufferString, "Warning", MB_OK | MB_TOPMOST);
-		//exit(EXIT_FAILURE);*/
+
+		/*		char bufferString[256];
+				sprintf(bufferString, "DirectX Version mismatch! [0x%x]", dxversion);
+				MessageBox( NULL, bufferString, "Warning", MB_OK | MB_TOPMOST);
+				//exit(EXIT_FAILURE);*/
 	}
 
 	if (!znzin) {
@@ -2105,7 +2106,7 @@ void initZnzin (void)
 }
 
 ZZ_DLL
-void destZnzin (void)
+void destZnzin(void)
 {
 	//ZZ_LOG("interface: destZnzin()\n");
 
@@ -2119,7 +2120,7 @@ void destZnzin (void)
 }
 
 ZZ_DLL
-int callScriptFunc (ZSTRING funcName, ...)
+int callScriptFunc(ZSTRING funcName, ...)
 {
 	CHECK_INTERFACE(callScriptFunc);
 	va_list va;
@@ -2133,7 +2134,7 @@ int callScriptFunc (ZSTRING funcName, ...)
 }
 
 ZZ_DLL
-int attachWindow (const void * window_handle)
+int attachWindow(const void* window_handle)
 {
 	zz_assertf(znzin, "엔진이 초기화되지 않았습니다.");
 	zz_assert(znzin->view);
@@ -2147,7 +2148,7 @@ int attachWindow (const void * window_handle)
 }
 
 ZZ_DLL
-int detachWindow (void)
+int detachWindow(void)
 {
 	if (!znzin->sfxs->cleanup()) return 0;
 	if (!znzin->view->detach_window()) return 0;
@@ -2157,7 +2158,7 @@ int detachWindow (void)
 
 // not used in anywhere
 ZZ_SCRIPT
-int loadCharacter (ZSTRING characterFileName)
+int loadCharacter(ZSTRING characterFileName)
 {
 	CHECK_INTERFACE(loadCharacter);
 	zz_script_simple zch;
@@ -2166,28 +2167,28 @@ int loadCharacter (ZSTRING characterFileName)
 	zch.read_string("version", noname);
 	zch.read_string(NULL, noname);
 
-	zz_model * model = (zz_model *)znzin->visibles->spawn(noname,
-		ZZ_RUNTIME_TYPE(zz_model));	
+	zz_model* model = (zz_model*)znzin->visibles->spawn(noname,
+		ZZ_RUNTIME_TYPE(zz_model));
 	zz_assert(model);
 	if (!model) return 0;
 	zch.read_string("{");
-	
+
 	zch.read_string("skel", noname);
-	zz_skeleton * skel = (zz_skeleton *)znzin->visibles->find(noname);
+	zz_skeleton* skel = (zz_skeleton*)znzin->visibles->find(noname);
 	model->attach_skeleton(skel);
 	uint32 num_skin_object;
 	zch.read_uint32("num_skins", num_skin_object);
-	zz_mesh * mesh;
-	zz_material * mat;
-	zz_light * light = (zz_light *)znzin->lights->get_current();
+	zz_mesh* mesh;
+	zz_material* mat;
+	zz_light* light = (zz_light*)znzin->lights->get_current();
 
 	for (uint32 i = 0; i < num_skin_object; i++) {
 		zch.read_string("{");
 		zch.read_string("mesh", noname);
-		mesh = (zz_mesh *)znzin->meshes->find(noname);
+		mesh = (zz_mesh*)znzin->meshes->find(noname);
 		zz_assert(mesh);
 		zch.read_string("material", noname);
-		mat = (zz_material *)znzin->materials->find(noname);
+		mat = (zz_material*)znzin->materials->find(noname);
 		zz_assert(mat);
 		model->add_runit(mesh, mat, light);
 		model->get_bvolume()->set_local_center(vec3_null);
@@ -2200,28 +2201,28 @@ int loadCharacter (ZSTRING characterFileName)
 }
 
 ZZ_SCRIPT
-int callInt (ZSTRING funcString)
+int callInt(ZSTRING funcString)
 {
 	znzin->script->do_script(NULL, funcString);
 	return znzin->script->get_return_int();
 }
 
 ZZ_SCRIPT
-HNODE callHNODE (ZSTRING funcString)
+HNODE callHNODE(ZSTRING funcString)
 {
 	znzin->script->do_script(NULL, funcString);
 	return znzin->script->get_return_uint();
 }
 
 ZZ_SCRIPT
-ZSTRING callString (ZSTRING funcString)
+ZSTRING callString(ZSTRING funcString)
 {
 	znzin->script->do_script(NULL, funcString);
 	return znzin->script->get_return_string();
 }
 
 ZZ_SCRIPT
-float callFloat (ZSTRING funcString)
+float callFloat(ZSTRING funcString)
 {
 	znzin->script->do_script(NULL, funcString);
 	return znzin->script->get_return_float();
@@ -2230,10 +2231,10 @@ float callFloat (ZSTRING funcString)
 // callFloat3...
 
 ZZ_SCRIPT
-ZSTRING getName (HNODE hNode)
+ZSTRING getName(HNODE hNode)
 {
 	CHECK_INTERFACE(getName);
-	zz_node * node = reinterpret_cast<zz_node *>(hNode);
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
 	ZSTRING name = NULL;
 	if (node) {
 		name = node->get_name();
@@ -2246,30 +2247,30 @@ ZSTRING getName (HNODE hNode)
 }
 
 ZZ_SCRIPT
-int setName ( HNODE hNode, ZSTRING pNewName )
+int setName(HNODE hNode, ZSTRING pNewName)
 {
 	CHECK_INTERFACE(setName);
-	zz_node * node = reinterpret_cast<zz_node *>(hNode);
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
 
 	if (!node) return 0;
-	
+
 	if (node->set_name(pNewName)) return 1;
 	return 0;
 }
 
 
 ZZ_SCRIPT
-int cameraAttachTarget (HNODE hCamera, HNODE hModel)
+int cameraAttachTarget(HNODE hCamera, HNODE hModel)
 {
 	CHECK_INTERFACE(cameraAttachTarget);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow *>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 	if (!cam) return 0;
 
 	if (!cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow))) {
 		ZZ_LOG("interface: cameraAttachTarget() failed. not a follow camera\n");
 		return 0;
 	}
-	zz_model * target = reinterpret_cast<zz_model *>(hModel);
+	zz_model* target = reinterpret_cast<zz_model*>(hModel);
 	if (!target->is_a(ZZ_RUNTIME_TYPE(zz_model))) {
 		ZZ_LOG("interface: cameraAttachTarget() failed. not a model class\n");
 		return 0;
@@ -2278,10 +2279,10 @@ int cameraAttachTarget (HNODE hCamera, HNODE hModel)
 }
 
 ZZ_SCRIPT
-int cameraDetachTarget (HNODE hCamera)
+int cameraDetachTarget(HNODE hCamera)
 {
 	CHECK_INTERFACE(cameraDetachTarget);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow *>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 	if (!cam) return 0;
 
 	if (!cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow))) {
@@ -2292,10 +2293,10 @@ int cameraDetachTarget (HNODE hCamera)
 }
 
 ZZ_SCRIPT
-int cameraUpdate (HNODE hCamera)
+int cameraUpdate(HNODE hCamera)
 {
 	CHECK_INTERFACE(cameraUpdate);
-	
+
 	return 1;
 }
 
@@ -2313,13 +2314,13 @@ int cameraUpdate (HNODE hCamera)
 //}
 
 ZZ_SCRIPT
-int lookAt (HNODE hCamera,
-			 float eyeX, float eyeY, float eyeZ,
-			 float centerX, float centerY, float centerZ,
-			 float upX, float upY, float upZ)
+int lookAt(HNODE hCamera,
+	float eyeX, float eyeY, float eyeZ,
+	float centerX, float centerY, float centerZ,
+	float upX, float upY, float upZ)
 {
 	CHECK_INTERFACE(lookAt);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (cam == NULL) {
 		ZZ_LOG("interface: lookAt() failed. camera not found.\n");
@@ -2336,22 +2337,22 @@ int lookAt (HNODE hCamera,
 }
 
 ZZ_DLL
-HNODE loadTerrainMesh (
-					   ZSTRING pMeshName,
-					   float fOrigX, float fOrigY,
-					   int iDetailLevel,
-					   int iUVType0, int iUVType1,
-					   int iWidth,
-					   float * pHeightList,
-					   int iMapSize,
-					   int iBlockSize
-					   )
+HNODE loadTerrainMesh(
+	ZSTRING pMeshName,
+	float fOrigX, float fOrigY,
+	int iDetailLevel,
+	int iUVType0, int iUVType1,
+	int iWidth,
+	float* pHeightList,
+	int iMapSize,
+	int iBlockSize
+)
 {
 	CHECK_INTERFACE(loadTerrainMesh);
 
 	zz_assert(!znzin->terrain_meshes->find(pMeshName));
 
-	zz_mesh_terrain * mesh = (zz_mesh_terrain*)znzin->terrain_meshes->spawn(
+	zz_mesh_terrain* mesh = (zz_mesh_terrain*)znzin->terrain_meshes->spawn(
 		pMeshName,
 		ZZ_RUNTIME_TYPE(zz_mesh_terrain),
 		false /* do_load */);
@@ -2371,7 +2372,7 @@ HNODE loadTerrainMesh (
 }
 
 ZZ_DLL
-HNODE loadTerrainMaterial (
+HNODE loadTerrainMaterial(
 	ZSTRING pMatName,
 	HNODE hShader,
 	HNODE pFirstTexture,
@@ -2383,24 +2384,24 @@ HNODE loadTerrainMaterial (
 
 	assert(!znzin->materials->find(pMatName));
 
-	zz_shader * shader = reinterpret_cast<zz_shader*>(hShader);
+	zz_shader* shader = reinterpret_cast<zz_shader*>(hShader);
 
 	zz_assert(pFirstTexture);
 	zz_assert(shader);
 
 	if (!pFirstTexture || !shader) return 0;
 
-	zz_material_terrain * terrainmap;
+	zz_material_terrain* terrainmap;
 
 	terrainmap = (zz_material_terrain*)znzin->materials->spawn(
 		pMatName,
 		ZZ_RUNTIME_TYPE(zz_material_terrain));
 
 	assert(terrainmap);
-	
+
 	terrainmap->set_shader(shader);
 
-	zz_texture * tex_first, * tex_second, * tex_light;
+	zz_texture* tex_first, * tex_second, * tex_light;
 	tex_first = reinterpret_cast<zz_texture*>(pFirstTexture);
 	tex_second = reinterpret_cast<zz_texture*>(pSecondTexture);
 	tex_light = reinterpret_cast<zz_texture*>(pLightTexture);
@@ -2410,7 +2411,7 @@ HNODE loadTerrainMaterial (
 	//	tex_first->get_name(), tex_first->get_refcount(),
 	//	tex_second->get_name(), tex_second->get_refcount(),
 	//	tex_light->get_name(), tex_light->get_refcount());
-	
+
 	terrainmap->set_texture(0, tex_first);
 	terrainmap->set_texture(1, tex_second);
 	terrainmap->set_texture(2, tex_light);
@@ -2426,10 +2427,10 @@ HNODE loadTerrainMaterial (
 }
 
 ZZ_SCRIPT
-float getVisibility ( HNODE hVisible )
+float getVisibility(HNODE hVisible)
 {
 	CHECK_INTERFACE(getVisibility);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis || !vis->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
 		// error
 		ZZ_LOG("interface: getVisibility() failed\n");
@@ -2439,10 +2440,10 @@ float getVisibility ( HNODE hVisible )
 }
 
 ZZ_SCRIPT
-int setVisibility ( HNODE hVisible, float fVisibility )
+int setVisibility(HNODE hVisible, float fVisibility)
 {
 	CHECK_INTERFACE(setVisibility);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis || !vis->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
 		// error
 		ZZ_LOG("interface: setVisibility() failed\n");
@@ -2453,10 +2454,10 @@ int setVisibility ( HNODE hVisible, float fVisibility )
 }
 
 ZZ_SCRIPT
-int setVisibilityRecursive ( HNODE hVisible, float fVisibility )
+int setVisibilityRecursive(HNODE hVisible, float fVisibility)
 {
 	CHECK_INTERFACE(setVisibilityRecursive);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis || !vis->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
 		// error
 		ZZ_LOG("interface: setVisibilityRecursive() failed\n");
@@ -2469,12 +2470,12 @@ int setVisibilityRecursive ( HNODE hVisible, float fVisibility )
 }
 
 ZZ_DLL
-void setLightingRecursive( HNODE hVisible, HNODE hLight)
+void setLightingRecursive(HNODE hVisible, HNODE hLight)
 {
 	CHECK_INTERFACE(setLightingRecursive);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	if (!vis || !vis->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
 		// error
 		ZZ_LOG("interface: setLightingRecursive() failed\n");
@@ -2485,10 +2486,10 @@ void setLightingRecursive( HNODE hVisible, HNODE hLight)
 }
 
 ZZ_DLL
-int setShadowOnOff( HNODE hVisible, bool bShadowOnOff )
+int setShadowOnOff(HNODE hVisible, bool bShadowOnOff)
 {
 	CHECK_INTERFACE(setShadowOnOffRecursive);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis || !vis->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
 		// error
 		ZZ_LOG("interface: setVisibilityRecursive() failed\n");
@@ -2502,10 +2503,10 @@ int setShadowOnOff( HNODE hVisible, bool bShadowOnOff )
 
 
 ZZ_DLL
-int setShadowOnOffRecursive ( HNODE hVisible, bool bShadowOnOff )
+int setShadowOnOffRecursive(HNODE hVisible, bool bShadowOnOff)
 {
 	CHECK_INTERFACE(setShadowOnOffRecursive);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis || !vis->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
 		// error
 		ZZ_LOG("interface: setVisibilityRecursive() failed\n");
@@ -2520,37 +2521,37 @@ int setShadowOnOffRecursive ( HNODE hVisible, bool bShadowOnOff )
 
 
 // get clas node type
-zz_node_type * getNodeType (int iType)
+zz_node_type* getNodeType(int iType)
 {
 	switch (iType) {
-		case ZZ_TYPE_MORPHER:
-			return ZZ_RUNTIME_TYPE(zz_morpher);
-		case ZZ_TYPE_SKELETON:
-			return ZZ_RUNTIME_TYPE(zz_skeleton);
-		case ZZ_TYPE_MODEL:
-			return ZZ_RUNTIME_TYPE(zz_model);
-		case ZZ_TYPE_PARTICLE:
-			return ZZ_RUNTIME_TYPE(zz_particle_emitter);
-		case ZZ_TYPE_TRAIL:
-			return ZZ_RUNTIME_TYPE(zz_trail);
-		case ZZ_TYPE_TERRAIN:
-			return ZZ_RUNTIME_TYPE(zz_terrain_block);
-		case ZZ_TYPE_OCEAN:
-			return ZZ_RUNTIME_TYPE(zz_ocean_block);
-		case ZZ_TYPE_VISIBLE:
-			return ZZ_RUNTIME_TYPE(zz_visible);
-		case ZZ_TYPE_ANIMATABLE:
-			return ZZ_RUNTIME_TYPE(zz_animatable);
+	case ZZ_TYPE_MORPHER:
+		return ZZ_RUNTIME_TYPE(zz_morpher);
+	case ZZ_TYPE_SKELETON:
+		return ZZ_RUNTIME_TYPE(zz_skeleton);
+	case ZZ_TYPE_MODEL:
+		return ZZ_RUNTIME_TYPE(zz_model);
+	case ZZ_TYPE_PARTICLE:
+		return ZZ_RUNTIME_TYPE(zz_particle_emitter);
+	case ZZ_TYPE_TRAIL:
+		return ZZ_RUNTIME_TYPE(zz_trail);
+	case ZZ_TYPE_TERRAIN:
+		return ZZ_RUNTIME_TYPE(zz_terrain_block);
+	case ZZ_TYPE_OCEAN:
+		return ZZ_RUNTIME_TYPE(zz_ocean_block);
+	case ZZ_TYPE_VISIBLE:
+		return ZZ_RUNTIME_TYPE(zz_visible);
+	case ZZ_TYPE_ANIMATABLE:
+		return ZZ_RUNTIME_TYPE(zz_animatable);
 	}
 	return NULL;
 };
 
-int getTypeOf ( HNODE hNode )
+int getTypeOf(HNODE hNode)
 {
-	zz_node * node = reinterpret_cast<zz_node*>(hNode);
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
 
 	if (!node) return ZZ_TYPE_NONE;
-	
+
 	if (node->is_a(ZZ_RUNTIME_TYPE(zz_morpher)))
 		return ZZ_TYPE_MORPHER;
 	if (node->is_a(ZZ_RUNTIME_TYPE(zz_skeleton)))
@@ -2573,10 +2574,10 @@ int getTypeOf ( HNODE hNode )
 }
 
 ZZ_SCRIPT
-int isA (HNODE hNode, int iType)
+int isA(HNODE hNode, int iType)
 {
 	CHECK_INTERFACE(isA);
-	zz_node * node = reinterpret_cast<zz_node *>(hNode);
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
 	if (!node) {
 		// error
 		ZZ_LOG("interface: isA(%d) failed\n", iType);
@@ -2586,25 +2587,25 @@ int isA (HNODE hNode, int iType)
 }
 
 ZZ_SCRIPT
-int getNumSceneNode ( void )
+int getNumSceneNode(void)
 {
 	CHECK_INTERFACE(getNumSceneNode);
 	return znzin->scene.get_num_viewfrustum_node();
 }
 
 ZZ_SCRIPT
-HNODE getSceneNode ( int iIndex )
+HNODE getSceneNode(int iIndex)
 {
 	CHECK_INTERFACE(getSceneNode);
 	return reinterpret_cast<HNODE>(znzin->scene.get_viewfrustum_node(iIndex));
 }
 
 ZZ_SCRIPT
-int inViewfrustum ( HNODE hVisible )
+int inViewfrustum(HNODE hVisible)
 {
 	CHECK_INTERFACE(inViewfrustum);
 	if (hVisible == 0) return 0;
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	int ret = vis->get_infrustum() ? 1 : 0;
 
 	//ZZ_LOG("interface: inViewfrustum(%s, %s) %d\n", vis->get_name(), vis->get_mesh(0)->get_path(), ret);
@@ -2612,10 +2613,10 @@ int inViewfrustum ( HNODE hVisible )
 }
 
 ZZ_SCRIPT
-int getMotionTotalTime ( HNODE hMotion )
+int getMotionTotalTime(HNODE hMotion)
 {
 	CHECK_INTERFACE(getMotionTotalTime);
-	zz_motion * motion = reinterpret_cast<zz_motion *>(hMotion);
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hMotion);
 	if (!motion) {
 		ZZ_LOG("interface: getMotionTotalTime() failed\n");
 		return 0;
@@ -2624,10 +2625,10 @@ int getMotionTotalTime ( HNODE hMotion )
 }
 
 ZZ_SCRIPT
-int getMotionTotalFrame ( HNODE hMotion )
+int getMotionTotalFrame(HNODE hMotion)
 {
 	CHECK_INTERFACE(getMotionTotalFrame);
-	zz_motion * motion = reinterpret_cast<zz_motion *>(hMotion);
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hMotion);
 	if (!motion) {
 		ZZ_LOG("interface: getMotionTotalFrame() failed\n");
 		return 0;
@@ -2636,10 +2637,10 @@ int getMotionTotalFrame ( HNODE hMotion )
 }
 
 ZZ_SCRIPT
-int renderNode (HNODE hNode)
+int renderNode(HNODE hNode)
 {
 	CHECK_INTERFACE(renderNode);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hNode);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hNode);
 
 	if (!vis) {
 		ZZ_LOG("interface: renderNode() failed\n");
@@ -2652,23 +2653,23 @@ int renderNode (HNODE hNode)
 	return 1;
 }
 
-void executeFileCommand ( const char * file_name )
+void executeFileCommand(const char* file_name)
 {
 	return;
 
 	static uint64 old_time = 0;
 	static int count = 0;
 	zz_vfs_local fs;
-	
+
 	if (count++ < 60) {
 		return;
 	}
 	count = 0;
 
-	const char * filepath = file_name;
+	const char* filepath = file_name;
 
 	if (!fs.exist(filepath)) {
-		char otherpath [256];
+		char otherpath[256];
 		sprintf(otherpath, "scripts/%s", file_name);
 		filepath = otherpath;
 		if (!fs.exist(filepath)) {
@@ -2685,7 +2686,7 @@ void executeFileCommand ( const char * file_name )
 }
 
 ZZ_SCRIPT
-void updateScene ( void )
+void updateScene(void)
 {
 #ifdef PROFILE_NORMAL
 	CHECK_INTERFACE_FORCE(updateScene);
@@ -2700,7 +2701,7 @@ void updateScene ( void )
 }
 
 ZZ_DLL
-void updateSceneEx ( void )
+void updateSceneEx(void)
 {
 #ifdef PROFILE_NORMAL
 	CHECK_INTERFACE_FORCE(updateScene);
@@ -2709,63 +2710,63 @@ void updateSceneEx ( void )
 #endif
 
 	znzin->tick_time();
-	znzin->camera_sfx.calculate_steal_camera();  
+	znzin->camera_sfx.calculate_steal_camera();
 	znzin->scene.update_exp_camera(znzin->get_diff_time());
-   
+
 	executeFileCommand("command.lua");
 }
 
 ZZ_DLL
 void updateSceneMovingCamera()
 {
-//	znzin->scene.updateEx(
+	//	znzin->scene.updateEx(
 
 }
 
 
 
 ZZ_SCRIPT
-void setDeltaTime ( int mSecDelta )
+void setDeltaTime(int mSecDelta)
 {
 	assert(znzin);
 
-	znzin->set_diff_time( ZZ_MSEC_TO_TIME( mSecDelta ) );
+	znzin->set_diff_time(ZZ_MSEC_TO_TIME(mSecDelta));
 }
 
 ZZ_SCRIPT
-void updateSceneTransform ( void )
+void updateSceneTransform(void)
 {
 	znzin->scene.update_transform(znzin->get_diff_time());
 }
 
 ZZ_DLL
-void updateSceneExAfter (void)
+void updateSceneExAfter(void)
 {
 	znzin->scene.update_exp_camera_after(znzin->get_diff_time());
 }
 
 ZZ_SCRIPT
-int beginScene ( void )
+int beginScene(void)
 {
 	CHECK_INTERFACE(beginScene);
-	
+
 	return znzin->view->begin_scene();
 }
 
 ZZ_SCRIPT
-int endScene ( void )
+int endScene(void)
 {
-		
+
 	CHECK_INTERFACE(endScene);
 	znzin->camera_sfx.return_camera();
 	znzin->sprite_sfx.post_render();
-	
-	
+
+
 	return znzin->view->end_scene();
 }
 
 ZZ_SCRIPT
-void preProcessScene ( void )
+void preProcessScene(void)
 {
 	CHECK_INTERFACE(preProcessScene);
 
@@ -2774,7 +2775,7 @@ void preProcessScene ( void )
 
 // For now, this is embedded in renderScene.
 ZZ_SCRIPT
-void postProcessScene ( void )
+void postProcessScene(void)
 {
 	CHECK_INTERFACE(postProcessScene);
 
@@ -2782,7 +2783,7 @@ void postProcessScene ( void )
 }
 
 ZZ_SCRIPT
-void renderScene ( void )
+void renderScene(void)
 {
 #ifdef PROFILE_NORMAL
 	CHECK_INTERFACE_FORCE(renderScene);
@@ -2791,16 +2792,16 @@ void renderScene ( void )
 #endif
 
 	znzin->view->render();
-	
+
 	// this should be out of renderScene() and should be in front of beginSprite()
 	znzin->renderer->post_process();
 }
 
 ZZ_SCRIPT
-void clearScreen ( void )
+void clearScreen(void)
 {
 	CHECK_INTERFACE(clearScreen);
-	
+
 	znzin->renderer->clear_screen();
 
 	znzin->camera_sfx.steal_camera();
@@ -2808,7 +2809,7 @@ void clearScreen ( void )
 }
 
 // for internal use
-void display_debug_message ()
+void display_debug_message()
 {
 	static size_t count = 0;
 	static size_t num_delayed_resources_to_be_loaded;
@@ -2839,11 +2840,11 @@ void display_debug_message ()
 	char msg_terrain_mesh[256];
 	char msg_ocean_mesh[256];
 
-	zz_camera * cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 
 	if (cam->get_target()) {
-		zz_model * avatar = cam->get_target();
-		zz_motion * motion;
+		zz_model* avatar = cam->get_target();
+		zz_motion* motion;
 		if (avatar) {
 			motion = avatar->get_motion();
 			if (motion) {
@@ -2933,7 +2934,7 @@ void display_debug_message ()
 		znzin->textures->get_texlist_size());
 
 	drawFontLaterf(0, 200, 160, "MOTION = (%d/#%d)", current_frames, num_frames);
-	
+
 	drawFontLaterf(0, 10, 180, "FPS = [% 3d]", (int)getFps());
 
 #ifdef LOG_SWAPTIME
@@ -2952,18 +2953,18 @@ void display_debug_message ()
 
 	if (!cam) return;
 
-	zz_model * model = reinterpret_cast<zz_model*>(cam->get_target());
-	
+	zz_model* model = reinterpret_cast<zz_model*>(cam->get_target());
+
 	int node_count = 0;
-	
+
 	if (model) {
-		node_count = ::collectByNodeBBox( reinterpret_cast<HNODE>(model) );
+		node_count = ::collectByNodeBBox(reinterpret_cast<HNODE>(model));
 	}
 
 	int start_posy = 220;
 	zz_string meshpath, texpath;
-	zz_visible * vis;
-	for (int i = 0; i < node_count ; i++) {
+	zz_visible* vis;
+	for (int i = 0; i < node_count; i++) {
 		vis = reinterpret_cast<zz_visible*>(::getCollectNode(i));
 		if (!vis || (vis->get_num_runits() == 0)) {
 			drawFontLaterf(0, 10, start_posy + i * 15, "%03d: no render_unit\n", i);
@@ -2981,9 +2982,9 @@ void display_debug_message ()
 		else {
 			texpath.set("no_tex");
 		}
-		
+
 		if (vis && vis->get_name() && meshpath.get() && texpath.get()) {
-			drawFontLaterf(0, 10, start_posy + i * 15, "%03d: %s:%s:%s\n", 
+			drawFontLaterf(0, 10, start_posy + i * 15, "%03d: %s:%s:%s\n",
 				i, vis->get_name(), meshpath.get(), texpath.get());
 		}
 		else {
@@ -2997,7 +2998,7 @@ struct zz_screenshots {
 	int filetype;
 	int num_skip_frame;
 
-	zz_screenshots () : started(false), filetype(0), num_skip_frame(0)
+	zz_screenshots() : started(false), filetype(0), num_skip_frame(0)
 	{
 	}
 };
@@ -3005,7 +3006,7 @@ struct zz_screenshots {
 zz_screenshots g_screenshots;
 
 ZZ_SCRIPT
-void saveScreenshots ( int bStart, int iFileType, int iNumSkipFrame )
+void saveScreenshots(int bStart, int iFileType, int iNumSkipFrame)
 {
 	g_screenshots.started = (bStart != 0);
 	g_screenshots.filetype = iFileType;
@@ -3013,19 +3014,19 @@ void saveScreenshots ( int bStart, int iFileType, int iNumSkipFrame )
 }
 
 ZZ_SCRIPT
-void swapBuffers ( void  )
+void swapBuffers(void)
 {
 #ifdef PROFILE_NORMAL
 	CHECK_INTERFACE_FORCE(swapBuffers);
 #else
 	CHECK_INTERFACE(swapBuffers);
 #endif
-	
+
 	if (g_screenshots.started) { // zhotest
 		static char save_filename[256];
 		static int count = 0;
 		static int skipframe = 0;
-		static char exts[3][4] = {"dds", "bmp", "jpg"};
+		static char exts[3][4] = { "dds", "bmp", "jpg" };
 
 		if (++skipframe > g_screenshots.num_skip_frame) {
 			skipframe = 0;
@@ -3054,25 +3055,25 @@ void swapBuffers ( void  )
 	zz_os::get_ticks_per_second(ticks_per_second);
 	ZZ_LOG("interface: [#%05d]swap buffer done. time between swap = %lfms. fps = %d )--------------------\n\n",
 		frame_count,
-		double(diff)/ticks_per_second*1000.0,
-		int(1.0 / (double(diff)/ticks_per_second)));
+		double(diff) / ticks_per_second * 1000.0,
+		int(1.0 / (double(diff) / ticks_per_second)));
 #endif
 	frame_count++;
 }
 ZZ_DLL
-void swapBuffersEx ( HWND hwnd )
+void swapBuffersEx(HWND hwnd)
 {
 #ifdef PROFILE_NORMAL
 	CHECK_INTERFACE_FORCE(swapBuffers);
 #else
 	CHECK_INTERFACE(swapBuffers);
 #endif
-	
+
 	if (g_screenshots.started) { // zhotest
 		static char save_filename[256];
 		static int count = 0;
 		static int skipframe = 0;
-		static char exts[3][4] = {"dds", "bmp", "jpg"};
+		static char exts[3][4] = { "dds", "bmp", "jpg" };
 
 		if (++skipframe > g_screenshots.num_skip_frame) {
 			skipframe = 0;
@@ -3101,8 +3102,8 @@ void swapBuffersEx ( HWND hwnd )
 	zz_os::get_ticks_per_second(ticks_per_second);
 	ZZ_LOG("interface: [#%05d]swap buffer done. time between swap = %lfms. fps = %d )--------------------\n\n",
 		frame_count,
-		double(diff)/ticks_per_second*1000.0,
-		int(1.0 / (double(diff)/ticks_per_second)));
+		double(diff) / ticks_per_second * 1000.0,
+		int(1.0 / (double(diff) / ticks_per_second)));
 #endif
 	frame_count++;
 }
@@ -3110,61 +3111,61 @@ void swapBuffersEx ( HWND hwnd )
 
 
 ZZ_SCRIPT
-HNODE getDevice ( void )
+HNODE getDevice(void)
 {
 	CHECK_INTERFACE(getDevice);
 	zz_assert(znzin && znzin->renderer);
 	zz_assert(znzin->renderer->is_a(ZZ_RUNTIME_TYPE(zz_renderer_d3d)));
-	static zz_renderer_d3d * d3d_renderer;
+	static zz_renderer_d3d* d3d_renderer;
 	d3d_renderer = static_cast<zz_renderer_d3d*>(znzin->renderer);
 	return reinterpret_cast<HNODE>(d3d_renderer->get_device());
 }
 
 
 ZZ_SCRIPT
-float getPositionX (HNODE hVisible)
+float getPositionX(HNODE hVisible)
 {
 	CHECK_INTERFACE(getPositionX);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		//ZZ_LOG("interface: getPositionX() failed\n");
 		return 0;
 	}
 	float world_position_x = vis->get_worldTM().get_position().x;
 	//ZZ_LOG("interface: getPositionX(%s) = %f\n", vis->get_name(), world_position_x);
-	return world_position_x*ZZ_SCALE_OUT;
+	return world_position_x * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-float getPositionY (HNODE hVisible)
+float getPositionY(HNODE hVisible)
 {
 	CHECK_INTERFACE(getPositionY);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		//ZZ_LOG("interface: getPositionY() failed\n");
 		return 0;
 	}
 	float world_position_y = vis->get_worldTM().get_position().y;
 	//ZZ_LOG("interface: getPositionY(%s) = %f\n", vis->get_name(), world_position_y);
-	return world_position_y*ZZ_SCALE_OUT;
+	return world_position_y * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-float getPositionZ (HNODE hVisible)
+float getPositionZ(HNODE hVisible)
 {
 	CHECK_INTERFACE(getPositionZ);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		//ZZ_LOG("interface: getPositionZ() failed\n");
 		return 0;
 	}
 	float world_position_z = vis->get_worldTM().get_position().z;
 	//ZZ_LOG("interface: getPositionZ(%s) = %f\n", vis->get_name(), world_position_z);
-	return world_position_z*ZZ_SCALE_OUT;
+	return world_position_z * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-int getPositionScript ( HNODE hVisible )
+int getPositionScript(HNODE hVisible)
 {
 	CHECK_INTERFACE(getPositionScript);
 	return getPosition(hVisible, float_array);
@@ -3172,11 +3173,11 @@ int getPositionScript ( HNODE hVisible )
 
 // 성공하면 1, 실패하면 0을 리턴.
 ZZ_DLL
-int getPosition ( HNODE hVisible, float fPositionXYZ[3] )
+int getPosition(HNODE hVisible, float fPositionXYZ[3])
 {
 	CHECK_INTERFACE(getPosition);
-	
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) {
 		ZZ_LOG("interface: getPosition() failed\n");
@@ -3193,16 +3194,16 @@ int getPosition ( HNODE hVisible, float fPositionXYZ[3] )
 }
 
 ZZ_SCRIPT
-void fadeIn ( float zeroToOne )
+void fadeIn(float zeroToOne)
 {
 	CHECK_INTERFACE(fadeIn);
 	if (!znzin->get_rs()->use_gamma) {
 		//ZZ_LOG("interface: fadeIn(%f) failed. does not support gamma control\n", zeroToOne);
 		return;
 	}
-	
+
 	static zz_gamma gamma;
-	
+
 	gamma.interpolate(znzin->gamma_black, znzin->gamma_normal, zeroToOne);
 
 	if (!znzin->renderer->set_gamma(gamma)) {
@@ -3214,7 +3215,7 @@ void fadeIn ( float zeroToOne )
 }
 
 ZZ_SCRIPT
-void setGammaValue ( float fGammaValue )
+void setGammaValue(float fGammaValue)
 {
 	CHECK_INTERFACE(setGammaValue);
 	if (!znzin->get_rs()->use_gamma) {
@@ -3226,41 +3227,41 @@ void setGammaValue ( float fGammaValue )
 
 
 ZZ_SCRIPT
-int setModelMoveVelocity (HNODE hModel, float fVelocity)
+int setModelMoveVelocity(HNODE hModel, float fVelocity)
 {
 	CHECK_INTERFACE(setModelMoveVelocity);
-	static zz_model * model;
-	
+	static zz_model* model;
+
 	model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) {
 		ZZ_LOG("setModelMoveVelocity() failed.\n");
 		return 0;
 	}
-	
+
 	//ZZ_LOG("setModelMoveVelocity(%s, %f)\n", model->get_name(), fVelocity);
-	model->set_move_velocity(fVelocity*ZZ_SCALE_IN);
+	model->set_move_velocity(fVelocity * ZZ_SCALE_IN);
 	return 1;
 }
 
 ZZ_SCRIPT
-float getModelMoveVelocity (HNODE hModel)
+float getModelMoveVelocity(HNODE hModel)
 {
 	CHECK_INTERFACE(getModelVelocity);
-	static zz_model * model;
+	static zz_model* model;
 	model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) {
 		ZZ_LOG("getModelVelocity() failed.\n");
 		return 0.0f;
 	}
-	return model->get_move_velocity()*ZZ_SCALE_OUT;
+	return model->get_move_velocity() * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-int setModelDirection (HNODE hModel, float fAngleDegree, int bImmediate)
+int setModelDirection(HNODE hModel, float fAngleDegree, int bImmediate)
 {
 	CHECK_INTERFACE(setModelDirection);
-	static zz_model * model;
+	static zz_model* model;
 	model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) {
 		ZZ_LOG("setModelDirection() failed.\n");
@@ -3275,22 +3276,22 @@ ZZ_DLL
 void SetModelVirtualTransform(HNODE hModel, float x, float y, float z)
 {
 
-	static zz_model * model;
+	static zz_model* model;
 	model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) {
 		ZZ_LOG("SetModelVirtualTransform() failed.\n");
 		return;
 	}
-	
-	vec4 pos(ZZ_SCALE_IN * x ,ZZ_SCALE_IN * y, ZZ_SCALE_IN * z, 0.0f);
+
+	vec4 pos(ZZ_SCALE_IN * x, ZZ_SCALE_IN * y, ZZ_SCALE_IN * z, 0.0f);
 	model->set_virtual_Transform(pos);
 }
 
 ZZ_SCRIPT
-float getModelDirection (HNODE hModel)
+float getModelDirection(HNODE hModel)
 {
 	CHECK_INTERFACE(getModelDirection);
-	static zz_model * model;
+	static zz_model* model;
 	model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) {
 		ZZ_LOG("getModelDirection() failed.\n");
@@ -3300,15 +3301,15 @@ float getModelDirection (HNODE hModel)
 }
 
 ZZ_SCRIPT
-int setModelDirectionByPosition ( HNODE hModel, float fX, float fY )
+int setModelDirectionByPosition(HNODE hModel, float fX, float fY)
 {
 	CHECK_INTERFACE(setModelDirectionByPosition);
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) {
 		ZZ_LOG("getModelDirectionByPosition() failed.\n");
 		return 0;
 	}
-	model->set_look_at(vec3(fX*ZZ_SCALE_IN, fY*ZZ_SCALE_IN, 0), 0 /* b_immediate */ );
+	model->set_look_at(vec3(fX * ZZ_SCALE_IN, fY * ZZ_SCALE_IN, 0), 0 /* b_immediate */);
 	return 1;
 }
 
@@ -3316,20 +3317,20 @@ ZZ_DLL
 void setModelBlinkCloseMode(HNODE hModel, bool onoff)
 {
 	CHECK_INTERFACE(setModelBlinkCloseMode);
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) {
 		ZZ_LOG("setModelBlinkCloseMode() failed.\n");
 		return;
 	}
 	model->set_blink_close_mode(onoff);
-	
+
 }
 
 ZZ_DLL
 bool getModelBlinkCloseMode(HNODE hModel)
 {
 	CHECK_INTERFACE(getModelBlinkCloseMode);
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) {
 		ZZ_LOG("getModelBlinkCloseMode() failed.\n");
 		return 0;
@@ -3338,26 +3339,26 @@ bool getModelBlinkCloseMode(HNODE hModel)
 }
 
 ZZ_SCRIPT
-int rotateAxis (HNODE hVisible, float fAngleDegree, float fAxisX, float fAxisY, float fAxisZ)
+int rotateAxis(HNODE hVisible, float fAngleDegree, float fAxisX, float fAxisY, float fAxisZ)
 {
 	CHECK_INTERFACE(rotateAxis);
-	static zz_visible * vis;
+	static zz_visible* vis;
 	vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		return 0;
 	}
 	static vec3 axis;
 	axis.set(fAxisX, fAxisY, fAxisZ);
-	vis->rotate_by_axis(fAngleDegree*ZZ_TO_RAD, axis);
+	vis->rotate_by_axis(fAngleDegree * ZZ_TO_RAD, axis);
 	vis->invalidate_transform();
 	return 1;
 }
 
 ZZ_DLL
-int rotateByVectorAbsolute ( HNODE hVisible, const float * fStartXYZ, const float * fEndXYZ )
+int rotateByVectorAbsolute(HNODE hVisible, const float* fStartXYZ, const float* fEndXYZ)
 {
 	CHECK_INTERFACE(rotateByVector);
-	static zz_visible * vis;
+	static zz_visible* vis;
 	vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		return 0;
@@ -3371,10 +3372,10 @@ int rotateByVectorAbsolute ( HNODE hVisible, const float * fStartXYZ, const floa
 }
 
 ZZ_SCRIPT
-int rotateByVectorAbsoluteScript (
-	HNODE hVisible, 
-	float fStartX, float fStartY, float fStartZ, 
-	float fEndX, float fEndY, float fEndZ )
+int rotateByVectorAbsoluteScript(
+	HNODE hVisible,
+	float fStartX, float fStartY, float fStartZ,
+	float fEndX, float fEndY, float fEndZ)
 {
 	CHECK_INTERFACE(rotateByVectorScript);
 	float start[3], end[3];
@@ -3385,11 +3386,11 @@ int rotateByVectorAbsoluteScript (
 
 /// TODO: Optimize this!!
 ZZ_DLL
-int rotateByVectorRelative ( HNODE hVisible, const float fLocalStartAxisXYZ[3],
-							const float fWorldEndTargetXYZ[3] )
+int rotateByVectorRelative(HNODE hVisible, const float fLocalStartAxisXYZ[3],
+	const float fWorldEndTargetXYZ[3])
 {
 	CHECK_INTERFACE(rotateByVectorRelative);
-	static zz_visible * vis;
+	static zz_visible* vis;
 	vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		return 0;
@@ -3414,11 +3415,11 @@ int rotateByVectorRelative ( HNODE hVisible, const float fLocalStartAxisXYZ[3],
 
 /// TODO: Optimize this!!
 ZZ_DLL
-int rotateByVectorRelativeVec ( HNODE hVisible, const float fLocalStartAxisXYZ[3],
-							const float fWorldEndTargetXYZ[3] )
+int rotateByVectorRelativeVec(HNODE hVisible, const float fLocalStartAxisXYZ[3],
+	const float fWorldEndTargetXYZ[3])
 {
 	CHECK_INTERFACE(rotateByVectorRelativeVec);
-	static zz_visible * vis;
+	static zz_visible* vis;
 	vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		return 0;
@@ -3439,10 +3440,10 @@ int rotateByVectorRelativeVec ( HNODE hVisible, const float fLocalStartAxisXYZ[3
 }
 
 ZZ_SCRIPT
-int rotateByVectorRelativeScript (
+int rotateByVectorRelativeScript(
 	HNODE hVisible,
 	float fLocalStartAxisX, float fLocalStartAxisY, float fLocalStartAxisZ,
-	float fWorldEndTargetX, float fWorldEndTargetY, float fWorldEndTargetZ )
+	float fWorldEndTargetX, float fWorldEndTargetY, float fWorldEndTargetZ)
 {
 	CHECK_INTERFACE(rotateByVectorRelativeScript);
 	float local_start_axis[3], world_end_target[3];
@@ -3457,7 +3458,7 @@ int rotateByVectorRelativeScript (
 
 
 ZZ_SCRIPT
-int activateLog (int bTrueFalse)
+int activateLog(int bTrueFalse)
 {
 	CHECK_INTERFACE(activateLog);
 #ifdef FORCE_LOGGING
@@ -3468,7 +3469,7 @@ int activateLog (int bTrueFalse)
 }
 
 ZZ_SCRIPT
-int unloadMesh ( HNODE hMesh )
+int unloadMesh(HNODE hMesh)
 {
 	CHECK_INTERFACE(unloadMesh);
 
@@ -3476,20 +3477,20 @@ int unloadMesh ( HNODE hMesh )
 }
 
 ZZ_SCRIPT
-int unloadMaterial ( HNODE hMaterial )
+int unloadMaterial(HNODE hMaterial)
 {
 	CHECK_INTERFACE(unloadMaterial);
 
-	zz_material * mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
 
 	if (!mat) return 0;
 
 #if (0)
-	zz_material * mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
 	if (mat) {
 		ZZ_LOG("interface: unloadMaterial(%s)...refcount(%d)\n", mat->get_name(), mat->get_refcount());
 		for (int i = 0; i < mat->get_num_textures(); i++) {
-			zz_texture * tex =  mat->get_texture(i);
+			zz_texture* tex = mat->get_texture(i);
 			if (tex) {
 				ZZ_LOG("\t#d: %s. refcount(%d)\n", tex->get_name(), tex->get_refcount());
 			}
@@ -3505,14 +3506,14 @@ int unloadMaterial ( HNODE hMaterial )
 }
 
 ZZ_SCRIPT
-int unloadVisible ( HNODE hVisible)
+int unloadVisible(HNODE hVisible)
 {
 	CHECK_INTERFACE(unloadVisible);
 	return unloadNode(hVisible);
 }
 
 ZZ_SCRIPT
-int unloadAnimatable ( HNODE hAnimatable )
+int unloadAnimatable(HNODE hAnimatable)
 {
 	CHECK_INTERFACE(unloadAnimatable);
 	return unloadNode(hAnimatable);
@@ -3520,7 +3521,7 @@ int unloadAnimatable ( HNODE hAnimatable )
 
 
 ZZ_SCRIPT
-int unloadMorpher ( HNODE hMorpher )
+int unloadMorpher(HNODE hMorpher)
 {
 	//zz_morpher * morpher = reinterpret_cast<zz_morpher*>(hMorpher);
 	//ZZ_LOG("interface: unloadMorpher(%s, %s, %s)\n", morpher->get_name(), morpher->get_material(0)->get_name(), morpher->get_material(0)->get_texture(0)->get_path());
@@ -3530,14 +3531,14 @@ int unloadMorpher ( HNODE hMorpher )
 }
 
 ZZ_SCRIPT
-int unloadSkeleton ( HNODE hSkeleton )
+int unloadSkeleton(HNODE hSkeleton)
 {
 	CHECK_INTERFACE(unloadSkeleton);
 	return unloadNode(hSkeleton);
 }
 
 ZZ_SCRIPT
-int unloadModel ( HNODE hModel )
+int unloadModel(HNODE hModel)
 {
 	CHECK_INTERFACE(unloadModel);
 
@@ -3545,55 +3546,55 @@ int unloadModel ( HNODE hModel )
 }
 
 ZZ_SCRIPT
-int unloadLight ( HNODE hLight )
+int unloadLight(HNODE hLight)
 {
 	CHECK_INTERFACE(unloadLight);
 	return unloadNode(hLight);
 }
 
 ZZ_SCRIPT
-int unloadShader ( HNODE hShader )
+int unloadShader(HNODE hShader)
 {
 	CHECK_INTERFACE(unloadShader);
 	return unloadNode(hShader);
 }
 
 ZZ_SCRIPT
-int unloadMotion ( HNODE hMotion )
+int unloadMotion(HNODE hMotion)
 {
 	CHECK_INTERFACE(unloadMotion);
 	return unloadNode(hMotion);
 }
 
 ZZ_SCRIPT
-int unloadCamera ( HNODE hCamera )
+int unloadCamera(HNODE hCamera)
 {
 	CHECK_INTERFACE(unloadCamera);
 	return unloadNode(hCamera);
 }
 
 ZZ_SCRIPT
-int unloadTrail ( HNODE hTrail )
+int unloadTrail(HNODE hTrail)
 {
 	CHECK_INTERFACE(unloadTrail);
-	return unloadNode( hTrail );
+	return unloadNode(hTrail);
 }
 
 ZZ_SCRIPT
-int unloadNode ( HNODE hNode )
+int unloadNode(HNODE hNode)
 {
 	CHECK_INTERFACE(unloadNode);
 
-	zz_node * node = reinterpret_cast<zz_node *>(hNode);
-	
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
+
 	zz_assert(node);
 
 	//ZZ_LOG("interface: unloadNode(%s:%s:%x) done.\n", node->get_name(), node->get_node_type()->type_name, node);
 
-	zz_node * root = node->get_root();
-	
+	zz_node* root = node->get_root();
+
 	if (root->is_a(ZZ_RUNTIME_TYPE(zz_manager))) {
-		zz_manager * man = static_cast<zz_manager *>(root);
+		zz_manager* man = static_cast<zz_manager*>(root);
 		bool ret = man->kill(node);
 		return static_cast<int>(ret);
 	}
@@ -3602,7 +3603,7 @@ int unloadNode ( HNODE hNode )
 }
 
 ZZ_SCRIPT
-int reloadTextures ( void )
+int reloadTextures(void)
 {
 	CHECK_INTERFACE(reloadTextures);
 
@@ -3614,25 +3615,25 @@ int reloadTextures ( void )
 }
 
 ZZ_SCRIPT
-int getTimeDiff ( void )
+int getTimeDiff(void)
 {
 	CHECK_INTERFACE(getTimeDiff);
 	return int(ZZ_TIME_TO_MSEC(znzin->get_diff_time()));
 }
 
 ZZ_DLL
-float getTimeDiffEx( void)
+float getTimeDiffEx(void)
 {
 	return (float)znzin->get_diff_time();
 }
 
 ZZ_DLL
-HNODE loadTerrainBlock (
+HNODE loadTerrainBlock(
 	ZSTRING pTerrainBlockName,
 	float fOrigX, float fOrigY,
 	int iDetailLevel,
 	int iUVType0, int iUVType1,
-	float * pHeightList,
+	float* pHeightList,
 	int iMapSize, int iBlockSize,
 	HNODE hFirstMat,
 	HNODE hSecondMat,
@@ -3643,28 +3644,28 @@ HNODE loadTerrainBlock (
 {
 	CHECK_INTERFACE(loadTerrainBlock);
 
-	zz_mesh_terrain * tmesh = (zz_mesh_terrain*)znzin->terrain_meshes->spawn(
+	zz_mesh_terrain* tmesh = (zz_mesh_terrain*)znzin->terrain_meshes->spawn(
 		NULL,
 		ZZ_RUNTIME_TYPE(zz_mesh_terrain),
 		false /* do_load */);
 
 	tmesh->set_property(
-		ZZ_SCALE_IN, 
+		ZZ_SCALE_IN,
 		fOrigX, fOrigY,
 		iDetailLevel,
-		iUVType0, iUVType1, iDetailLevel+1,
+		iUVType0, iUVType1, iDetailLevel + 1,
 		pHeightList, float(iMapSize), float(iBlockSize));
 
 	znzin->terrain_meshes->load((zz_node*)tmesh);
 
 	//HNODE hShader = findNode("shader_terrain");
-	zz_material_colormap * firstmap, * secondmap, * lightmap;
+	zz_material_colormap* firstmap, * secondmap, * lightmap;
 
 	firstmap = reinterpret_cast<zz_material_colormap*>(hFirstMat);
 	secondmap = reinterpret_cast<zz_material_colormap*>(hSecondMat);
 	lightmap = reinterpret_cast<zz_material_colormap*>(hLightMat);
 
-	zz_texture * first_tex, * second_tex, * light_tex;
+	zz_texture* first_tex, * second_tex, * light_tex;
 	first_tex = (firstmap) ? firstmap->get_texture(0) : NULL;
 	second_tex = (secondmap) ? secondmap->get_texture(0) : NULL;
 	light_tex = (lightmap) ? lightmap->get_texture(0) : NULL;
@@ -3675,26 +3676,26 @@ HNODE loadTerrainBlock (
 		reinterpret_cast<HNODE>(first_tex),
 		reinterpret_cast<HNODE>((first_tex != second_tex) ? second_tex : 0),
 		reinterpret_cast<HNODE>(light_tex)
-		);		
+	);
 
 #ifdef _DEBUG
-	zz_terrain_block * tblock = (zz_terrain_block *)(znzin->terrain_blocks->find(pTerrainBlockName));
-	
+	zz_terrain_block* tblock = (zz_terrain_block*)(znzin->terrain_blocks->find(pTerrainBlockName));
+
 	if (tblock) {
 		ZZ_LOG("interface: loadTerrainBlock(%s) already exists\n", pTerrainBlockName);
 	}
 	else {
-		tblock = (zz_terrain_block *)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
+		tblock = (zz_terrain_block*)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
 	}
 #else
-	zz_terrain_block * tblock = (zz_terrain_block *)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
+	zz_terrain_block* tblock = (zz_terrain_block*)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
 #endif
- 
-	zz_material * mat = reinterpret_cast<zz_material *>(hMat);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+
+	zz_material* mat = reinterpret_cast<zz_material*>(hMat);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	zz_assert(tblock && tmesh && mat); // light can be NULL
-	
+
 	tblock->add_runit(tmesh, mat, light);
 	// no to call invalidate_transform(). add_runits() does not affects transform
 
@@ -3703,12 +3704,12 @@ HNODE loadTerrainBlock (
 }
 
 ZZ_DLL
-HNODE loadTerrainBlockEx (
+HNODE loadTerrainBlockEx(
 	ZSTRING pTerrainBlockName,
 	float fOrigX, float fOrigY,
 	int iDetailLevel,
 	int iUVType0, int iUVType1,
-	float * pHeightList,
+	float* pHeightList,
 	float HeightMinMax[2],
 	int iMapSize, int iBlockSize,
 	HNODE hFirstMat,
@@ -3720,28 +3721,28 @@ HNODE loadTerrainBlockEx (
 {
 	CHECK_INTERFACE(loadTerrainBlock);
 
-	zz_mesh_terrain * tmesh = (zz_mesh_terrain*)znzin->terrain_meshes->spawn(
+	zz_mesh_terrain* tmesh = (zz_mesh_terrain*)znzin->terrain_meshes->spawn(
 		NULL,
 		ZZ_RUNTIME_TYPE(zz_mesh_terrain),
 		false /* do_load */);
 
 	tmesh->set_property_ex(
-		ZZ_SCALE_IN, 
+		ZZ_SCALE_IN,
 		fOrigX, fOrigY,
 		iDetailLevel,
-		iUVType0, iUVType1, iDetailLevel+1,
-		pHeightList, HeightMinMax,float(iMapSize), float(iBlockSize));
+		iUVType0, iUVType1, iDetailLevel + 1,
+		pHeightList, HeightMinMax, float(iMapSize), float(iBlockSize));
 
 	znzin->terrain_meshes->load((zz_node*)tmesh);
 
 	//HNODE hShader = findNode("shader_terrain");
-	zz_material_colormap * firstmap, * secondmap, * lightmap;
+	zz_material_colormap* firstmap, * secondmap, * lightmap;
 
 	firstmap = reinterpret_cast<zz_material_colormap*>(hFirstMat);
 	secondmap = reinterpret_cast<zz_material_colormap*>(hSecondMat);
 	lightmap = reinterpret_cast<zz_material_colormap*>(hLightMat);
 
-	zz_texture * first_tex, * second_tex, * light_tex;
+	zz_texture* first_tex, * second_tex, * light_tex;
 	first_tex = (firstmap) ? firstmap->get_texture(0) : NULL;
 	second_tex = (secondmap) ? secondmap->get_texture(0) : NULL;
 	light_tex = (lightmap) ? lightmap->get_texture(0) : NULL;
@@ -3752,26 +3753,26 @@ HNODE loadTerrainBlockEx (
 		reinterpret_cast<HNODE>(first_tex),
 		reinterpret_cast<HNODE>((first_tex != second_tex) ? second_tex : 0),
 		reinterpret_cast<HNODE>(light_tex)
-		);		
+	);
 
 #ifdef _DEBUG
-	zz_terrain_block * tblock = (zz_terrain_block *)(znzin->terrain_blocks->find(pTerrainBlockName));
-	
+	zz_terrain_block* tblock = (zz_terrain_block*)(znzin->terrain_blocks->find(pTerrainBlockName));
+
 	if (tblock) {
 		ZZ_LOG("interface: loadTerrainBlock(%s) already exists\n", pTerrainBlockName);
 	}
 	else {
-		tblock = (zz_terrain_block *)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
+		tblock = (zz_terrain_block*)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
 	}
 #else
-	zz_terrain_block * tblock = (zz_terrain_block *)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
+	zz_terrain_block* tblock = (zz_terrain_block*)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
 #endif
- 
-	zz_material * mat = reinterpret_cast<zz_material *>(hMat);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+
+	zz_material* mat = reinterpret_cast<zz_material*>(hMat);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	zz_assert(tblock && tmesh && mat); // light can be NULL
-	
+
 	tblock->add_runit(tmesh, mat, light);
 	// no to call invalidate_transform(). add_runits() does not affects transform
 
@@ -3782,13 +3783,13 @@ HNODE loadTerrainBlockEx (
 
 
 ZZ_DLL
-HNODE loadTerrainBlockExt (
+HNODE loadTerrainBlockExt(
 	ZSTRING pTerrainBlockName,
 	float fMinMax[2][3],
 	int iDetailLevel,
 	int iUVType0, int iUVType1,
 	int iWidth,
-	float * pHeightList,
+	float* pHeightList,
 	int iMapSize,
 	int iBlockSize,
 	HNODE hFirstMat,
@@ -3800,22 +3801,22 @@ HNODE loadTerrainBlockExt (
 {
 	CHECK_INTERFACE(loadTerrainBlockExt);
 
-	zz_mesh_terrain * tmesh = (zz_mesh_terrain*)znzin->terrain_meshes->spawn(
+	zz_mesh_terrain* tmesh = (zz_mesh_terrain*)znzin->terrain_meshes->spawn(
 		pTerrainBlockName,
 		ZZ_RUNTIME_TYPE(zz_mesh_terrain),
 		false /* do_load */);
 
 	vec3 minmax[2];
 
-	minmax[0].x = fMinMax[0][0]; 
-	minmax[0].y = fMinMax[0][1]; 
-	minmax[0].z = fMinMax[0][2]; 
-	minmax[1].x = fMinMax[1][0]; 
-	minmax[1].y = fMinMax[1][1]; 
-	minmax[1].z = fMinMax[1][2]; 
+	minmax[0].x = fMinMax[0][0];
+	minmax[0].y = fMinMax[0][1];
+	minmax[0].z = fMinMax[0][2];
+	minmax[1].x = fMinMax[1][0];
+	minmax[1].y = fMinMax[1][1];
+	minmax[1].z = fMinMax[1][2];
 
 	tmesh->set_property2(
-		ZZ_SCALE_IN, 
+		ZZ_SCALE_IN,
 		minmax,
 		iUVType0, iUVType1,
 		iWidth,
@@ -3832,13 +3833,13 @@ HNODE loadTerrainBlockExt (
 	znzin->terrain_meshes->load((zz_node*)tmesh);
 
 	//HNODE hShader = findNode("shader_terrain");
-	zz_material_colormap * firstmap, * secondmap, * lightmap;
+	zz_material_colormap* firstmap, * secondmap, * lightmap;
 
 	firstmap = reinterpret_cast<zz_material_colormap*>(hFirstMat);
 	secondmap = reinterpret_cast<zz_material_colormap*>(hSecondMat);
 	lightmap = reinterpret_cast<zz_material_colormap*>(hLightMat);
 
-	zz_texture * first_tex, * second_tex, * light_tex;
+	zz_texture* first_tex, * second_tex, * light_tex;
 	first_tex = (firstmap) ? firstmap->get_texture(0) : NULL;
 	second_tex = (secondmap) ? secondmap->get_texture(0) : NULL;
 	light_tex = (lightmap) ? lightmap->get_texture(0) : NULL;
@@ -3849,15 +3850,15 @@ HNODE loadTerrainBlockExt (
 		reinterpret_cast<HNODE>(first_tex),
 		reinterpret_cast<HNODE>(second_tex),
 		reinterpret_cast<HNODE>(light_tex)
-		);		
+	);
 
-	zz_terrain_block * tblock = (zz_terrain_block *)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
- 
-	zz_material * mat = reinterpret_cast<zz_material *>(hMat);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+	zz_terrain_block* tblock = (zz_terrain_block*)znzin->terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block));
+
+	zz_material* mat = reinterpret_cast<zz_material*>(hMat);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	zz_assert(tblock && tmesh && mat); // light can be NULL
-	
+
 	tblock->add_runit(tmesh, mat, light);
 	// no to call invalidate_transform(). add_runits() does not affects transform
 
@@ -3866,11 +3867,11 @@ HNODE loadTerrainBlockExt (
 }
 
 ZZ_DLL
-HNODE loadTerrainBlockRough (
+HNODE loadTerrainBlockRough(
 	ZSTRING pTerrainBlockName,
 	float fMinMax[2][3],
 	int iWidth,
-	float * pHeightList,
+	float* pHeightList,
 	ZSTRING pTexturePath,
 	HNODE hRoughTerrainShader,
 	HNODE hLight
@@ -3878,16 +3879,16 @@ HNODE loadTerrainBlockRough (
 {
 	CHECK_INTERFACE(loadTerrainBlockRough);
 
-	zz_mesh_terrain_rough * rtmesh = (zz_mesh_terrain_rough*)znzin->rough_terrain_meshes->spawn(
+	zz_mesh_terrain_rough* rtmesh = (zz_mesh_terrain_rough*)znzin->rough_terrain_meshes->spawn(
 		pTerrainBlockName,
 		ZZ_RUNTIME_TYPE(zz_mesh_terrain_rough),
-		false /* do_load */ );
+		false /* do_load */);
 
 	vec3 minmax[2];
 
 	// dirty: for now, client sends wrong minmax info.
-	minmax[0].x = (fMinMax[0][0] < fMinMax[1][0]) ? fMinMax[0][0] : fMinMax[1][0]; 
-	minmax[0].y = (fMinMax[0][1] < fMinMax[1][1]) ? fMinMax[0][1] : fMinMax[1][1]; 
+	minmax[0].x = (fMinMax[0][0] < fMinMax[1][0]) ? fMinMax[0][0] : fMinMax[1][0];
+	minmax[0].y = (fMinMax[0][1] < fMinMax[1][1]) ? fMinMax[0][1] : fMinMax[1][1];
 	minmax[0].z = (fMinMax[0][2] < fMinMax[1][2]) ? fMinMax[0][2] : fMinMax[1][2];
 	minmax[1].x = (fMinMax[0][0] > fMinMax[1][0]) ? fMinMax[0][0] : fMinMax[1][0];
 	minmax[1].y = (fMinMax[0][1] > fMinMax[1][1]) ? fMinMax[0][1] : fMinMax[1][1];
@@ -3905,17 +3906,17 @@ HNODE loadTerrainBlockRough (
 	int iNumSkip = 3; // 64 -> 32
 
 	rtmesh->set_property2(
-		ZZ_SCALE_IN, 
+		ZZ_SCALE_IN,
 		minmax,
 		zz_mesh_tool::ZZ_UV_NORMAL, zz_mesh_tool::ZZ_UV_NORMAL,
 		iWidth,
 		iNumSkip,
 		pHeightList,
-		blocksize, blocksize );
+		blocksize, blocksize);
 
 	znzin->rough_terrain_meshes->load((zz_node*)rtmesh);
 
-	zz_texture * first_tex = (zz_texture *)loadTexture(NULL, pTexturePath, 1 /* miplevel */, 1 /* use filter */ );
+	zz_texture* first_tex = (zz_texture*)loadTexture(NULL, pTexturePath, 1 /* miplevel */, 1 /* use filter */);
 
 	HNODE hMat = loadTerrainMaterial(
 		0,
@@ -3923,16 +3924,16 @@ HNODE loadTerrainBlockRough (
 		reinterpret_cast<HNODE>(first_tex),
 		0, // second tex
 		0 // light tex
-		);		
+	);
 
-	zz_terrain_block_rough * rtblock = static_cast<zz_terrain_block_rough *>(
+	zz_terrain_block_rough* rtblock = static_cast<zz_terrain_block_rough*>(
 		znzin->rough_terrain_blocks->spawn(pTerrainBlockName, ZZ_RUNTIME_TYPE(zz_terrain_block_rough)));
- 
+
 	rtblock->set_receive_shadow(false);
 
-	zz_material * mat = reinterpret_cast<zz_material *>(hMat);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	
+	zz_material* mat = reinterpret_cast<zz_material*>(hMat);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+
 	zz_assert(rtblock && rtmesh && mat); // light can be NULL
 
 	if (!rtblock || !rtmesh || !mat) return 0;
@@ -3945,24 +3946,24 @@ HNODE loadTerrainBlockRough (
 }
 
 ZZ_DLL
-void unloadTerrainBlockRough ( HNODE hTerrainBlockRough )
+void unloadTerrainBlockRough(HNODE hTerrainBlockRough)
 {
 	CHECK_INTERFACE(unloadTerrainBlockRough);
-	
-	zz_terrain_block_rough * rtblock = reinterpret_cast<zz_terrain_block_rough*>(hTerrainBlockRough);
-	
+
+	zz_terrain_block_rough* rtblock = reinterpret_cast<zz_terrain_block_rough*>(hTerrainBlockRough);
+
 	zz_assert(rtblock);
 
 	zz_assert(rtblock->is_a(ZZ_RUNTIME_TYPE(zz_terrain_block)));
 	zz_assert(rtblock->get_mesh(0));
-	
-	zz_mesh * mesh = rtblock->get_mesh(0); // get first mesh
-	zz_material * mat = rtblock->get_material(0); // get first material
+
+	zz_mesh* mesh = rtblock->get_mesh(0); // get first mesh
+	zz_material* mat = rtblock->get_material(0); // get first material
 
 	zz_assert(mesh);
 	zz_assert(mat);
-	
-	zz_texture * tex = mat->get_texture(0);
+
+	zz_texture* tex = mat->get_texture(0);
 	zz_assert(tex);
 
 	// unload terrain block
@@ -3977,7 +3978,7 @@ void unloadTerrainBlockRough ( HNODE hTerrainBlockRough )
 }
 
 ZZ_SCRIPT
-HNODE loadTerrainBlockTest (
+HNODE loadTerrainBlockTest(
 	ZSTRING pTerrainBlockName,
 	int iX,
 	int iY,
@@ -4000,7 +4001,7 @@ HNODE loadTerrainBlockTest (
 
 	int iMapSize = 16000;
 	int iBlockSize = 1000;
-	
+
 	const int iWidth2 = 65;
 
 	static float pHeightList2[iWidth2][iWidth2];
@@ -4010,10 +4011,10 @@ HNODE loadTerrainBlockTest (
 	}
 
 	int num = 16;
-	float fOrigX = float(iX*iBlockSize);
-	float fOrigY = float(iY*iBlockSize + iBlockSize);
-	
-	srand(iX*iY);
+	float fOrigX = float(iX * iBlockSize);
+	float fOrigY = float(iY * iBlockSize + iBlockSize);
+
+	srand(iX * iY);
 
 	int k, l;
 	float height;
@@ -4059,7 +4060,7 @@ HNODE loadTerrainBlockTest (
 	fMinMax[1][2] = max_height;
 
 	if (iType == 0) {
-		return loadTerrainBlockExt(pTerrainBlockName, fMinMax, iDetailLevel, iUVType0, iUVType1, iWidth, 
+		return loadTerrainBlockExt(pTerrainBlockName, fMinMax, iDetailLevel, iUVType0, iUVType1, iWidth,
 			(float*)pHeightList, iMapSize, iBlockSize, hFirstMat, hSecondMat, hLightMat,
 			hTerrainShader, hLight);
 	}
@@ -4071,9 +4072,9 @@ HNODE loadTerrainBlockTest (
 }
 
 ZZ_DLL
-void setTerrainBlockIndexOrder ( HNODE hTerrain, int iType )
+void setTerrainBlockIndexOrder(HNODE hTerrain, int iType)
 {
-	zz_terrain_block * tblock = reinterpret_cast<zz_terrain_block *>(hTerrain);
+	zz_terrain_block* tblock = reinterpret_cast<zz_terrain_block*>(hTerrain);
 
 	zz_assert(iType >= 0);
 	zz_assert(tblock);
@@ -4083,10 +4084,10 @@ void setTerrainBlockIndexOrder ( HNODE hTerrain, int iType )
 }
 
 ZZ_SCRIPT
-int selectNode ( HNODE hNode )
+int selectNode(HNODE hNode)
 {
 	CHECK_INTERFACE(selectNode);
-	zz_node * node = reinterpret_cast<zz_node*>(hNode);
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
 	if (!node) return 0;
 
 	if (node->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
@@ -4097,7 +4098,7 @@ int selectNode ( HNODE hNode )
 }
 
 ZZ_SCRIPT
-float getGlobalFloat ( ZSTRING pName )
+float getGlobalFloat(ZSTRING pName)
 {
 	CHECK_INTERFACE(getGlobalFloat);
 	float fvalue;
@@ -4110,10 +4111,10 @@ float getGlobalFloat ( ZSTRING pName )
 
 
 ZZ_SCRIPT
-int setCameraFollowYaw ( HNODE hCamera, float fYawDeg )
+int setCameraFollowYaw(HNODE hCamera, float fYawDeg)
 {
 	CHECK_INTERFACE(setCameraFollowYaw);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow *>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 	if (!cam) return 0;
 
 	if (!cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow))) {
@@ -4121,22 +4122,22 @@ int setCameraFollowYaw ( HNODE hCamera, float fYawDeg )
 		return 0;
 	}
 
-	cam->set_yaw(fYawDeg*ZZ_TO_RAD);    
+	cam->set_yaw(fYawDeg * ZZ_TO_RAD);
 
-/*////////////////////////////////////////////////////////////////           test 11-25
-	if(fabsf(fYawDeg)<0.0001f)
-	cam->set_yaw(0.0f); 
-	else
-	cam->set_yaw(180.0f*fYawDeg/(fabsf(fYawDeg))*ZZ_TO_RAD); 
-///////////////////////////////////////////////////////////////	*/
+	/*////////////////////////////////////////////////////////////////           test 11-25
+		if(fabsf(fYawDeg)<0.0001f)
+		cam->set_yaw(0.0f);
+		else
+		cam->set_yaw(180.0f*fYawDeg/(fabsf(fYawDeg))*ZZ_TO_RAD);
+	///////////////////////////////////////////////////////////////	*/
 	return 1;
 }
 
 ZZ_SCRIPT
-int setCameraFollowPitch ( HNODE hCamera, float fPitch )
+int setCameraFollowPitch(HNODE hCamera, float fPitch)
 {
 	CHECK_INTERFACE(setCameraFollowPitch);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow *>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 	if (!cam) return 0;
 
 	if (!cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow))) {
@@ -4144,37 +4145,37 @@ int setCameraFollowPitch ( HNODE hCamera, float fPitch )
 		return 0;
 	}
 
-	cam->set_pitch(fPitch); 
+	cam->set_pitch(fPitch);
 	return 1;
 }
 
 ZZ_SCRIPT
-int setCameraFollowDistance ( HNODE hCamera, float fDistance )
+int setCameraFollowDistance(HNODE hCamera, float fDistance)
 {
 	CHECK_INTERFACE(setCameraFollowDistance);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow *>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 	zz_assert(cam);
 
 	zz_assert(cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow)));
 
-	cam->set_distance(fDistance*ZZ_SCALE_IN);
+	cam->set_distance(fDistance * ZZ_SCALE_IN);
 	return 1;
 }
 
 ZZ_SCRIPT
-void setCameraFollowDistanceRange ( HNODE hCamera, float fMinDistance, float fMaxDistance )
+void setCameraFollowDistanceRange(HNODE hCamera, float fMinDistance, float fMaxDistance)
 {
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow *>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 	zz_assert(cam);
 
 	zz_assert(cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow)));
-	cam->set_distance_range(fMinDistance*ZZ_SCALE_IN, fMaxDistance*ZZ_SCALE_IN);
+	cam->set_distance_range(fMinDistance * ZZ_SCALE_IN, fMaxDistance * ZZ_SCALE_IN);
 }
 
-int setReceiveFog ( HNODE hVisible, int bReceiveFog )
+int setReceiveFog(HNODE hVisible, int bReceiveFog)
 {
 	CHECK_INTERFACE(setReceiveFog);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: setReceiveFog() failed.\n");
 		return 0;
@@ -4183,10 +4184,10 @@ int setReceiveFog ( HNODE hVisible, int bReceiveFog )
 	return 1;
 }
 
-int setReceiveShadow ( HNODE hVisible, int bReceiveShadow )
+int setReceiveShadow(HNODE hVisible, int bReceiveShadow)
 {
 	CHECK_INTERFACE(setReceiveShadow);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: setReceiveShadow() failed.\n");
 		return 0;
@@ -4195,10 +4196,10 @@ int setReceiveShadow ( HNODE hVisible, int bReceiveShadow )
 	return 1;
 }
 
-int setCastShadow ( HNODE hVisible, int bCastShadow )
+int setCastShadow(HNODE hVisible, int bCastShadow)
 {
 	CHECK_INTERFACE(setCastShadow);
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: setCastShadow() failed.\n");
 		return 0;
@@ -4208,10 +4209,10 @@ int setCastShadow ( HNODE hVisible, int bCastShadow )
 }
 
 ZZ_SCRIPT
-int setCameraFollowMode ( HNODE hCamera, int mode_Look0_Back1 )
+int setCameraFollowMode(HNODE hCamera, int mode_Look0_Back1)
 {
 	CHECK_INTERFACE(setCameraFollowMode);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow*>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 	if (!cam || !cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow))) {
 		ZZ_LOG("interface: setCameraFollowMode() failed.\n");
 		return 0;
@@ -4221,23 +4222,23 @@ int setCameraFollowMode ( HNODE hCamera, int mode_Look0_Back1 )
 }
 
 ZZ_SCRIPT
-float getCameraFollowYaw ( HNODE hCamera )
+float getCameraFollowYaw(HNODE hCamera)
 {
 	CHECK_INTERFACE(getCameraFollowYaw);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow*>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 
 	if (!cam || !cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow))) {
 		ZZ_LOG("interface: getCameraFollowYaw() failed.\n");
 		return 0.0f;
 	}
-	return cam->get_yaw()*ZZ_TO_DEG;
+	return cam->get_yaw() * ZZ_TO_DEG;
 }
 
 ZZ_SCRIPT
-float getCameraFollowPitch ( HNODE hCamera )
+float getCameraFollowPitch(HNODE hCamera)
 {
 	CHECK_INTERFACE(getCameraFollowPitch);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow*>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 
 	if (!cam || !cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow))) {
 		ZZ_LOG("interface: getCameraFollowPitch() failed.\n");
@@ -4247,40 +4248,40 @@ float getCameraFollowPitch ( HNODE hCamera )
 }
 
 ZZ_SCRIPT
-float getCameraFollowDistance ( HNODE hCamera )
+float getCameraFollowDistance(HNODE hCamera)
 {
 	CHECK_INTERFACE(getCameraFollowDistance);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow*>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 
 	if (!cam || !cam->is_a(ZZ_RUNTIME_TYPE(zz_camera_follow))) {
 		ZZ_LOG("interface: getCameraFollowDistance() failed.\n");
 		return 0.0f;
 	}
-	return cam->get_distance()*ZZ_SCALE_OUT;
+	return cam->get_distance() * ZZ_SCALE_OUT;
 }
 
 ZZ_DLL
-int getCameraEye ( HNODE hCamera, float posEye[3] )
+int getCameraEye(HNODE hCamera, float posEye[3])
 {
 	CHECK_INTERFACE(getCameraEye);
-	zz_camera * cam = reinterpret_cast<zz_camera*>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) {
 		ZZ_LOG("interface: getCameraEye() failed.\n");
 		return 0;
 	}
 	vec3 eye = cam->get_eye();
-	posEye[0] = eye.x*ZZ_SCALE_OUT;
-	posEye[1] = eye.y*ZZ_SCALE_OUT;
-	posEye[2] = eye.z*ZZ_SCALE_OUT;
+	posEye[0] = eye.x * ZZ_SCALE_OUT;
+	posEye[1] = eye.y * ZZ_SCALE_OUT;
+	posEye[2] = eye.z * ZZ_SCALE_OUT;
 	return 1;
 }
 
 ZZ_DLL
-int getCameraDir ( HNODE hCamera, float dirFront[3] )
+int getCameraDir(HNODE hCamera, float dirFront[3])
 {
 	CHECK_INTERFACE(getCameraDir);
-	zz_camera * cam = reinterpret_cast<zz_camera*>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) {
 		ZZ_LOG("interface: getCameraDir() failed.\n");
@@ -4294,10 +4295,10 @@ int getCameraDir ( HNODE hCamera, float dirFront[3] )
 }
 
 ZZ_DLL
-int getCameraUp ( HNODE hCamera, float dirUp[3] )
+int getCameraUp(HNODE hCamera, float dirUp[3])
 {
 	CHECK_INTERFACE(getCameraUp);
-	zz_camera * cam = reinterpret_cast<zz_camera*>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) {
 		ZZ_LOG("interface: getCameraUp() failed.\n");
@@ -4311,11 +4312,11 @@ int getCameraUp ( HNODE hCamera, float dirUp[3] )
 }
 
 ZZ_DLL
-int getCameraViewfrustum ( HNODE hCamera, float fViewfrustum_Out[6][4] )
+int getCameraViewfrustum(HNODE hCamera, float fViewfrustum_Out[6][4])
 {
 	CHECK_INTERFACE(getCameraViewfrustum);
-	
-	zz_camera * cam = reinterpret_cast<zz_camera*>(hCamera);
+
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) return 0;
 
@@ -4326,38 +4327,38 @@ int getCameraViewfrustum ( HNODE hCamera, float fViewfrustum_Out[6][4] )
 	fViewfrustum_Out[0][0] = vf.np.x;
 	fViewfrustum_Out[0][1] = vf.np.y;
 	fViewfrustum_Out[0][2] = vf.np.z;
-	fViewfrustum_Out[0][3] = ZZ_SCALE_OUT*vf.np.w;
+	fViewfrustum_Out[0][3] = ZZ_SCALE_OUT * vf.np.w;
 
 	fViewfrustum_Out[1][0] = vf.fp.x;
 	fViewfrustum_Out[1][1] = vf.fp.y;
 	fViewfrustum_Out[1][2] = vf.fp.z;
-	fViewfrustum_Out[1][3] = ZZ_SCALE_OUT*vf.fp.w;
+	fViewfrustum_Out[1][3] = ZZ_SCALE_OUT * vf.fp.w;
 
 	fViewfrustum_Out[2][0] = vf.lp.x;
 	fViewfrustum_Out[2][1] = vf.lp.y;
 	fViewfrustum_Out[2][2] = vf.lp.z;
-	fViewfrustum_Out[2][3] = ZZ_SCALE_OUT*vf.lp.w;
+	fViewfrustum_Out[2][3] = ZZ_SCALE_OUT * vf.lp.w;
 
 	fViewfrustum_Out[3][0] = vf.rp.x;
 	fViewfrustum_Out[3][1] = vf.rp.y;
 	fViewfrustum_Out[3][2] = vf.rp.z;
-	fViewfrustum_Out[3][3] = ZZ_SCALE_OUT*vf.rp.w;
+	fViewfrustum_Out[3][3] = ZZ_SCALE_OUT * vf.rp.w;
 
 	fViewfrustum_Out[4][0] = vf.tp.x;
 	fViewfrustum_Out[4][1] = vf.tp.y;
 	fViewfrustum_Out[4][2] = vf.tp.z;
-	fViewfrustum_Out[4][3] = ZZ_SCALE_OUT*vf.tp.w;
+	fViewfrustum_Out[4][3] = ZZ_SCALE_OUT * vf.tp.w;
 
 	fViewfrustum_Out[5][0] = vf.bp.x;
 	fViewfrustum_Out[5][1] = vf.bp.y;
 	fViewfrustum_Out[5][2] = vf.bp.z;
-	fViewfrustum_Out[5][3] = ZZ_SCALE_OUT*vf.bp.w;
+	fViewfrustum_Out[5][3] = ZZ_SCALE_OUT * vf.bp.w;
 
 	return 1;
 }
 
 ZZ_SCRIPT
-int setUseTimeWeight ( int bTrueOrFalse )
+int setUseTimeWeight(int bTrueOrFalse)
 {
 	CHECK_INTERFACE(setUseTimeWeight);
 	bool last_value = znzin->get_use_time_weight();
@@ -4366,7 +4367,7 @@ int setUseTimeWeight ( int bTrueOrFalse )
 }
 
 ZZ_SCRIPT
-int setUseFixedFramerate ( int bTrueOrFalse )
+int setUseFixedFramerate(int bTrueOrFalse)
 {
 	CHECK_INTERFACE(setUseFixedFramerate);
 	bool last_value = znzin->get_use_fixed_framerate();
@@ -4375,7 +4376,7 @@ int setUseFixedFramerate ( int bTrueOrFalse )
 }
 
 ZZ_SCRIPT
-int enableRenderState ( int bTrueOrFalse )
+int enableRenderState(int bTrueOrFalse)
 {
 	CHECK_INTERFACE(enableRenderState);
 	bool last_value = znzin->get_rs()->use_render_state;
@@ -4384,19 +4385,19 @@ int enableRenderState ( int bTrueOrFalse )
 }
 
 ZZ_SCRIPT
-HNODE loadSky ( ZSTRING pSkyName, HNODE hMesh, HNODE hMaterial, HNODE hLight )
+HNODE loadSky(ZSTRING pSkyName, HNODE hMesh, HNODE hMaterial, HNODE hLight)
 {
 	CHECK_INTERFACE(loadSky);
 
-	zz_sky * sky;
-	
-	zz_assert(!znzin->visibles->find(pSkyName));
-	
-	sky = (zz_sky *)znzin->visibles->spawn(pSkyName, ZZ_RUNTIME_TYPE(zz_sky));
+	zz_sky* sky;
 
-	zz_mesh * mesh = reinterpret_cast<zz_mesh *>(hMesh);
-	zz_material_colormap * mat = reinterpret_cast<zz_material_colormap *>(hMaterial);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
+	zz_assert(!znzin->visibles->find(pSkyName));
+
+	sky = (zz_sky*)znzin->visibles->spawn(pSkyName, ZZ_RUNTIME_TYPE(zz_sky));
+
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_material_colormap* mat = reinterpret_cast<zz_material_colormap*>(hMaterial);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
 
 	zz_assert(sky && mesh && mat); // light can be NULL
 
@@ -4408,29 +4409,29 @@ HNODE loadSky ( ZSTRING pSkyName, HNODE hMesh, HNODE hMaterial, HNODE hLight )
 }
 
 ZZ_SCRIPT
-int unloadSky ( HNODE hSky )
+int unloadSky(HNODE hSky)
 {
 	CHECK_INTERFACE(unloadSky);
 	return unloadNode(hSky);
 }
 
 ZZ_SCRIPT
-int setSkyRotationSpeed ( HNODE hSky, int iSkyUnit, float fAngleDegreePerSecond )
+int setSkyRotationSpeed(HNODE hSky, int iSkyUnit, float fAngleDegreePerSecond)
 {
 	CHECK_INTERFACE(setSkyRotationSpeed);
-	zz_sky * sky = reinterpret_cast<zz_sky*>(hSky);
-	
+	zz_sky* sky = reinterpret_cast<zz_sky*>(hSky);
+
 	if (!sky) return 0;
 
 	return sky->set_rotation_deltas(iSkyUnit, fAngleDegreePerSecond) ? 1 : 0;
 }
 
 ZZ_SCRIPT
-int getMotionFrame ( HNODE hNode )
+int getMotionFrame(HNODE hNode)
 {
 	CHECK_INTERFACE(getMotionFrame);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hNode);
-	
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hNode);
+
 	if (!ani) return -1;
 
 	if (!ani->is_a(ZZ_RUNTIME_TYPE(zz_animatable))) return -1;
@@ -4440,79 +4441,79 @@ int getMotionFrame ( HNODE hNode )
 
 // TODO: optimize these calls by stack interface
 ZZ_SCRIPT
-float pickScreenX ( int screenX, int screenY )
+float pickScreenX(int screenX, int screenY)
 {
 	CHECK_INTERFACE(pickScreenX);
 	vec3 picked_pos;
-	zz_camera * cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 	zz_assert(cam);
 	vec2 pos_cur;
 	pos_cur.x = (float)screenX;
 	pos_cur.y = (float)screenY;
 	cam->pick(pos_cur, picked_pos, 0 /* z_value */);
-	return picked_pos.x*ZZ_SCALE_OUT;
+	return picked_pos.x * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-float pickScreenY ( int screenX, int screenY )
+float pickScreenY(int screenX, int screenY)
 {
 	CHECK_INTERFACE(pickScreenY);
 	vec3 picked_pos;
-	zz_camera * cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 	zz_assert(cam);
 	vec2 pos_cur;
 	pos_cur.x = (float)screenX;
 	pos_cur.y = (float)screenY;
 	cam->pick(pos_cur, picked_pos, 0 /* z_value */);
-	return picked_pos.y*ZZ_SCALE_OUT;
+	return picked_pos.y * ZZ_SCALE_OUT;
 }
 
 ZZ_DLL
-bool pickScreenXY ( int screenX, int screenY, float * worldX, float * worldY )
+bool pickScreenXY(int screenX, int screenY, float* worldX, float* worldY)
 {
 	CHECK_INTERFACE(pickScreenXY);
 	vec3 picked_pos;
-	zz_camera * cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 	if (!cam) return false;
 	vec2 pos_cur;
 	pos_cur.x = (float)screenX;
 	pos_cur.y = (float)screenY;
 	cam->pick(pos_cur, picked_pos, 0 /* z_value */);
-	*worldX = picked_pos.x*ZZ_SCALE_OUT;
-	*worldY = picked_pos.y*ZZ_SCALE_OUT;
+	*worldX = picked_pos.x * ZZ_SCALE_OUT;
+	*worldY = picked_pos.y * ZZ_SCALE_OUT;
 	return true;
 }
 
 ZZ_DLL
-int intersectRay (
+int intersectRay(
 	HNODE hNode,
 	float originX, float originY, float originZ,
 	float dirX, float dirY, float dirZ,
-	float * pContactPointX, float * pContactPointY, float * pContactPointZ,
-	float * pDistance
+	float* pContactPointX, float* pContactPointY, float* pContactPointZ,
+	float* pDistance
 )
 {
 	CHECK_INTERFACE(intersectRay);
 	// sphere-ray check
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hNode);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hNode);
 
 	if (!vis || !vis->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
 		ZZ_LOG("interface: intersectRay() failed. no visible\n");
 		return 0;
 	}
 
-	if( vis->get_visibility() < 0.01f)
+	if (vis->get_visibility() < 0.01f)
 	{
-		
+
 		return 0;
 	}
-	
-	
+
+
 	vec3 origin_in(originX, originY, originZ), origin;
 	vec3 dir(dirX, dirY, dirZ);
 	vec3 contact_point;
 	vec3 contact_normal;
-	origin = ZZ_SCALE_IN*origin_in;
+	origin = ZZ_SCALE_IN * origin_in;
 
 	bool ret;
 
@@ -4520,7 +4521,7 @@ int intersectRay (
 	if (vis->is_a(ZZ_RUNTIME_TYPE(zz_model))) {
 #if (0) 
 		// if too close, does not detail collision test
-		const float max_distance_square_from_camera = ZZ_SCALE_IN*ZZ_SCALE_IN*10000.0f*10000.0f;
+		const float max_distance_square_from_camera = ZZ_SCALE_IN * ZZ_SCALE_IN * 10000.0f * 10000.0f;
 		if (vis->get_camdist_square() < max_distance_square_from_camera) // If this is close enough
 		{
 			ret = vis->get_intersection_ray_level(origin, dir, contact_point, contact_normal, ZZ_CL_OBB, zz_mesh_tool::ZZ_SM_ANY);
@@ -4528,12 +4529,12 @@ int intersectRay (
 		else
 		{
 			ret = vis->get_intersection_ray_level(origin, dir, contact_point, contact_normal, ZZ_CL_SPHERE, zz_mesh_tool::ZZ_SM_ANY);
-			
+
 		}
 #else
 		// always detail collision test
 		ret = vis->get_intersection_ray_level(origin, dir, contact_point, contact_normal, ZZ_CL_OBB, zz_mesh_tool::ZZ_SM_ANY);
-		
+
 #endif
 	}
 	else {
@@ -4541,18 +4542,18 @@ int intersectRay (
 	}
 
 	if (ret) {
-		*pContactPointX = contact_point.x*ZZ_SCALE_OUT;
-		*pContactPointY = contact_point.y*ZZ_SCALE_OUT;
-		*pContactPointZ = contact_point.z*ZZ_SCALE_OUT;
-		if (pDistance) 
-			*pDistance = origin.distance(contact_point)*ZZ_SCALE_OUT;
+		*pContactPointX = contact_point.x * ZZ_SCALE_OUT;
+		*pContactPointY = contact_point.y * ZZ_SCALE_OUT;
+		*pContactPointZ = contact_point.z * ZZ_SCALE_OUT;
+		if (pDistance)
+			*pDistance = origin.distance(contact_point) * ZZ_SCALE_OUT;
 		return 1;
 	}
 	return 0;
 }
 
 ZZ_DLL
-int intersectRay2OBB (float *pOrigin, float *pDirection, float *pCenter, float *pRotation, float xLength, float yLength, float zLength)
+int intersectRay2OBB(float* pOrigin, float* pDirection, float* pCenter, float* pRotation, float xLength, float yLength, float zLength)
 {
 	zz_bounding_obb obb;
 	quat rotation;
@@ -4563,19 +4564,19 @@ int intersectRay2OBB (float *pOrigin, float *pDirection, float *pCenter, float *
 	obb.half_length.x = xLength;
 	obb.half_length.y = yLength;
 	obb.half_length.z = zLength;
-	
+
 	vec3 origin, direction;
 
 	origin.x = pOrigin[0]; origin.y = pOrigin[1]; origin.z = pOrigin[2];
-	direction.x = pDirection[0]; direction.y = pDirection[1]; direction.z = pDirection[2]; 
+	direction.x = pDirection[0]; direction.y = pDirection[1]; direction.z = pDirection[2];
 
-	if(intersect (obb, origin, direction))
+	if (intersect(obb, origin, direction))
 	{
 		return 1;
 	}
-	
+
 	return 0;
-	
+
 }
 
 
@@ -4583,7 +4584,7 @@ int intersectRay2OBB (float *pOrigin, float *pDirection, float *pCenter, float *
 
 
 ZZ_SCRIPT
-int intersectRayScript ( HNODE hNode, float originX, float originY, float originZ, float dirX, float dirY, float dirZ )
+int intersectRayScript(HNODE hNode, float originX, float originY, float originZ, float dirX, float dirY, float dirZ)
 {
 	CHECK_INTERFACE(intersectRayScript);
 	return (intersectRay(hNode,
@@ -4592,47 +4593,47 @@ int intersectRayScript ( HNODE hNode, float originX, float originY, float origin
 }
 
 ZZ_SCRIPT
-int intersectNodeSphereSphere ( HNODE hNodeA, HNODE hNodeB )
+int intersectNodeSphereSphere(HNODE hNodeA, HNODE hNodeB)
 {
 	CHECK_INTERFACE(intersectNodeSphereSphere);
-	zz_visible * visA = reinterpret_cast<zz_visible*>(hNodeA);
-	zz_visible * visB = reinterpret_cast<zz_visible*>(hNodeB);
+	zz_visible* visA = reinterpret_cast<zz_visible*>(hNodeA);
+	zz_visible* visB = reinterpret_cast<zz_visible*>(hNodeB);
 
 	if (!visA || !visA->is_a(ZZ_RUNTIME_TYPE(zz_visible)) ||
-		!visA || !visA->is_a(ZZ_RUNTIME_TYPE(zz_visible)))
+		!visB || !visB->is_a(ZZ_RUNTIME_TYPE(zz_visible)))
 	{
 		ZZ_LOG("interface: intersectNodeSphereSphere() failed. no visible\n");
 		return 0;
 	}
 	int result = visA->test_intersection_node(visB, ZZ_CL_SPHERE);
-	
+
 	//ZZ_LOG("intersectNodeSphereSphere(%d, %d) = %d\n", (int)hNodeA, (int)hNodeB, result);
 	return result;
 }
 
 ZZ_SCRIPT
-int intersectNode ( HNODE hNodeA, HNODE hNodeB )
+int intersectNode(HNODE hNodeA, HNODE hNodeB)
 {
 	CHECK_INTERFACE(intersectNode);
-	zz_visible * visA = reinterpret_cast<zz_visible*>(hNodeA);
-	zz_visible * visB = reinterpret_cast<zz_visible*>(hNodeB);
+	zz_visible* visA = reinterpret_cast<zz_visible*>(hNodeA);
+	zz_visible* visB = reinterpret_cast<zz_visible*>(hNodeB);
 
 	if (!visA || !visA->is_a(ZZ_RUNTIME_TYPE(zz_visible)) ||
-		!visA || !visA->is_a(ZZ_RUNTIME_TYPE(zz_visible)))
+		!visB || !visB->is_a(ZZ_RUNTIME_TYPE(zz_visible)))
 	{
 		ZZ_LOG("interface: intersectNode() failed. no visible\n");
 		return 0;
 	}
 	int result = visA->test_intersection_node(visB, ZZ_CL_OBB);
-	
+
 	return result;
 }
 
 ZZ_DLL
-int intersectNodeTriSphere ( HNODE hNodeByTri_In, float vSphereCenter_In[3], float fSphereRadius_In )
+int intersectNodeTriSphere(HNODE hNodeByTri_In, float vSphereCenter_In[3], float fSphereRadius_In)
 {
 	CHECK_INTERFACE(intersectNodeTriSphere);
-	zz_visible * visTri = reinterpret_cast<zz_visible*>(hNodeByTri_In);
+	zz_visible* visTri = reinterpret_cast<zz_visible*>(hNodeByTri_In);
 
 	if (!visTri || !visTri->is_a(ZZ_RUNTIME_TYPE(zz_visible)))
 	{
@@ -4653,10 +4654,10 @@ int intersectNodeTriSphere ( HNODE hNodeByTri_In, float vSphereCenter_In[3], flo
 }
 
 ZZ_DLL
-int intersectNodeTriSphereMoving ( HNODE hNodeByTri_In, float vSphereCenter_In[3], float fSphereRadius_In,  float vPrevCenter_In[3], float vClosestCenter_Out[3], float fMaxDistanceSquare_In )
+int intersectNodeTriSphereMoving(HNODE hNodeByTri_In, float vSphereCenter_In[3], float fSphereRadius_In, float vPrevCenter_In[3], float vClosestCenter_Out[3], float fMaxDistanceSquare_In)
 {
 	CHECK_INTERFACE(intersectNodeTriSphere);
-	zz_visible * visTri = reinterpret_cast<zz_visible*>(hNodeByTri_In);
+	zz_visible* visTri = reinterpret_cast<zz_visible*>(hNodeByTri_In);
 
 	if (!visTri || !visTri->is_a(ZZ_RUNTIME_TYPE(zz_visible)))
 	{
@@ -4665,7 +4666,12 @@ int intersectNodeTriSphereMoving ( HNODE hNodeByTri_In, float vSphereCenter_In[3
 	}
 
 	vec3 prev_center(vPrevCenter_In), closest_center;
-	float max_distance_square = fMaxDistanceSquare_In*ZZ_SCALE_IN;
+	// fMaxDistanceSquare_In is already a squared distance, therefore the
+	// unit conversion factor must also be squared.
+	float max_distance_square =
+		fMaxDistanceSquare_In *
+		ZZ_SCALE_IN *
+		ZZ_SCALE_IN;
 	prev_center *= ZZ_SCALE_IN;
 
 	float radius = fSphereRadius_In * ZZ_SCALE_IN;
@@ -4675,13 +4681,13 @@ int intersectNodeTriSphereMoving ( HNODE hNodeByTri_In, float vSphereCenter_In[3
 	zz_bounding_sphere sp(radius, center);
 	int result;
 
-	result = visTri->test_intersection_sphere_moving( sp, prev_center, &closest_center, max_distance_square );
-	
+	result = visTri->test_intersection_sphere_moving(sp, prev_center, &closest_center, max_distance_square);
+
 	if (result) {
 		if (vClosestCenter_Out) {
-			vClosestCenter_Out[0] = closest_center.x*ZZ_SCALE_OUT;
-			vClosestCenter_Out[1] = closest_center.y*ZZ_SCALE_OUT;
-			vClosestCenter_Out[2] = closest_center.z*ZZ_SCALE_OUT;
+			vClosestCenter_Out[0] = closest_center.x * ZZ_SCALE_OUT;
+			vClosestCenter_Out[1] = closest_center.y * ZZ_SCALE_OUT;
+			vClosestCenter_Out[2] = closest_center.z * ZZ_SCALE_OUT;
 		}
 	}
 
@@ -4691,28 +4697,28 @@ int intersectNodeTriSphereMoving ( HNODE hNodeByTri_In, float vSphereCenter_In[3
 }
 
 ZZ_DLL
-bool intersectRayNodeAABB ( HNODE hNode,float originX, float originY, float originZ,
+bool intersectRayNodeAABB(HNODE hNode, float originX, float originY, float originZ,
 	float dirX, float dirY, float dirZ)
 {
 	vec3 origin_in(originX, originY, originZ), origin;
 	vec3 dir(dirX, dirY, dirZ);
-	
+
 	origin = ZZ_SCALE_IN * origin_in;
-	
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hNode);
+
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hNode);
 
 	if (!vis || !vis->is_a(ZZ_RUNTIME_TYPE(zz_visible))) {
 		ZZ_LOG("interface: intersectRay() failed. no visible\n");
 		return false;
 	}
-	 
-	zz_bvolume *bv = vis->get_bvolume();
-	
-	return ::intersect(*(bv->get_aabb()),origin,dir);
+
+	zz_bvolume* bv = vis->get_bvolume();
+
+	return ::intersect(*(bv->get_aabb()), origin, dir);
 }
 
 ZZ_DLL
-bool intersectRayAABB ( float vMin[3], float vMax[3],float originX, float originY, float originZ,
+bool intersectRayAABB(float vMin[3], float vMax[3], float originX, float originY, float originZ,
 	float dirX, float dirY, float dirZ)
 {
 	vec3 origin(originX, originY, originZ);
@@ -4722,55 +4728,55 @@ bool intersectRayAABB ( float vMin[3], float vMax[3],float originX, float origin
 
 
 	return ::intersect_aabbbox(pmin, pmax, origin, dir);
-		
+
 }
 
 
 
 
 ZZ_SCRIPT
-float getCameraEyeX ( HNODE hCamera )
+float getCameraEyeX(HNODE hCamera)
 {
 	CHECK_INTERFACE(getCameraEyeX);
-	zz_camera * cam = reinterpret_cast<zz_camera*>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) {
 		ZZ_LOG("interface: getCameraEyeX() failed. no camera\n");
 		return 0.0f;
 	}
-	return cam->get_eye().x*ZZ_SCALE_OUT;
+	return cam->get_eye().x * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-float getCameraEyeY ( HNODE hCamera )
+float getCameraEyeY(HNODE hCamera)
 {
 	CHECK_INTERFACE(getCameraEyeY);
-	zz_camera * cam = reinterpret_cast<zz_camera*>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) {
 		ZZ_LOG("interface: getCameraEyeY() failed. no camera\n");
 		return 0.0f;
 	}
-	return cam->get_eye().y*ZZ_SCALE_OUT;
+	return cam->get_eye().y * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-float getCameraEyeZ ( HNODE hCamera )
+float getCameraEyeZ(HNODE hCamera)
 {
 	CHECK_INTERFACE(getCameraEyeZ);
-	zz_camera * cam = reinterpret_cast<zz_camera*>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) {
 		ZZ_LOG("interface: getCameraEyeZ() failed. no camera\n");
 		return 0.0f;
 	}
-	return cam->get_eye().z*ZZ_SCALE_OUT;
+	return cam->get_eye().z * ZZ_SCALE_OUT;
 }
 
 ZZ_DLL
-void getCameraPerspectiveElement(HNODE hCamera, float *_fov, float *_ratio, float *_near, float *_far)
+void getCameraPerspectiveElement(HNODE hCamera, float* _fov, float* _ratio, float* _near, float* _far)
 {
-	zz_camera * cam = reinterpret_cast<zz_camera*>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (cam) {
 
@@ -4778,50 +4784,50 @@ void getCameraPerspectiveElement(HNODE hCamera, float *_fov, float *_ratio, floa
 		*_ratio = cam->get_aspect_ratio();
 		*_near = cam->get_near_plane();
 		*_far = cam->get_far_plane();
-	
+
 	}
 }
 
 
-bool is_one_of ( int iOne, int iAll )
+bool is_one_of(int iOne, int iAll)
 {
 	if ((iOne & iAll) > 0) return true;
 	return false;
 }
 
 ZZ_DLL
-HNODE pickNode ( int screenX, int screenY, float * pContactPointX, float * pContactPointY, float * pContactPointZ, float * pDistance )
+HNODE pickNode(int screenX, int screenY, float* pContactPointX, float* pContactPointY, float* pContactPointZ, float* pDistance)
 {
 	CHECK_INTERFACE(pickNode);
 	// get current camera
-	zz_camera * cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 	zz_assert(cam);
 
 	// get camera ray component(origin, direction)
 	vec3 origin, direction;
 	cam->get_ray(vec2(float(screenX), float(screenY)), origin, direction);
-	
+
 	// for each visibles in the scene
 	int num_nodes = znzin->scene.get_num_viewfrustum_node();
-	
+
 	// info. for current comparison node
 	float cur_distance;
 	vec3 cur_contact_point;
 	vec3 cur_contact_normal; // not used here
-	zz_visible * cur_vis = NULL;
-	
+	zz_visible* cur_vis = NULL;
+
 	// info. for closest node
 	float min_distance;
 	vec3 min_contact_point;
-	zz_visible * min_vis = NULL;
+	zz_visible* min_vis = NULL;
 
 	bool first = true;
 	int cur_node_type;
 
 	for (int i = 0; i < num_nodes; i++) {
 		cur_vis = znzin->scene.get_viewfrustum_node(i);
-		cur_node_type = getTypeOf(reinterpret_cast<HNODE>(cur_vis));	
-		
+		cur_node_type = getTypeOf(reinterpret_cast<HNODE>(cur_vis));
+
 		// include test
 		if (!is_one_of(cur_node_type, include_classes)) continue;
 		if (is_one_of(cur_node_type, exclude_classes)) continue;
@@ -4838,11 +4844,11 @@ HNODE pickNode ( int screenX, int screenY, float * pContactPointX, float * pCont
 	}
 
 	if (min_vis) {
-		*pContactPointX = min_contact_point.x*ZZ_SCALE_OUT;
-		*pContactPointY = min_contact_point.y*ZZ_SCALE_OUT;
-		*pContactPointZ = min_contact_point.z*ZZ_SCALE_OUT;
+		*pContactPointX = min_contact_point.x * ZZ_SCALE_OUT;
+		*pContactPointY = min_contact_point.y * ZZ_SCALE_OUT;
+		*pContactPointZ = min_contact_point.z * ZZ_SCALE_OUT;
 		if (pDistance)
-			*pDistance = sqrtf(min_distance)*ZZ_SCALE_OUT;
+			*pDistance = sqrtf(min_distance) * ZZ_SCALE_OUT;
 
 		return reinterpret_cast<HNODE>(min_vis);
 	}
@@ -4850,10 +4856,10 @@ HNODE pickNode ( int screenX, int screenY, float * pContactPointX, float * pCont
 }
 
 ZZ_SCRIPT
-HNODE pickNodeScript ( int screenX, int screenY )
+HNODE pickNodeScript(int screenX, int screenY)
 {
 	CHECK_INTERFACE(pickNodeScript);
-	float ret[4] = {0, 0, 0, 0};
+	float ret[4] = { 0, 0, 0, 0 };
 
 	HNODE picked_node = pickNode(screenX, screenY, &ret[0], &ret[1], &ret[2], &ret[3]);
 
@@ -4869,10 +4875,10 @@ HNODE pickNodeScript ( int screenX, int screenY )
 
 // fHeight : ³oAI°ª(cm)
 ZZ_SCRIPT
-int setCameraTargetHeight ( HNODE hCamera, float fHeight )
+int setCameraTargetHeight(HNODE hCamera, float fHeight)
 {
 	CHECK_INTERFACE(setCameraTargetHeight);
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow *>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 
 	fHeight *= ZZ_SCALE_IN;
 
@@ -4891,7 +4897,7 @@ int setCameraTargetHeight ( HNODE hCamera, float fHeight )
 }
 
 ZZ_SCRIPT
-float getFloatArray ( int iIndex )
+float getFloatArray(int iIndex)
 {
 	CHECK_INTERFACE(getFloatArray);
 	zz_assert(iIndex < MAX_FLOAT_ARRAY);
@@ -4899,7 +4905,7 @@ float getFloatArray ( int iIndex )
 }
 
 ZZ_SCRIPT
-float setFloatArray ( int iIndex, float fNewFloat )
+float setFloatArray(int iIndex, float fNewFloat)
 {
 	CHECK_INTERFACE(setFloatArray);
 	zz_assert(iIndex < MAX_FLOAT_ARRAY);
@@ -4909,19 +4915,19 @@ float setFloatArray ( int iIndex, float fNewFloat )
 }
 
 ZZ_SCRIPT
-int unloadTerrainBlock ( HNODE hTerrainBlock )
+int unloadTerrainBlock(HNODE hTerrainBlock)
 {
 	CHECK_INTERFACE(unloadTerrainBlock);
-	
-	zz_terrain_block * block = reinterpret_cast<zz_terrain_block*>(hTerrainBlock);
-	
+
+	zz_terrain_block* block = reinterpret_cast<zz_terrain_block*>(hTerrainBlock);
+
 	zz_assert(block);
 
 	zz_assert(block->is_a(ZZ_RUNTIME_TYPE(zz_terrain_block)));
 	zz_assert(block->get_mesh(0));
-	
-	zz_mesh * mesh = block->get_mesh(0); // get first mesh
-	zz_material * mat = block->get_material(0); // get first material
+
+	zz_mesh* mesh = block->get_mesh(0); // get first mesh
+	zz_material* mat = block->get_material(0); // get first material
 
 	zz_assert(mesh);
 	zz_assert(mat);
@@ -4941,19 +4947,19 @@ int unloadTerrainBlock ( HNODE hTerrainBlock )
 }
 
 ZZ_DLL
-int getRay (
+int getRay(
 	int screenX, int screenY,
-	float * pOriginX, float * pOriginY, float * pOriginZ,
-	float * pDirectionX, float * pDirectionY, float * pDirectionZ )
+	float* pOriginX, float* pOriginY, float* pOriginZ,
+	float* pDirectionX, float* pDirectionY, float* pDirectionZ)
 {
 	CHECK_INTERFACE(getRay);
-	zz_camera * cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 
 	//zz_assert(cam);
 	if (!cam) return 0;
 
 	vec3 origin, direction;
-	
+
 	cam->get_ray(vec2(float(screenX), float(screenY)), origin, direction);
 
 	zz_assert(pOriginX);
@@ -4976,7 +4982,7 @@ int getRay (
 }
 
 ZZ_SCRIPT
-int useMultiPass ( int bUseMultiPass )
+int useMultiPass(int bUseMultiPass)
 {
 	CHECK_INTERFACE(useMultiPass);
 	static bool old;
@@ -4986,7 +4992,7 @@ int useMultiPass ( int bUseMultiPass )
 }
 
 ZZ_SCRIPT
-int useLightmap ( int bUseLightmap )
+int useLightmap(int bUseLightmap)
 {
 	CHECK_INTERFACE(useLightmap);
 	static bool old;
@@ -4996,25 +5002,25 @@ int useLightmap ( int bUseLightmap )
 }
 
 ZZ_SCRIPT
-void useTerrainLOD ( int bUseLOD )
+void useTerrainLOD(int bUseLOD)
 {
 	state->use_terrain_lod = ISTRUE(bUseLOD);
 }
 
 ZZ_SCRIPT
-int weldMesh ( HNODE hMesh )
+int weldMesh(HNODE hMesh)
 {
 	CHECK_INTERFACE(weldMesh);
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 	if (!mesh) return 0;
 
 	return zz_mesh_tool::weld_vertices(mesh);
 }
 
 ZZ_SCRIPT
-int clearMeshMatid ( HNODE hMesh )
+int clearMeshMatid(HNODE hMesh)
 {
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 	if (!mesh) return 0;
 
 	mesh->set_num_matids(0);
@@ -5024,28 +5030,28 @@ int clearMeshMatid ( HNODE hMesh )
 
 
 ZZ_SCRIPT
-int generateMeshStrip ( HNODE hMesh )
+int generateMeshStrip(HNODE hMesh)
 {
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 
 	if (!mesh) return 0;
-	
+
 	return ISTRUE(mesh->generate_strip());
 }
 
 
 ZZ_SCRIPT
-int saveMesh ( HNODE hMesh, ZSTRING pSavePath, int bTextMode )
+int saveMesh(HNODE hMesh, ZSTRING pSavePath, int bTextMode)
 {
 	CHECK_INTERFACE(saveMesh);
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 	if (!mesh) return 0;
 	if (!pSavePath) return 0;
 	return zz_mesh_tool::save_mesh(pSavePath, mesh, ISTRUE(bTextMode) /* text mode */);
 }
 
 ZZ_SCRIPT
-float getWorldHeight ( HNODE hVisible, float fPointX, float fPointY )
+float getWorldHeight(HNODE hVisible, float fPointX, float fPointY)
 {
 	CHECK_INTERFACE(getWorldHeight);
 	const vec3 up_dir(0, 0, 1), down_dir(0, 0, -1);
@@ -5053,24 +5059,24 @@ float getWorldHeight ( HNODE hVisible, float fPointX, float fPointY )
 	vec3 contact_point;
 	vec3 contact_normal;
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0.0f;
 
 	// check both up and down
 	if (vis->get_intersection_ray(origin, up_dir, contact_point, contact_normal, zz_mesh_tool::ZZ_SM_FARTHEST)) {
-		return contact_point.z*ZZ_SCALE_OUT;
+		return contact_point.z * ZZ_SCALE_OUT;
 	}
 	else if (vis->get_intersection_ray(origin, down_dir, contact_point, contact_normal, zz_mesh_tool::ZZ_SM_NEAREST)) {
-		return contact_point.z*ZZ_SCALE_OUT;
+		return contact_point.z * ZZ_SCALE_OUT;
 	}
 	return -ZZ_INFINITE;
 }
 
 ZZ_SCRIPT
-float shootRay ( HNODE hVisible, int iNearest,
-				float fOriginX, float fOriginY, float fOriginZ, 
-				float fDirX, float fDirY, float fDirZ )
+float shootRay(HNODE hVisible, int iNearest,
+	float fOriginX, float fOriginY, float fOriginZ,
+	float fDirX, float fDirY, float fDirZ)
 {
 	CHECK_INTERFACE(shootRay);
 	float vOrigin[3], vDirection[3];
@@ -5080,11 +5086,11 @@ float shootRay ( HNODE hVisible, int iNearest,
 	vDirection[0] = fDirX;
 	vDirection[1] = fDirY;
 	vDirection[2] = fDirZ;
-	return shootRayVec3( hVisible, iNearest, vOrigin, vDirection );
+	return shootRayVec3(hVisible, iNearest, vOrigin, vDirection);
 }
 
 ZZ_DLL
-float shootRayVec3 ( HNODE hVisible, int iNearest, float vOrigin[3], float vDirection[3] )
+float shootRayVec3(HNODE hVisible, int iNearest, float vOrigin[3], float vDirection[3])
 {
 	CHECK_INTERFACE(shootRay);
 	vec3 dir(vDirection);
@@ -5092,21 +5098,21 @@ float shootRayVec3 ( HNODE hVisible, int iNearest, float vOrigin[3], float vDire
 	vec3 contact_point;
 	vec3 contact_normal;
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0.0f;
 
 	zz_mesh_tool::zz_select_method method = ISTRUE(iNearest) ? zz_mesh_tool::ZZ_SM_NEAREST : zz_mesh_tool::ZZ_SM_FARTHEST;
-	
+
 	origin *= ZZ_SCALE_IN;
 	if (vis->get_intersection_ray(origin, dir, contact_point, contact_normal, method)) {
-		return origin.distance(contact_point)*ZZ_SCALE_OUT;
+		return origin.distance(contact_point) * ZZ_SCALE_OUT;
 	}
 	return ZZ_INFINITE;
 }
 
 ZZ_DLL
-float shootRayVec3Ex ( HNODE hVisible, int iNearest, float vOrigin[3], float vDirection[3], float contactPoint[3], float contactNormal[3], float meshPoint1[3], float meshPoint2[3], float meshPoint3[3])
+float shootRayVec3Ex(HNODE hVisible, int iNearest, float vOrigin[3], float vDirection[3], float contactPoint[3], float contactNormal[3], float meshPoint1[3], float meshPoint2[3], float meshPoint3[3])
 {
 	CHECK_INTERFACE(shootRay);
 	vec3 dir(vDirection);
@@ -5116,23 +5122,23 @@ float shootRayVec3Ex ( HNODE hVisible, int iNearest, float vOrigin[3], float vDi
 	vec3& mesh_point1 = FLOAT3_TO_VEC3(meshPoint1);;
 	vec3& mesh_point2 = FLOAT3_TO_VEC3(meshPoint2);
 	vec3& mesh_point3 = FLOAT3_TO_VEC3(meshPoint3);;
-	
- 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+
+
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0.0f;
 
 	zz_mesh_tool::zz_select_method method = ISTRUE(iNearest) ? zz_mesh_tool::ZZ_SM_NEAREST : zz_mesh_tool::ZZ_SM_FARTHEST;
-	
+
 	origin *= ZZ_SCALE_IN;
 	if (vis->get_intersection_ray_ex(origin, dir, contact_point, contact_normal, mesh_point1, mesh_point2, mesh_point3, method)) {
-		
+
 		contact_point *= ZZ_SCALE_OUT;
 		origin *= ZZ_SCALE_OUT;
 		mesh_point1 *= ZZ_SCALE_OUT;
 		mesh_point2 *= ZZ_SCALE_OUT;
 		mesh_point3 *= ZZ_SCALE_OUT;
-  
+
 		return origin.distance(contact_point);
 	}
 	return ZZ_INFINITE;
@@ -5140,11 +5146,11 @@ float shootRayVec3Ex ( HNODE hVisible, int iNearest, float vOrigin[3], float vDi
 
 
 ZZ_SCRIPT
-int isDescendantOf ( HNODE hChild, HNODE hParent )
+int isDescendantOf(HNODE hChild, HNODE hParent)
 {
 	CHECK_INTERFACE(isDescendantOf);
-	zz_node * child = reinterpret_cast<zz_node*>(hChild);
-	zz_node * parent = reinterpret_cast<zz_node*>(hParent);
+	zz_node* child = reinterpret_cast<zz_node*>(hChild);
+	zz_node* parent = reinterpret_cast<zz_node*>(hParent);
 
 	if (!child || !parent) return 0;
 
@@ -5153,10 +5159,10 @@ int isDescendantOf ( HNODE hChild, HNODE hParent )
 }
 
 ZZ_SCRIPT
-int setCollisionLevel ( HNODE hVisible, int iLevel )
+int setCollisionLevel(HNODE hVisible, int iLevel)
 {
 	CHECK_INTERFACE(setCollisionLevel);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (vis) {
 		vis->set_collision_level(zz_collision_level(iLevel));
@@ -5166,9 +5172,9 @@ int setCollisionLevel ( HNODE hVisible, int iLevel )
 }
 
 ZZ_SCRIPT
-int getCollisionLevel ( HNODE hVisible )
+int getCollisionLevel(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
@@ -5176,23 +5182,23 @@ int getCollisionLevel ( HNODE hVisible )
 }
 
 ZZ_DLL
-bool getHeightCollisionLevelOnOff ( HNODE hVisible )
+bool getHeightCollisionLevelOnOff(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_collision_level level = vis->get_collision_level();
-	
-	return ZZ_IS_HEIGHTONOY(level) != 0;	
+
+	return ZZ_IS_HEIGHTONOY(level) != 0;
 }
 
 
 
 
 ZZ_SCRIPT
-int setMaterialLightmap ( HNODE hMaterial, ZSTRING pLightmapFilename, int iX, int iY, int iWidth, int iHeight )
+int setMaterialLightmap(HNODE hMaterial, ZSTRING pLightmapFilename, int iX, int iY, int iWidth, int iHeight)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialLightmap);
-	zz_material_colormap * mat = reinterpret_cast<zz_material_colormap*>(hMaterial);
-	
+	zz_material_colormap* mat = reinterpret_cast<zz_material_colormap*>(hMaterial);
+
 	if (!mat) {
 		ZZ_LOG("interface: setLightmap() failed. no material found.\n");
 		return 0;
@@ -5202,15 +5208,15 @@ int setMaterialLightmap ( HNODE hMaterial, ZSTRING pLightmapFilename, int iX, in
 	mat->set_texture(lightmap_slot, pLightmapFilename);
 	mat->set_lightmap_transform(iX, iY, iWidth, iHeight);
 	mat->set_receive_shadow(true);
-	
+
 	return 1;
 }
 
 ZZ_SCRIPT
-int isDescendantOfType ( HNODE hChild, int iType )
+int isDescendantOfType(HNODE hChild, int iType)
 {
 	CHECK_INTERFACE(isDescendantOfType);
-	zz_node * node = reinterpret_cast<zz_node*>(hChild);
+	zz_node* node = reinterpret_cast<zz_node*>(hChild);
 
 	if (!node) return 0;
 
@@ -5218,17 +5224,17 @@ int isDescendantOfType ( HNODE hChild, int iType )
 }
 
 ZZ_SCRIPT
-HNODE loadParticleFromMem ( ZSTRING pParticleName, ZSTRING pParticleMem, int iMemSize )
+HNODE loadParticleFromMem(ZSTRING pParticleName, ZSTRING pParticleMem, int iMemSize)
 {
 	CHECK_INTERFACE(loadParticleFromMem);
-	zz_particle_emitter * part = (zz_particle_emitter*)znzin->visibles->spawn(pParticleName, ZZ_RUNTIME_TYPE(zz_particle_emitter));
+	zz_particle_emitter* part = (zz_particle_emitter*)znzin->visibles->spawn(pParticleName, ZZ_RUNTIME_TYPE(zz_particle_emitter));
 
 	//ZZ_LOG("interface: loadParticleFromMem(%s, %s)\n", pParticleName, pParticleMem);
 
 	zz_vfs_mem fs;
 	if (!fs.open(pParticleMem, iMemSize)) return 0;
 
-	if (!part->load(&fs, false /* for_now */ )) return 0;
+	if (!part->load(&fs, false /* for_now */)) return 0;
 
 	part->set_bvolume_type(ZZ_BV_OBB);
 	part->set_collision_level(ZZ_CL_NONE);
@@ -5238,10 +5244,10 @@ HNODE loadParticleFromMem ( ZSTRING pParticleName, ZSTRING pParticleMem, int iMe
 }
 
 ZZ_SCRIPT
-HNODE loadParticle ( ZSTRING pParticleName, ZSTRING pParticleFilename )
+HNODE loadParticle(ZSTRING pParticleName, ZSTRING pParticleFilename)
 {
 	CHECK_INTERFACE(loadParticle);
-	zz_particle_emitter * part = (zz_particle_emitter*)znzin->visibles->spawn(pParticleName, ZZ_RUNTIME_TYPE(zz_particle_emitter));
+	zz_particle_emitter* part = (zz_particle_emitter*)znzin->visibles->spawn(pParticleName, ZZ_RUNTIME_TYPE(zz_particle_emitter));
 
 	//ZZ_LOG("interface: loadParticle(%s, %s)\n", pParticleName, pParticleFilename);
 
@@ -5255,7 +5261,7 @@ HNODE loadParticle ( ZSTRING pParticleName, ZSTRING pParticleFilename )
 }
 
 ZZ_SCRIPT
-int unloadParticle ( HNODE hParticle )
+int unloadParticle(HNODE hParticle)
 {
 	//ZZ_LOG("unloadParticle...\n");
 	CHECK_INTERFACE(unloadParticle);
@@ -5263,43 +5269,43 @@ int unloadParticle ( HNODE hParticle )
 }
 
 ZZ_SCRIPT
-int controlParticle ( HNODE hParticle, int iControl )
+int controlParticle(HNODE hParticle, int iControl)
 {
 	CHECK_INTERFACE(controlParticle);
-	return controlAnimatable( hParticle, iControl );
+	return controlAnimatable(hParticle, iControl);
 }
 
 ZZ_SCRIPT
-int setCameraPerspective ( HNODE hCamera, float fFovY, float fAspectRatio, float fNear, float fFar )
+int setCameraPerspective(HNODE hCamera, float fFovY, float fAspectRatio, float fNear, float fFar)
 {
 	CHECK_INTERFACE(setCameraPerspective);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) return 0;
 
-	cam->set_perspective(fFovY, fAspectRatio, fNear*ZZ_SCALE_IN, fFar*ZZ_SCALE_IN);
+	cam->set_perspective(fFovY, fAspectRatio, fNear * ZZ_SCALE_IN, fFar * ZZ_SCALE_IN);
 
 	return 1;
 }
 
 ZZ_SCRIPT
-int setCameraOrthogonal ( HNODE hCamera, float fWidth, float fHeight, float fNear, float fFar )
+int setCameraOrthogonal(HNODE hCamera, float fWidth, float fHeight, float fNear, float fFar)
 {
 	CHECK_INTERFACE(setCameraOrthogonal);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	if (!cam) return 0;
 
-	cam->set_orthogonal(fWidth*ZZ_SCALE_IN, fHeight*ZZ_SCALE_IN, fNear*ZZ_SCALE_IN, fFar*ZZ_SCALE_IN);
+	cam->set_orthogonal(fWidth * ZZ_SCALE_IN, fHeight * ZZ_SCALE_IN, fNear * ZZ_SCALE_IN, fFar * ZZ_SCALE_IN);
 
 	return 1;
 }
 
 ZZ_SCRIPT
-void setCameraFov ( HNODE hCamera, float fFovY )
+void setCameraFov(HNODE hCamera, float fFovY)
 {
 	CHECK_INTERFACE(setCameraFov);
-	zz_camera * cam = reinterpret_cast<zz_camera *>(hCamera);
+	zz_camera* cam = reinterpret_cast<zz_camera*>(hCamera);
 
 	zz_assert(cam);
 
@@ -5307,21 +5313,21 @@ void setCameraFov ( HNODE hCamera, float fFovY )
 }
 
 ZZ_SCRIPT
-int getParticleState ( HNODE hParticle )
+int getParticleState(HNODE hParticle)
 {
 	CHECK_INTERFACE(getParticleState);
-	zz_particle_emitter * part = reinterpret_cast<zz_particle_emitter*>(hParticle);
-	
-//	zz_assert(part);
-	
-	if(part)
+	zz_particle_emitter* part = reinterpret_cast<zz_particle_emitter*>(hParticle);
+
+	//	zz_assert(part);
+
+	if (part)
 		return (part->IsRunning()) ? 1 : 0;
 	else
 		return 0;
 }
 
 ZZ_DLL
-int collectBySphere ( float vCenter[3], float fDistance )
+int collectBySphere(float vCenter[3], float fDistance)
 {
 	vec3 minmax[2];
 	minmax[0].set(vCenter[0] - fDistance, vCenter[1] - fDistance, vCenter[2] - fDistance);
@@ -5332,7 +5338,7 @@ int collectBySphere ( float vCenter[3], float fDistance )
 }
 
 ZZ_SCRIPT
-int collectByMinMax ( float fMinX, float fMinY, float fMinZ, float fMaxX, float fMaxY, float fMaxZ )
+int collectByMinMax(float fMinX, float fMinY, float fMinZ, float fMaxX, float fMaxY, float fMaxZ)
 {
 	CHECK_INTERFACE(collectByMinMax);
 	vec3 minmax[2];
@@ -5344,7 +5350,7 @@ int collectByMinMax ( float fMinX, float fMinY, float fMinZ, float fMaxX, float 
 }
 
 ZZ_DLL
-int collectByMinMaxVec3 ( float fMin[3], float fMax[3] )
+int collectByMinMaxVec3(float fMin[3], float fMax[3])
 {
 	CHECK_INTERFACE(collectByMinMaxVec3);
 	vec3 minmax[2];
@@ -5356,40 +5362,40 @@ int collectByMinMaxVec3 ( float fMin[3], float fMax[3] )
 }
 
 ZZ_SCRIPT
-int collectByNodeBBox ( HNODE hVisible )
+int collectByNodeBBox(HNODE hVisible)
 {
 	CHECK_INTERFACE(collectByNodeBBox);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
-	const float margin = 100.0f*ZZ_SCALE_IN;
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+	const float margin = 100.0f * ZZ_SCALE_IN;
 
 	if (!vis) {
 		ZZ_LOG("interface: collectByNodeBBox() failed. not a valid visible\n");
 		return 0;
 	}
-	const zz_bvolume * bv = vis->get_bvolume();
+	const zz_bvolume* bv = vis->get_bvolume();
 	zz_assert(bv);
-	const zz_bounding_aabb * aabb = bv->get_aabb();
+	const zz_bounding_aabb* aabb = bv->get_aabb();
 	zz_assert(aabb);
 	vec3 minmax[2];
 	minmax[0].set(aabb->pmin.x - margin, aabb->pmin.y - margin, aabb->pmin.z - margin);
 	minmax[1].set(aabb->pmax.x + margin, aabb->pmax.y + margin, aabb->pmax.z + margin);
-	
+
 	return znzin->scene.collect_by_minmax(0 /* pack_index */, minmax, true);
 }
 
 ZZ_SCRIPT
-HNODE getCollectNode ( int iNode )
+HNODE getCollectNode(int iNode)
 {
 	CHECK_INTERFACE(getCollectNode);
 	return reinterpret_cast<HNODE>(znzin->scene.get_collect_node(0 /* pack_index */, iNode));
 }
 
 ZZ_SCRIPT
-int setMaterialShader ( HNODE hMaterial, HNODE hShader )
+int setMaterialShader(HNODE hMaterial, HNODE hShader)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialShader);
-	zz_material * mat = reinterpret_cast<zz_material*>(hMaterial);
-	zz_shader * sha = reinterpret_cast<zz_shader*>(hShader);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_shader* sha = reinterpret_cast<zz_shader*>(hShader);
 	if (!mat || !sha) {
 		ZZ_LOG("interface: setShader() failed. no material or shader\n");
 		return 0;
@@ -5399,10 +5405,10 @@ int setMaterialShader ( HNODE hMaterial, HNODE hShader )
 }
 
 ZZ_SCRIPT
-HNODE getMaterialShader ( HNODE hMaterial )
+HNODE getMaterialShader(HNODE hMaterial)
 {
 	CHECK_INTERFACE(getMaterialShader);
-	zz_material * mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
 
 	if (!mat) {
 		return 0;
@@ -5411,11 +5417,11 @@ HNODE getMaterialShader ( HNODE hMaterial )
 }
 
 ZZ_SCRIPT
-int setVisibleMaterial ( HNODE hVisible, int irunit, HNODE hMaterial )
+int setVisibleMaterial(HNODE hVisible, int irunit, HNODE hMaterial)
 {
 	CHECK_INTERFACE(setVisibleMaterial);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
-	zz_material * mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
 
 	if (!vis) return 0;
 
@@ -5424,45 +5430,45 @@ int setVisibleMaterial ( HNODE hVisible, int irunit, HNODE hMaterial )
 }
 
 ZZ_SCRIPT
-HNODE getVisibleMaterial ( HNODE hVisible, int irunit )
+HNODE getVisibleMaterial(HNODE hVisible, int irunit)
 {
 	CHECK_INTERFACE(getVisibleMaterial);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) return 0;
 
-	zz_material * mat = vis->get_material(static_cast<unsigned int>(irunit));
+	zz_material* mat = vis->get_material(static_cast<unsigned int>(irunit));
 
 	return reinterpret_cast<HNODE>(mat);
 }
 
 ZZ_SCRIPT
-int getNumRenderUnit ( HNODE hVisible )
+int getNumRenderUnit(HNODE hVisible)
 {
 	CHECK_INTERFACE(getNumRenderUnit);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) return 0;
 
 	return vis->get_num_runits();
 }
 
 ZZ_SCRIPT
-HNODE getVisibleMesh ( HNODE hVisible, int irunit )
+HNODE getVisibleMesh(HNODE hVisible, int irunit)
 {
 	CHECK_INTERFACE(getVisibleMesh);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) return 0;
 
-	zz_mesh * mesh = vis->get_mesh(irunit);
+	zz_mesh* mesh = vis->get_mesh(irunit);
 
 	return reinterpret_cast<HNODE>(mesh);
 }
 
 ZZ_SCRIPT
-int setVisibleMesh ( HNODE hVisible, int irunit, HNODE hMesh )
+int setVisibleMesh(HNODE hVisible, int irunit, HNODE hMesh)
 {
 	CHECK_INTERFACE(setVisibleMesh);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 
 	if (!vis) return 0;
 
@@ -5475,23 +5481,23 @@ int setVisibleMesh ( HNODE hVisible, int irunit, HNODE hMesh )
 
 
 ZZ_SCRIPT
-HNODE getVisibleLight ( HNODE hVisible, int irunit )
+HNODE getVisibleLight(HNODE hVisible, int irunit)
 {
 	CHECK_INTERFACE(getVisibleLight);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) return 0;
 
-	zz_light * lit = vis->get_light(static_cast<unsigned int>(irunit));
+	zz_light* lit = vis->get_light(static_cast<unsigned int>(irunit));
 
 	return reinterpret_cast<HNODE>(lit);
 }
 
 ZZ_SCRIPT
-int setVisibleLight ( HNODE hVisible, int irunit, HNODE hLight )
+int setVisibleLight(HNODE hVisible, int irunit, HNODE hLight)
 {
 	CHECK_INTERFACE(setVisibleLight);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
-	zz_light * lit = reinterpret_cast<zz_light*>(hLight);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_light* lit = reinterpret_cast<zz_light*>(hLight);
 
 	if (!vis) return 0;
 
@@ -5500,7 +5506,7 @@ int setVisibleLight ( HNODE hVisible, int irunit, HNODE hLight )
 }
 
 ZZ_SCRIPT
-int setLightmapBlendStyle ( int iBlendStyle )
+int setLightmapBlendStyle(int iBlendStyle)
 {
 	CHECK_INTERFACE(setLightmapBlendStyle);
 	znzin->get_rs()->lightmap_blend_style = iBlendStyle;
@@ -5508,10 +5514,10 @@ int setLightmapBlendStyle ( int iBlendStyle )
 }
 
 ZZ_SCRIPT
-int setMaterialZTest ( HNODE hMaterial, int bZTest )
+int setMaterialZTest(HNODE hMaterial, int bZTest)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialZTest);
-	static zz_material * mat;
+	static zz_material* mat;
 	mat = (zz_material*)reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	mat->set_ztest(ISTRUE(bZTest));
@@ -5519,10 +5525,10 @@ int setMaterialZTest ( HNODE hMaterial, int bZTest )
 }
 
 ZZ_SCRIPT
-int setMaterialZWrite ( HNODE hMaterial, int bZWrite )
+int setMaterialZWrite(HNODE hMaterial, int bZWrite)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialZWrite);
-	static zz_material * mat;
+	static zz_material* mat;
 	mat = (zz_material*)reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	mat->set_zwrite(ISTRUE(bZWrite));
@@ -5530,10 +5536,10 @@ int setMaterialZWrite ( HNODE hMaterial, int bZWrite )
 }
 
 ZZ_SCRIPT
-int setMaterialObjectAlpha ( HNODE hMaterial, float fAlpha )
+int setMaterialObjectAlpha(HNODE hMaterial, float fAlpha)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialObjectAlpha);
-	static zz_material * mat;
+	static zz_material* mat;
 	mat = (zz_material*)reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 
@@ -5542,10 +5548,10 @@ int setMaterialObjectAlpha ( HNODE hMaterial, float fAlpha )
 }
 
 ZZ_SCRIPT
-int setMaterialAlphaValue ( HNODE hMaterial, float fAlpha )
+int setMaterialAlphaValue(HNODE hMaterial, float fAlpha)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialAlphaValue);
-	zz_material * mat;
+	zz_material* mat;
 	mat = (zz_material*)reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 
@@ -5554,7 +5560,7 @@ int setMaterialAlphaValue ( HNODE hMaterial, float fAlpha )
 }
 
 ZZ_SCRIPT
-int setCameraTransparency ( float fTransparency )
+int setCameraTransparency(float fTransparency)
 {
 	CHECK_INTERFACE(setCameraTransparency);
 	znzin->get_rs()->camera_transparency = fTransparency;
@@ -5562,10 +5568,10 @@ int setCameraTransparency ( float fTransparency )
 }
 
 ZZ_SCRIPT
-int setMaterialBlendType ( HNODE hMaterial, int iBlendType )
+int setMaterialBlendType(HNODE hMaterial, int iBlendType)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialBlendType);
-	static zz_material * mat;
+	static zz_material* mat;
 	mat = (zz_material*)reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 
@@ -5574,22 +5580,22 @@ int setMaterialBlendType ( HNODE hMaterial, int iBlendType )
 }
 
 ZZ_SCRIPT
-int setMaterialBlendTypeCustom ( HNODE hMaterial, int iBlendSrc, int iBlendDest, int iBlendOp )
+int setMaterialBlendTypeCustom(HNODE hMaterial, int iBlendSrc, int iBlendDest, int iBlendOp)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialBlendTypeCustom);
-	static zz_material * mat;
+	static zz_material* mat;
 	mat = (zz_material*)reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 
 	mat->set_blendtype(iBlendSrc, iBlendDest, iBlendOp);
 	return 1;
-}   
+}
 
 ZZ_SCRIPT
-int setAnimatableSpeed ( HNODE hAnimatable, float fSpeed )
+int setAnimatableSpeed(HNODE hAnimatable, float fSpeed)
 {
 	CHECK_INTERFACE(setAnimatableSpeed);
-	static zz_animatable * ani;
+	static zz_animatable* ani;
 	ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	zz_assert(ani);
@@ -5600,10 +5606,10 @@ int setAnimatableSpeed ( HNODE hAnimatable, float fSpeed )
 }
 
 ZZ_SCRIPT
-float getAnimatableSpeed ( HNODE hAnimatable )
+float getAnimatableSpeed(HNODE hAnimatable)
 {
 	CHECK_INTERFACE(getAnimatableSpeed);
-	static zz_animatable * ani;
+	static zz_animatable* ani;
 	ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) {
@@ -5614,16 +5620,16 @@ float getAnimatableSpeed ( HNODE hAnimatable )
 }
 
 ZZ_SCRIPT
-HNODE loadTrailScript ( ZSTRING pName, 
-				 float fDistancePerPoint,
-				 int iDurationInMilliSecond,
-				 int bUseCurve,
-				 ZSTRING pTexturePath, 
-				 float fColorRed, float fColorGreen, float fColorBlue, float fColorAlpha,
-				 float fSP_X, float fSP_Y, float fSP_Z,
-				 float fEP_X, float fEP_Y, float fEP_Z )
+HNODE loadTrailScript(ZSTRING pName,
+	float fDistancePerPoint,
+	int iDurationInMilliSecond,
+	int bUseCurve,
+	ZSTRING pTexturePath,
+	float fColorRed, float fColorGreen, float fColorBlue, float fColorAlpha,
+	float fSP_X, float fSP_Y, float fSP_Z,
+	float fEP_X, float fEP_Y, float fEP_Z)
 {
-	ZZ_COLOR Color = ZZ_COLOR32_ARGB(int(255.0f*fColorAlpha), int(255.0f*fColorRed), int(255.0f*fColorGreen), int(255.0f*fColorBlue));
+	ZZ_COLOR Color = ZZ_COLOR32_ARGB(int(255.0f * fColorAlpha), int(255.0f * fColorRed), int(255.0f * fColorGreen), int(255.0f * fColorBlue));
 	ZZ_VECTOR vStart, vEnd;
 	vStart.x = fSP_X;
 	vStart.y = fSP_Y;
@@ -5632,37 +5638,37 @@ HNODE loadTrailScript ( ZSTRING pName,
 	vEnd.y = fEP_Y;
 	vEnd.z = fEP_Z;
 
-	return loadTrail(pName, fDistancePerPoint, iDurationInMilliSecond, bUseCurve, pTexturePath, Color, 
-		vStart, vEnd );
+	return loadTrail(pName, fDistancePerPoint, iDurationInMilliSecond, bUseCurve, pTexturePath, Color,
+		vStart, vEnd);
 }
 
 ZZ_DLL
-HNODE loadTrail ( ZSTRING pName, 
-				 float fDistancePerPoint,
-				 int iDurationInMilliSecond,
-				 int bUseCurve,
-				 ZSTRING pTexturePath, 
-				 ZZ_COLOR Color,
-				 ZZ_VECTOR vStart,
-				 ZZ_VECTOR vEnd )
+HNODE loadTrail(ZSTRING pName,
+	float fDistancePerPoint,
+	int iDurationInMilliSecond,
+	int bUseCurve,
+	ZSTRING pTexturePath,
+	ZZ_COLOR Color,
+	ZZ_VECTOR vStart,
+	ZZ_VECTOR vEnd)
 {
 	CHECK_INTERFACE(loadTrail);
-	zz_trail * trail = static_cast<zz_trail*>(znzin->visibles->spawn(pName, ZZ_RUNTIME_TYPE(zz_trail)));
+	zz_trail* trail = static_cast<zz_trail*>(znzin->visibles->spawn(pName, ZZ_RUNTIME_TYPE(zz_trail)));
 
 	if (!trail) return 0;
-	
+
 	bool ret;
-	
+
 	zz_color color(Color);
 
 	ret = trail->load(
 		vec4(color.r, color.g, color.b, color.a),
-		fDistancePerPoint*ZZ_SCALE_IN,
+		fDistancePerPoint * ZZ_SCALE_IN,
 		iDurationInMilliSecond,
 		ISTRUE(bUseCurve),
 		pTexturePath,
-		vec3(vStart.x*ZZ_SCALE_IN, vStart.y*ZZ_SCALE_IN, vStart.z*ZZ_SCALE_IN),
-		vec3(vEnd.x*ZZ_SCALE_IN, vEnd.y*ZZ_SCALE_IN, vEnd.z*ZZ_SCALE_IN));
+		vec3(vStart.x * ZZ_SCALE_IN, vStart.y * ZZ_SCALE_IN, vStart.z * ZZ_SCALE_IN),
+		vec3(vEnd.x * ZZ_SCALE_IN, vEnd.y * ZZ_SCALE_IN, vEnd.z * ZZ_SCALE_IN));
 
 	if (ret == NULL) return 0;
 
@@ -5670,23 +5676,23 @@ HNODE loadTrail ( ZSTRING pName,
 }
 
 ZZ_SCRIPT
-int controlTrail ( HNODE hTrail, int iControl )
+int controlTrail(HNODE hTrail, int iControl)
 {
 	CHECK_INTERFACE(controlTrail);
-	zz_trail * trail = reinterpret_cast<zz_trail*>(hTrail);
-	
+	zz_trail* trail = reinterpret_cast<zz_trail*>(hTrail);
+
 	if (!trail) return 0;
 
 	trail->set_control_state(static_cast<zz_trail::zz_control_state>(iControl));
-	
+
 	return 1;
 }
 
 ZZ_SCRIPT
-int getTrailState ( HNODE hTrail )
+int getTrailState(HNODE hTrail)
 {
 	CHECK_INTERFACE(getTrailState);
-	zz_trail * trail = reinterpret_cast<zz_trail*>(hTrail);
+	zz_trail* trail = reinterpret_cast<zz_trail*>(hTrail);
 
 	if (!trail) return 0; // CAUTION: not right return value
 
@@ -5694,10 +5700,10 @@ int getTrailState ( HNODE hTrail )
 }
 
 ZZ_SCRIPT
-int getAnimatableState ( HNODE hAnimatable )
+int getAnimatableState(HNODE hAnimatable)
 {
 	CHECK_INTERFACE(getAnimatableState);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	zz_assert(ani->is_a(ZZ_RUNTIME_TYPE(zz_animatable)));
 	if (!ani) return ZZ_STOPPED;
@@ -5706,32 +5712,32 @@ int getAnimatableState ( HNODE hAnimatable )
 }
 
 ZZ_SCRIPT
-int controlAnimatable ( HNODE hAnimatable, int iControl )
+int controlAnimatable(HNODE hAnimatable, int iControl)
 {
 	CHECK_INTERFACE(controlAnimatable);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 	zz_assert(ani->is_a(ZZ_RUNTIME_TYPE(zz_animatable)));
 
 	//ZZ_LOG("controlAnimatable(%s:#%d, %d)\n", ani->get_name(), ani->get_node_type()->type_name, iControl);
-	
+
 	switch (iControl) {
-		case 0 : // stop
-			ani->stop();
-			break;
-		case 1 : // Start
-			ani->play();
-			break;
-		case 2 : // Pause
-			ani->pause();
-			break;
+	case 0: // stop
+		ani->stop();
+		break;
+	case 1: // Start
+		ani->play();
+		break;
+	case 2: // Pause
+		ani->pause();
+		break;
 	}
 	return 1;
 }
 
 ZZ_SCRIPT
-int setShadowmapBlurType ( int iBlurType )
+int setShadowmapBlurType(int iBlurType)
 {
 	CHECK_INTERFACE(setShadowmapBlurType);
 	int old = znzin->get_rs()->shadowmap_blur_type;
@@ -5740,28 +5746,28 @@ int setShadowmapBlurType ( int iBlurType )
 }
 
 ZZ_SCRIPT
-void setDataPath ( ZSTRING pDataPath )
+void setDataPath(ZSTRING pDataPath)
 {
 	CHECK_INTERFACE(setDataPath);
 	return; // obsolete interface
 }
 
 ZZ_SCRIPT
-int getDrawPriority ( HNODE hVisible )
+int getDrawPriority(HNODE hVisible)
 {
 	CHECK_INTERFACE(getDrawPriority);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return -1;
-	
+
 	return vis->get_draw_priority();
 }
 
 ZZ_SCRIPT
-int setDrawPriority ( HNODE hVisible, int iPriority )
+int setDrawPriority(HNODE hVisible, int iPriority)
 {
 	CHECK_INTERFACE(setDrawPriority);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
@@ -5772,10 +5778,10 @@ int setDrawPriority ( HNODE hVisible, int iPriority )
 }
 
 ZZ_SCRIPT
-int getNumDummies ( HNODE hModel )
+int getNumDummies(HNODE hModel)
 {
 	CHECK_INTERFACE(getNumDummies);
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
@@ -5783,10 +5789,10 @@ int getNumDummies ( HNODE hModel )
 }
 
 ZZ_SCRIPT
-int getNumBones ( HNODE hModel )
+int getNumBones(HNODE hModel)
 {
 	CHECK_INTERFACE(getNumBones);
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
@@ -5794,10 +5800,10 @@ int getNumBones ( HNODE hModel )
 }
 
 ZZ_SCRIPT
-int getStartDelay ( HNODE hAnimatable )
+int getStartDelay(HNODE hAnimatable)
 {
 	CHECK_INTERFACE(getStartDelay);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 
@@ -5805,23 +5811,23 @@ int getStartDelay ( HNODE hAnimatable )
 }
 
 ZZ_SCRIPT
-int setStartDelay ( HNODE hAnimatable, int iDelayMilliSecond )
+int setStartDelay(HNODE hAnimatable, int iDelayMilliSecond)
 {
 	CHECK_INTERFACE(setStartDelay);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 
 	ani->set_start_delay(ZZ_MSEC_TO_TIME(iDelayMilliSecond));
-	
+
 	return 1;
 }
 
 ZZ_SCRIPT
-int setRepeatCount ( HNODE hAnimatable, int iRepeatCount )
+int setRepeatCount(HNODE hAnimatable, int iRepeatCount)
 {
 	CHECK_INTERFACE(setRepeatCount);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 
@@ -5832,10 +5838,10 @@ int setRepeatCount ( HNODE hAnimatable, int iRepeatCount )
 }
 
 ZZ_SCRIPT
-int getRepeatCount ( HNODE hAnimatable )
+int getRepeatCount(HNODE hAnimatable)
 {
 	CHECK_INTERFACE(getRepeatCount);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 
@@ -5843,10 +5849,10 @@ int getRepeatCount ( HNODE hAnimatable )
 }
 
 ZZ_SCRIPT
-HNODE getBone ( HNODE hModel, int iBoneIndex )
+HNODE getBone(HNODE hModel, int iBoneIndex)
 {
 	CHECK_INTERFACE(getBone);
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 	int num_bones = model->get_num_bones();
@@ -5855,11 +5861,11 @@ HNODE getBone ( HNODE hModel, int iBoneIndex )
 }
 
 ZZ_DLL
-void inputForcedBoneRotation( HNODE hBone, float vPosition[3])
+void inputForcedBoneRotation(HNODE hBone, float vPosition[3])
 {
-	zz_bone *bone = reinterpret_cast<zz_bone*>(hBone);
+	zz_bone* bone = reinterpret_cast<zz_bone*>(hBone);
 	vec4 position;
-	
+
 	position.x = vPosition[0] * ZZ_SCALE_IN; position.y = vPosition[1] * ZZ_SCALE_IN; position.z = vPosition[2] * ZZ_SCALE_IN; position.w = 1.0f;
 
 	bone->input_forced_rotation_mode(position);
@@ -5867,11 +5873,11 @@ void inputForcedBoneRotation( HNODE hBone, float vPosition[3])
 
 // sync with linkNode
 ZZ_SCRIPT
-int linkVisibleWorld ( HNODE hParent, HNODE hChild )
+int linkVisibleWorld(HNODE hParent, HNODE hChild)
 {
 	CHECK_INTERFACE(linkVisibleWorld);
-	zz_visible * child = reinterpret_cast<zz_visible *>(hChild);
-	zz_visible * parent = reinterpret_cast<zz_visible *>(hParent);
+	zz_visible* child = reinterpret_cast<zz_visible*>(hChild);
+	zz_visible* parent = reinterpret_cast<zz_visible*>(hParent);
 
 	zz_assert(child && child->is_a(ZZ_RUNTIME_TYPE(zz_visible)));
 	if (!child || !child->is_a(ZZ_RUNTIME_TYPE(zz_visible))) return 0;
@@ -5882,25 +5888,25 @@ int linkVisibleWorld ( HNODE hParent, HNODE hChild )
 		parent->link_child(child);;
 	}
 	else {
-		zz_node * root = child->get_root();
+		zz_node* root = child->get_root();
 		root->link_child(child); // make top-level
 	}
-		
+
 	return 1;
 }
 
 
 // sync with unlinkNode
-ZZ_SCRIPT 
-int unlinkVisibleWorld ( HNODE hNode )
+ZZ_SCRIPT
+int unlinkVisibleWorld(HNODE hNode)
 {
 	CHECK_INTERFACE(unlinkVisibleWorld);
-	zz_visible * child = reinterpret_cast<zz_visible *>(hNode);
-	
+	zz_visible* child = reinterpret_cast<zz_visible*>(hNode);
+
 	zz_assert(child && child->is_a(ZZ_RUNTIME_TYPE(zz_visible)));
 
-	zz_node * parent = child->get_parent();
-	
+	zz_node* parent = child->get_parent();
+
 	zz_assert(child && parent);
 	if (!child || !parent) return 0;
 
@@ -5916,10 +5922,10 @@ int unlinkVisibleWorld ( HNODE hNode )
 }
 
 ZZ_SCRIPT
-int setAnimatableFrame ( HNODE hAnimatable, int iFrame )
+int setAnimatableFrame(HNODE hAnimatable, int iFrame)
 {
 	CHECK_INTERFACE(setAnimatableFrame);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 
@@ -5928,10 +5934,10 @@ int setAnimatableFrame ( HNODE hAnimatable, int iFrame )
 
 
 ZZ_SCRIPT
-int setAnimatableTime ( HNODE hAnimatable, int iTimeMilliSecond )
+int setAnimatableTime(HNODE hAnimatable, int iTimeMilliSecond)
 {
 	CHECK_INTERFACE(setAnimatableTime);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 
@@ -5939,10 +5945,10 @@ int setAnimatableTime ( HNODE hAnimatable, int iTimeMilliSecond )
 }
 
 ZZ_SCRIPT
-int applyMotion ( HNODE hAnimatable )
+int applyMotion(HNODE hAnimatable)
 {
 	CHECK_INTERFACE(applyMotion);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 
@@ -5952,40 +5958,40 @@ int applyMotion ( HNODE hAnimatable )
 }
 
 ZZ_SCRIPT
-HNODE getMotion ( HNODE hAnimatable )
+HNODE getMotion(HNODE hAnimatable)
 {
 	CHECK_INTERFACE(getMotion);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
 
 	if (!ani) return 0;
 
-	zz_motion * mot = ani->get_motion();
+	zz_motion* mot = ani->get_motion();
 
 	return reinterpret_cast<HNODE>(mot);
 }
 
 ZZ_SCRIPT
-HNODE loadAnimatable (ZSTRING pAnimatableName,
-				  HNODE hMesh,
-				  HNODE hMotion,
-				  HNODE hMaterial,
-				  HNODE hLight)
+HNODE loadAnimatable(ZSTRING pAnimatableName,
+	HNODE hMesh,
+	HNODE hMotion,
+	HNODE hMaterial,
+	HNODE hLight)
 {
 	CHECK_INTERFACE(loadAnimatable);
-	zz_animatable * ani = (zz_animatable *)(znzin->visibles->find(pAnimatableName));
-	
+	zz_animatable* ani = (zz_animatable*)(znzin->visibles->find(pAnimatableName));
+
 	if (ani) {
 		ZZ_LOG("interface: loadAnimatable(%s) already exists\n", pAnimatableName);
 	}
 	else {
-		ani = (zz_animatable *)znzin->visibles->spawn(pAnimatableName, ZZ_RUNTIME_TYPE(zz_animatable));
+		ani = (zz_animatable*)znzin->visibles->spawn(pAnimatableName, ZZ_RUNTIME_TYPE(zz_animatable));
 	}
 
-	zz_mesh * mesh = reinterpret_cast<zz_mesh *>(hMesh);
-	zz_material * mat = reinterpret_cast<zz_material *>(hMaterial);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
-	zz_motion * motion = reinterpret_cast<zz_motion *>(hMotion);
-	
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hMotion);
+
 	zz_assert(ani); // light and mesh can be NULL
 	if (!ani) return 0;
 
@@ -6006,10 +6012,10 @@ HNODE loadAnimatable (ZSTRING pAnimatableName,
 }
 
 ZZ_SCRIPT
-int popRenderUnit ( HNODE hVisible )
+int popRenderUnit(HNODE hVisible)
 {
 	CHECK_INTERFACE(poprunit);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
@@ -6019,7 +6025,7 @@ int popRenderUnit ( HNODE hVisible )
 }
 
 ZZ_SCRIPT
-int setIncludeClasses ( int iIncludeClasses )
+int setIncludeClasses(int iIncludeClasses)
 {
 	CHECK_INTERFACE(setIncludeClasses);
 	int old = include_classes;
@@ -6028,14 +6034,14 @@ int setIncludeClasses ( int iIncludeClasses )
 }
 
 ZZ_SCRIPT
-int getIncludeClasses ( void )
+int getIncludeClasses(void)
 {
 	CHECK_INTERFACE(getIncludeClasses);
 	return include_classes;
 }
 
 ZZ_SCRIPT
-int setExcludeClasses ( int iExcludeClasses )
+int setExcludeClasses(int iExcludeClasses)
 {
 	CHECK_INTERFACE(setExcludeClasses);
 	int old = exclude_classes;
@@ -6044,14 +6050,14 @@ int setExcludeClasses ( int iExcludeClasses )
 }
 
 ZZ_SCRIPT
-int getExcludeClasses ( void )
+int getExcludeClasses(void)
 {
 	CHECK_INTERFACE(getExcludeClasses);
 	return exclude_classes;
 }
 
 ZZ_SCRIPT
-void worldToScreenScript ( float fWorldX, float fWorldY, float fWorldZ )
+void worldToScreenScript(float fWorldX, float fWorldY, float fWorldZ)
 {
 	CHECK_INTERFACE(worldToScreenScript);
 
@@ -6059,10 +6065,10 @@ void worldToScreenScript ( float fWorldX, float fWorldY, float fWorldZ )
 }
 
 ZZ_DLL
-void worldToScreen ( float fWorldX, float fWorldY, float fWorldZ, float * fScreenX, float * fScreenY, float * fScreenZ)
+void worldToScreen(float fWorldX, float fWorldY, float fWorldZ, float* fScreenX, float* fScreenY, float* fScreenZ)
 {
 	CHECK_INTERFACE(worldToScreen);
-	zz_camera * cam = znzin->get_camera();
+	zz_camera* cam = znzin->get_camera();
 	vec3 world_pos(fWorldX, fWorldY, fWorldZ);
 	vec3 screen_pos;
 	world_pos *= ZZ_SCALE_IN;
@@ -6076,20 +6082,20 @@ void worldToScreen ( float fWorldX, float fWorldY, float fWorldZ, float * fScree
 
 // 모델의 높이는 자식노드들까지 포함해서 다시 계산한다.
 ZZ_SCRIPT
-float getModelHeight ( HNODE hModel )
+float getModelHeight(HNODE hModel)
 {
 	CHECK_INTERFACE(getModelHeight);
 	zz_assert(hModel);
 
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	zz_assert(model->is_a(ZZ_RUNTIME_TYPE(zz_model)));
 
-	return model->get_height()*ZZ_SCALE_OUT;
+	return model->get_height() * ZZ_SCALE_OUT;
 }
 
 /// 바다 객체 생성
 ZZ_SCRIPT
-HNODE loadOceanBlock (
+HNODE loadOceanBlock(
 	ZSTRING pOceanBlockName,
 	float fOrigX, float fOrigY, float fOrigZ,
 	float fWidth, float fHeight,
@@ -6099,11 +6105,11 @@ HNODE loadOceanBlock (
 )
 {
 	CHECK_INTERFACE(loadOceanBlock);
-	
-	zz_mesh_ocean * mesh = 
+
+	zz_mesh_ocean* mesh =
 		(zz_mesh_ocean*)znzin->ocean_meshes->spawn(0, ZZ_RUNTIME_TYPE(zz_mesh_ocean),
-		false /* do_load */);
-	
+			false /* do_load */);
+
 	if (!mesh) return 0;
 
 	fWidth *= ZZ_SCALE_IN;
@@ -6115,24 +6121,24 @@ HNODE loadOceanBlock (
 	mesh->set_property(fWidth, fHeight, iRepeatU, iRepeatV);
 
 	znzin->ocean_meshes->load(mesh);
-	
-	zz_ocean_block * ocean_block = (zz_ocean_block *)znzin->ocean_blocks->spawn(pOceanBlockName,
+
+	zz_ocean_block* ocean_block = (zz_ocean_block*)znzin->ocean_blocks->spawn(pOceanBlockName,
 		ZZ_RUNTIME_TYPE(zz_ocean_block));
- 
-	zz_material * mat = reinterpret_cast<zz_material *>(hMaterial);
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
+
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
 
 	zz_assert(ocean_block && mesh && mat); // light can be NULL
 	if (!ocean_block || !mesh || !mat) return 0;
 
 	ocean_block->set_position(vec3(fOrigX, fOrigY, fOrigZ));
 	ocean_block->add_runit(mesh, mat, light);
-	
+
 	return reinterpret_cast<HNODE>(ocean_block);
 }
 
 ZZ_SCRIPT
-HNODE loadOceanMaterial (
+HNODE loadOceanMaterial(
 	ZSTRING pMatName,
 	HNODE hShader,
 	ZSTRING pFirstTexture
@@ -6144,34 +6150,34 @@ HNODE loadOceanMaterial (
 		return 0;
 	}
 
-	zz_material_ocean * ocean_map = (zz_material_ocean *)znzin->materials->find(pMatName);
-	
-/*	if (ocean_map) {
-		ZZ_LOG("interface: loadOceanMaterial() failed. %s already exists\n", pMatName);
-		return 0;
-	} */
-	
-	if(ocean_map == NULL)
-		ocean_map = (zz_material_ocean *)znzin->materials->spawn(pMatName, ZZ_RUNTIME_TYPE(zz_material_ocean));
+	zz_material_ocean* ocean_map = (zz_material_ocean*)znzin->materials->find(pMatName);
+
+	/*	if (ocean_map) {
+			ZZ_LOG("interface: loadOceanMaterial() failed. %s already exists\n", pMatName);
+			return 0;
+		} */
+
+	if (ocean_map == NULL)
+		ocean_map = (zz_material_ocean*)znzin->materials->spawn(pMatName, ZZ_RUNTIME_TYPE(zz_material_ocean));
 
 	// copy materia texture index to ocean block
 	ocean_map->set_current_texture_index(ocean_map->get_current_texture_index());
 
-	zz_shader * shader = reinterpret_cast<zz_shader *>(hShader);
-	
+	zz_shader* shader = reinterpret_cast<zz_shader*>(hShader);
+
 	if (!ocean_map) {
 		ZZ_LOG("interface: loadOceanMaterial() failed. no map");
 		return 0;
 	}
-	
+
 	if (shader) ocean_map->set_shader(shader);
 	ocean_map->set_texture(0, pFirstTexture);
 	ocean_map->set_zwrite(false);
 	ocean_map->set_alpha_test(false);
 	ocean_map->set_texturealpha(true);
 
-//	zz_texture * tex = ocean_map->get_texture(0);
-//	tex->lock_texture();
+	//	zz_texture * tex = ocean_map->get_texture(0);
+	//	tex->lock_texture();
 
 #ifdef ZZ_MATERIAL_LOADTEST
 	ocean_map->loadtest_increase();
@@ -6183,7 +6189,7 @@ HNODE loadOceanMaterial (
 ZZ_DLL
 void resetOceanMaterial(HNODE hMaterial)
 {
-	zz_material_ocean * ocean_map = reinterpret_cast<zz_material_ocean *>(hMaterial);
+	zz_material_ocean* ocean_map = reinterpret_cast<zz_material_ocean*>(hMaterial);
 	assert(ocean_map);
 	ocean_map->reset_texture();
 	ocean_map->set_current_texture_index(0);
@@ -6192,48 +6198,48 @@ void resetOceanMaterial(HNODE hMaterial)
 
 
 ZZ_SCRIPT
-int unloadOceanBlock ( HNODE hOceanBlock )
+int unloadOceanBlock(HNODE hOceanBlock)
 {
 	CHECK_INTERFACE(unloadOceanBlock);
-	
-	zz_visible * block = reinterpret_cast<zz_visible *>(hOceanBlock);
+
+	zz_visible* block = reinterpret_cast<zz_visible*>(hOceanBlock);
 	zz_assert(block);
 	if (!block || !block->is_a(ZZ_RUNTIME_TYPE(zz_visible))) return 0;
-	
+
 	zz_assert(block->get_mesh(0));
-	zz_mesh * mesh = block->get_mesh(0); // get first mesh
-	zz_material * mat = block->get_material(0); // get first material
+	zz_mesh* mesh = block->get_mesh(0); // get first mesh
+	zz_material* mat = block->get_material(0); // get first material
 
 	// unload ocean block
 	int ret_vis = unloadVisible(hOceanBlock);
 
 	// unload terrain mesh, born in loadTerrainBlock()
 	int ret_mesh = unloadMesh(reinterpret_cast<HNODE>(mesh));
-//	int ret_mat = unloadMaterial(reinterpret_cast<HNODE>(mat));
+	//	int ret_mat = unloadMaterial(reinterpret_cast<HNODE>(mat));
 
 	if (ret_vis == 0 || ret_mesh == 0) return 0;
 	return 1;
 }
 
 ZZ_SCRIPT
-int pushTexture ( HNODE hMaterial, ZSTRING pTexturePath )
+int pushTexture(HNODE hMaterial, ZSTRING pTexturePath)
 {
 	CHECK_INTERFACE(pushTexture);
-	zz_material * mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
 
 	if (!mat) return 0;
 	if (!pTexturePath) return 0;
 
 	mat->push_texture(pTexturePath);
-	
+
 	return 1;
 }
 
 ZZ_SCRIPT
-int setOceanBlockInterval ( HNODE hOceanBlock, int iIntervalMilliSecond )
+int setOceanBlockInterval(HNODE hOceanBlock, int iIntervalMilliSecond)
 {
 	CHECK_INTERFACE(setOceanBlockInterval);
-	zz_ocean_block * block = reinterpret_cast<zz_ocean_block*>(hOceanBlock);
+	zz_ocean_block* block = reinterpret_cast<zz_ocean_block*>(hOceanBlock);
 
 	if (!block) return 0;
 
@@ -6243,10 +6249,10 @@ int setOceanBlockInterval ( HNODE hOceanBlock, int iIntervalMilliSecond )
 }
 
 ZZ_SCRIPT
-int setMeshNumClipFaces ( HNODE hMesh, int iNumClipFaces )
+int setMeshNumClipFaces(HNODE hMesh, int iNumClipFaces)
 {
 	CHECK_INTERFACE(setMeshNumClipFaces);
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 	if (!mesh) return 0;
 
 	if (iNumClipFaces < 0 || iNumClipFaces > mesh->get_num_faces()) return 0;
@@ -6256,20 +6262,20 @@ int setMeshNumClipFaces ( HNODE hMesh, int iNumClipFaces )
 }
 
 ZZ_SCRIPT
-int getMeshNumClipFaces ( HNODE hMesh )
+int getMeshNumClipFaces(HNODE hMesh)
 {
 	CHECK_INTERFACE(getMeshNumClipFaces);
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 	if (!mesh) return 0;
 
 	return mesh->get_num_clip_faces();
 }
 
 ZZ_SCRIPT
-int setVisibleClipFace ( HNODE hVisible, int iClipFace )
+int setVisibleClipFace(HNODE hVisible, int iClipFace)
 {
 	CHECK_INTERFACE(setVisibleClipFace);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
@@ -6278,10 +6284,10 @@ int setVisibleClipFace ( HNODE hVisible, int iClipFace )
 }
 
 ZZ_SCRIPT
-int getVisibleClipFace ( HNODE hVisible )
+int getVisibleClipFace(HNODE hVisible)
 {
 	CHECK_INTERFACE(getVisibleClipFace);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
@@ -6289,14 +6295,14 @@ int getVisibleClipFace ( HNODE hVisible )
 }
 
 ZZ_SCRIPT
-int saveToDDS ( ZSTRING pFileNameDDS )
+int saveToDDS(ZSTRING pFileNameDDS)
 {
 	CHECK_INTERFACE(saveToDDS);
 	return (znzin->renderer->save_to_file(pFileNameDDS, 0)) ? 1 : 0;
 }
 
 ZZ_SCRIPT
-int saveToBMP ( ZSTRING pFileNameBMP )
+int saveToBMP(ZSTRING pFileNameBMP)
 {
 	CHECK_INTERFACE(saveToBMP);
 	znzin->scene.trace_tree();
@@ -6304,10 +6310,10 @@ int saveToBMP ( ZSTRING pFileNameBMP )
 }
 
 ZZ_SCRIPT
-int setUserData ( HNODE hVisible, HNODE hData )
+int setUserData(HNODE hVisible, HNODE hData)
 {
 	CHECK_INTERFACE(setUserData);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
@@ -6317,20 +6323,20 @@ int setUserData ( HNODE hVisible, HNODE hData )
 }
 
 ZZ_SCRIPT
-HNODE getUserData ( HNODE hVisible )
+HNODE getUserData(HNODE hVisible)
 {
 	CHECK_INTERFACE(getUserData);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
-	void * data = const_cast<void*>(vis->get_userdata());
+	void* data = const_cast<void*>(vis->get_userdata());
 
 	return reinterpret_cast<HNODE>(data);
 }
 
 ZZ_SCRIPT
-float getTerrainHeight ( float fPositionX, float fPositionY )
+float getTerrainHeight(float fPositionX, float fPositionY)
 {
 	CHECK_INTERFACE(getTerrainHeight);
 
@@ -6338,10 +6344,10 @@ float getTerrainHeight ( float fPositionX, float fPositionY )
 	float height;
 	bool no_object = true;
 	HNODE node;
-	
+
 	int num_nodes = getNumSceneNode();
 
-	for(int i = 0; i < num_nodes; i++) {
+	for (int i = 0; i < num_nodes; i++) {
 		node = getSceneNode(i);
 
 		if (isA(node, ZZ_TYPE_TERRAIN) != 0) {
@@ -6354,26 +6360,26 @@ float getTerrainHeight ( float fPositionX, float fPositionY )
 	}
 	if (no_object) return -ZZ_INFINITE;
 
-	return height*ZZ_SCALE_OUT;
+	return height * ZZ_SCALE_OUT;
 }
 
 /// CAUTION: for internal use only!
-float findAndGetPointHeight ( int num_nodes, const vec3& pos )
+float findAndGetPointHeight(int num_nodes, const vec3& pos)
 {
 	float min_distance = 999999999.f;
 	float distance;
 	bool no_object = true;
 	float knee_y = 130.0f; // knee position. consider objects placed under the knee position
 	HNODE node;
-	
-	for(int i = 0; i < num_nodes; i++) {
+
+	for (int i = 0; i < num_nodes; i++) {
 		node = getCollectNode(i);
 
 		if (isA(node, ZZ_TYPE_TERRAIN) != 0) {
-			distance = shootRay( node, 1, // iNearest
+			distance = shootRay(node, 1, // iNearest
 				pos.x, pos.y, pos.z + knee_y, // origin
 				0, 0, -1 // direction
-				);
+			);
 			if (distance < min_distance) {
 				min_distance = distance;
 			}
@@ -6384,7 +6390,7 @@ float findAndGetPointHeight ( int num_nodes, const vec3& pos )
 }
 
 ZZ_SCRIPT
-float getSlidingScript ( HNODE hVisible, float fMin, float fMax, float fNeighborDistance, float fVelocity )
+float getSlidingScript(HNODE hVisible, float fMin, float fMax, float fNeighborDistance, float fVelocity)
 {
 	CHECK_INTERFACE(getSlidingScript);
 
@@ -6393,16 +6399,16 @@ float getSlidingScript ( HNODE hVisible, float fMin, float fMax, float fNeighbor
 
 
 ZZ_DLL
-float getSliding ( HNODE hVisible, float fMin, float fMax, float fNeighborDistance, float fVelocity, float vSliding[3] )
+float getSliding(HNODE hVisible, float fMin, float fMax, float fNeighborDistance, float fVelocity, float vSliding[3])
 {
 	CHECK_INTERFACE(getSliding);
 
-	int num_nodes = collectByNodeBBox( hVisible );
+	int num_nodes = collectByNodeBBox(hVisible);
 	if (num_nodes == 0) {
 		return 0.f;
 	}
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	vec3 position = vis->get_position();
 	vec3 front(position.x, position.y + fNeighborDistance, position.z);
@@ -6411,7 +6417,7 @@ float getSliding ( HNODE hVisible, float fMin, float fMax, float fNeighborDistan
 	position.z = findAndGetPointHeight(num_nodes, position); // same effect as getTerrainHeight()
 	front.z = findAndGetPointHeight(num_nodes, front);
 	right.z = findAndGetPointHeight(num_nodes, right);
-	
+
 	vec3 sliding;
 	float magnitude = get_ground_sliding_vector(sliding, position, front, right);
 
@@ -6426,8 +6432,8 @@ float getSliding ( HNODE hVisible, float fMin, float fMax, float fNeighborDistan
 		magnitude /= (fMax - fMin);
 	}
 
-	sliding *= ZZ_TIME_TO_SEC((float)getTimeDiff())*fVelocity*magnitude;
-	
+	sliding *= ZZ_TIME_TO_SEC((float)getTimeDiff()) * fVelocity * magnitude;
+
 	vSliding[0] = sliding[0];
 	vSliding[1] = sliding[1];
 	vSliding[2] = sliding[2];
@@ -6436,30 +6442,30 @@ float getSliding ( HNODE hVisible, float fMin, float fMax, float fNeighborDistan
 }
 
 ZZ_DLL
-int getDummyPosition ( HNODE hModel, int iDummyIndex, float fPosXYZ[3] )
+int getDummyPosition(HNODE hModel, int iDummyIndex, float fPosXYZ[3])
 {
 	CHECK_INTERFACE(getDummyPosition);
 
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 	vec3 world_pos;
 	model->get_dummy_position_world(world_pos, iDummyIndex);
-	fPosXYZ[0] = world_pos.x*ZZ_SCALE_OUT;
-	fPosXYZ[1] = world_pos.y*ZZ_SCALE_OUT;
-	fPosXYZ[2] = world_pos.z*ZZ_SCALE_OUT;
+	fPosXYZ[0] = world_pos.x * ZZ_SCALE_OUT;
+	fPosXYZ[1] = world_pos.y * ZZ_SCALE_OUT;
+	fPosXYZ[2] = world_pos.z * ZZ_SCALE_OUT;
 	return 1;
 }
 
 ZZ_SCRIPT
-int getDummyPositionScript ( HNODE hModel, int iDummyIndex )
+int getDummyPositionScript(HNODE hModel, int iDummyIndex)
 {
 	CHECK_INTERFACE(getDummyPositionScript);
-	return getDummyPosition( hModel, iDummyIndex, float_array);
+	return getDummyPosition(hModel, iDummyIndex, float_array);
 }
 
 ZZ_SCRIPT
-float setBlendFactor ( float fFactor )
+float setBlendFactor(float fFactor)
 {
 	CHECK_INTERFACE(setBlendFactor);
 	float old = znzin->get_rs()->blend_factor;
@@ -6468,44 +6474,44 @@ float setBlendFactor ( float fFactor )
 }
 
 ZZ_SCRIPT
-int getMeshInfo ( HNODE hMesh, int iInfoType )
+int getMeshInfo(HNODE hMesh, int iInfoType)
 {
 	CHECK_INTERFACE(getMeshInfo);
 	int ret = 0;
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
-	
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
+
 	if (!mesh) return 0;
 
 	const zz_vertex_format& format = mesh->get_vertex_format();
 
 	switch (iInfoType) {
-		case 1: // num face
-			ret = mesh->get_num_faces();
-			break;
-		case 2: // num vertex
-			ret = mesh->get_num_verts();
-			break;
-		case 3: // vertex format
-			ret = format.get_format();
-			break;
-		case 4: // num matid
-			ret = mesh->get_num_matids();
-			break;
-		case 5: // num mapchannel
-			ret = format.get_num_mapchannel();
-			break;
-		case 6: // num bone indices
-			ret = mesh->get_num_bone_indices();
-			break;
+	case 1: // num face
+		ret = mesh->get_num_faces();
+		break;
+	case 2: // num vertex
+		ret = mesh->get_num_verts();
+		break;
+	case 3: // vertex format
+		ret = format.get_format();
+		break;
+	case 4: // num matid
+		ret = mesh->get_num_matids();
+		break;
+	case 5: // num mapchannel
+		ret = format.get_num_mapchannel();
+		break;
+	case 6: // num bone indices
+		ret = mesh->get_num_bone_indices();
+		break;
 	}
 	return ret;
 }
 
 ZZ_SCRIPT
-int buildNormal ( HNODE hMesh )
+int buildNormal(HNODE hMesh)
 {
 	CHECK_INTERFACE(buildNormal);
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 	if (!mesh) return 0;
 
 	zz_mesh_tool::build_normal(mesh);
@@ -6514,77 +6520,77 @@ int buildNormal ( HNODE hMesh )
 }
 
 // for loadEffect
-void read_string_from_effect (zz_vfs& fs, char * str)
+void read_string_from_effect(zz_vfs& fs, char* str)
 {
 	int32 length;
-	if (fs.read_int32(length)) 
+	if (fs.read_int32(length))
 		fs.read_string(str, length);
 	str[length] = '\0';
 }
 
 
 ZZ_SCRIPT
-int unloadNodeRecursive ( HNODE hNode )
+int unloadNodeRecursive(HNODE hNode)
 {
-	zz_node * node = reinterpret_cast<zz_node*>(hNode);
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
 
 	if (!node) return 0;
 
 	int num_children = node->get_num_children();
 
-	zz_node * child;
+	zz_node* child;
 	for (int i = 0; i < num_children; ++i) {
 		child = node->get_child_by_index(i);
-		unloadNodeRecursive( reinterpret_cast<HNODE>(child) );
+		unloadNodeRecursive(reinterpret_cast<HNODE>(child));
 	}
 	if (IS_A(node, zz_visible)) {
-		removeFromScene( hNode );
+		removeFromScene(hNode);
 	}
-	unloadNode( hNode );
+	unloadNode(hNode);
 	return 1;
 }
 
 ZZ_SCRIPT
-int unloadEffect ( HNODE hNode )
+int unloadEffect(HNODE hNode)
 {
-	zz_node * node = reinterpret_cast<zz_node*>(hNode);
+	zz_node* node = reinterpret_cast<zz_node*>(hNode);
 
 	if (!node) return 0;
 
 	int num_children = node->get_num_children();
 
-	zz_node * child;
+	zz_node* child;
 	for (int i = 0; i < num_children; ++i) {
 		child = node->get_child_by_index(i);
-		unloadEffect( reinterpret_cast<HNODE>(child) );
+		unloadEffect(reinterpret_cast<HNODE>(child));
 	}
 	if (IS_A(node, zz_animatable)) {
-		zz_animatable * ani = static_cast<zz_animatable*>(node);
-		zz_mesh * mesh = ani->get_mesh(0);
-		zz_material * mat = ani->get_material(0);
-		zz_motion * motion = ani->get_motion();
+		zz_animatable* ani = static_cast<zz_animatable*>(node);
+		zz_mesh* mesh = ani->get_mesh(0);
+		zz_material* mat = ani->get_material(0);
+		zz_motion* motion = ani->get_motion();
 		if (mesh) {
-			unloadMesh( reinterpret_cast<HNODE>(mesh) );
+			unloadMesh(reinterpret_cast<HNODE>(mesh));
 		}
 		if (mat) {
-			unloadMaterial( reinterpret_cast<HNODE>(mat) );
+			unloadMaterial(reinterpret_cast<HNODE>(mat));
 		}
 		if (motion) {
-			unloadMotion( reinterpret_cast<HNODE>(motion) );
+			unloadMotion(reinterpret_cast<HNODE>(motion));
 		}
 	}
 	if (IS_A(node, zz_visible)) {
-		removeFromScene( hNode );
+		removeFromScene(hNode);
 	}
-	unloadNode( hNode );
+	unloadNode(hNode);
 	return 1;
 }
 
 ZZ_SCRIPT
-HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
+HNODE loadEffect(ZSTRING pEffectName, ZSTRING pEffectFilePath)
 {
 	CHECK_INTERFACE(loadEffect);
-	
+
 	if (!pEffectFilePath) return 0;
 
 	HNODE effect = findNode(pEffectName);
@@ -6600,7 +6606,7 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 	char effect_name[256];
 	int32 length;
 	read_string_from_effect(fs, effect_name);
-	
+
 	// sound stuff
 	char sound_name[256];
 	fs.read_int32(length); // sound file use or not
@@ -6626,7 +6632,7 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 	int32 is_link;
 	float yaw, pitch, roll, notused;
 	quat q;
-		
+
 	for (i = 0; i < num_particles; i++) {
 		// particle effect name
 		read_string_from_effect(fs, particle_effect_name);
@@ -6636,27 +6642,27 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 
 		// paritle index in STB table
 		fs.read_int32(length);
-		
+
 		// 게임용 실제 경로
 		read_string_from_effect(fs, particle_path);
-		
+
 		// 애니매이션 파일 사용할꺼냐 말꺼냐..
 		fs.read_int32(use_motion);
 
 		// Particle Animation Name
 		read_string_from_effect(fs, particle_motion_name);
-		
+
 		// ani loop count 
 		fs.read_int32(length);
 
 		// Particle Index in STB Table..
 		fs.read_int32(length);
-		
+
 		// position
 		fs.read_float(position.x);
 		fs.read_float(position.y);
 		fs.read_float(position.z);
-	
+
 		// rotation(pitch, yaw, roll in D3D coordinates)
 		// For now, this is (pitch, yaw, roll, notused) in radians.
 		// yaw,pitch,roll are in D3D coordinates.
@@ -6664,7 +6670,7 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 		fs.read_float(yaw);
 		fs.read_float(roll);
 		fs.read_float(notused);
-		euler_2_quat_d3d(q, ZZ_TO_RAD*yaw, ZZ_TO_RAD*pitch, ZZ_TO_RAD*roll);
+		euler_2_quat_d3d(q, ZZ_TO_RAD * yaw, ZZ_TO_RAD * pitch, ZZ_TO_RAD * roll);
 		rotation.x = q.x;
 		rotation.y = q.z; // d3d coordinates(right-hand) vs engine coordinates(left-hand)
 		rotation.z = q.y;
@@ -6685,9 +6691,9 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 
 		// load particle
 		HNODE part_node;
-		HNODE part = loadParticle( NULL, particle_path );
+		HNODE part = loadParticle(NULL, particle_path);
 		if (part) {
-			controlParticle( part, 1 );	// start
+			controlParticle(part, 1);	// start
 			if (use_motion && strcmp(particle_motion_name, "NULL")) {
 				HNODE mot = loadMotion(NULL, particle_motion_name, 1, ZZ_INTERP_LINEAR, ZZ_INTERP_LINEAR, 1.0f, 0);
 				zz_assert(mot);
@@ -6698,9 +6704,9 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 			}
 			setPosition(part_node, position.x, position.y, position.z);
 			setQuaternion(part_node, rotation.w, rotation.x, rotation.y, rotation.z);
-			linkNode( part_node, part );
+			linkNode(part_node, part);
 			if (is_link) {
-				linkNode( effect, part_node );
+				linkNode(effect, part_node);
 			}
 		}
 	}
@@ -6747,7 +6753,7 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 
 		// 6/2일 추가.. 애니매이션 파일 사용할꺼냐 말꺼냐..
 		fs.read_int32(use_animation);
-	
+
 		// Meshani Animation Name
 		read_string_from_effect(fs, morph_animation_path);
 
@@ -6756,19 +6762,19 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 
 		// Meshani Index in STB Table..
 		fs.read_int32(length);
-		
+
 		// position
 		fs.read_float(position.x);
 		fs.read_float(position.y);
 		fs.read_float(position.z);
-	
+
 		// rotation(pitch, yaw, roll in D3D coordinates)
 		// For now, this is (pitch, yaw, roll, notused) in radians
 		fs.read_float(pitch);
 		fs.read_float(yaw);
 		fs.read_float(roll);
 		fs.read_float(notused);
-		euler_2_quat_d3d(q, ZZ_TO_RAD*yaw, ZZ_TO_RAD*pitch, ZZ_TO_RAD*roll);
+		euler_2_quat_d3d(q, ZZ_TO_RAD * yaw, ZZ_TO_RAD * pitch, ZZ_TO_RAD * roll);
 		rotation.x = q.x;
 		rotation.y = q.z; // d3d coordinates(right-hand) vs engine coordinates(left-hand)
 		rotation.z = q.y;
@@ -6776,7 +6782,7 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 
 		// Delay
 		fs.read_int32(start_delay);
-	
+
 		// Loop Count
 		fs.read_int32(loop_count);
 
@@ -6793,44 +6799,44 @@ HNODE loadEffect ( ZSTRING pEffectName, ZSTRING pEffectFilePath )
 
 		HNODE hmesh = NULL, hmat = NULL, hmo = NULL;
 		HNODE hmorph = NULL;
-		hmesh = loadMesh( NULL, morph_mesh_path );
-		hmat = loadColormapMaterial( NULL, shader, morph_texture_path);
+		hmesh = loadMesh(NULL, morph_mesh_path);
+		hmat = loadColormapMaterial(NULL, shader, morph_texture_path);
 		if (morph_motion_path) {
-			hmo = loadMotion( NULL, morph_motion_path, 1, ZZ_INTERP_NONE, ZZ_INTERP_NONE, 1, 0 );
+			hmo = loadMotion(NULL, morph_motion_path, 1, ZZ_INTERP_NONE, ZZ_INTERP_NONE, 1, 0);
 		}
-		hmorph = loadMorpher( NULL, hmesh, hmo, hmat, light );
-		if (hmorph) {			
+		hmorph = loadMorpher(NULL, hmesh, hmo, hmat, light);
+		if (hmorph) {
 			HNODE htm = loadAnimatable(NULL, NULL, NULL, NULL, NULL);
-			linkNode( htm,    hmorph );
-			linkNode( effect, htm );
+			linkNode(htm, hmorph);
+			linkNode(effect, htm);
 
 			setPosition(htm, position.x, position.y, position.z);
 			setQuaternion(htm, rotation.w, rotation.x, rotation.y, rotation.z);
 
 			//controlAnimatable( htm, 0 ); // stop
-			controlAnimatable( hmorph, 0 ); // stop
-			
-			setMaterialUseAlpha( hmat, use_alpha );
-			setMaterialUseTwoSide( hmat, use_twoside );
-			setMaterialUseAlphaTest( hmat, use_alphatest );
-			setMaterialZTest( hmat, use_ztest );
-			setMaterialZWrite( hmat, use_zwrite );
+			controlAnimatable(hmorph, 0); // stop
+
+			setMaterialUseAlpha(hmat, use_alpha);
+			setMaterialUseTwoSide(hmat, use_twoside);
+			setMaterialUseAlphaTest(hmat, use_alphatest);
+			setMaterialZTest(hmat, use_ztest);
+			setMaterialZWrite(hmat, use_zwrite);
 			//setDrawPriority( hmorph, i );
-			setMaterialBlendTypeCustom ( hmat, src_blend, dest_blend, blend_op );
-			setRepeatCount( hmorph, loop_count );
-			setStartDelay( hmorph, start_delay );
-						
-			controlAnimatable( hmorph, 1 ); // start			
+			setMaterialBlendTypeCustom(hmat, src_blend, dest_blend, blend_op);
+			setRepeatCount(hmorph, loop_count);
+			setStartDelay(hmorph, start_delay);
+
+			controlAnimatable(hmorph, 1); // start			
 			//controlAnimatable( htm, 1 ); // start
 		}
 	}
 
-	insertToScene( effect );
+	insertToScene(effect);
 	return effect;
 }
 
 ZZ_SCRIPT
-ZSTRING getRealPath ( ZSTRING pPath )
+ZSTRING getRealPath(ZSTRING pPath)
 {
 	CHECK_INTERFACE(getRealPath);
 	//static char new_path[ZZ_MAX_STRING];
@@ -6840,10 +6846,10 @@ ZSTRING getRealPath ( ZSTRING pPath )
 }
 
 ZZ_SCRIPT
-int setMaterialUseSpecular ( HNODE hMaterial, int bUseSpecular )
+int setMaterialUseSpecular(HNODE hMaterial, int bUseSpecular)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialUseSpecular);
-	zz_material * mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
 
 	if (!mat) return 0;
 
@@ -6856,51 +6862,51 @@ int setMaterialUseSpecular ( HNODE hMaterial, int bUseSpecular )
 }
 
 ZZ_SCRIPT
-int setBillboardOneAxis ( HNODE hVisible, int bUseBillboard, int iRotationAxis, int iDirectionAxis )
+int setBillboardOneAxis(HNODE hVisible, int bUseBillboard, int iRotationAxis, int iDirectionAxis)
 {
 	CHECK_INTERFACE(setBillboardOneAxis);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
-	
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+
 	if (!vis) return 0;
-	
+
 	vis->set_billboard_one_axis(ISTRUE(bUseBillboard), iRotationAxis, iDirectionAxis);
-	
+
 	return 1;
 }
 
 ZZ_SCRIPT
-int setBillboard ( HNODE hVisible, int bUseBillboard )
+int setBillboard(HNODE hVisible, int bUseBillboard)
 {
 	CHECK_INTERFACE(setBillboardOneAxis);
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
-	
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+
 	if (!vis) return 0;
-	
+
 	vis->set_billboard_axis(ISTRUE(bUseBillboard), 2);
-	
+
 	//ZZ_LOG("interface: setBillboard(%s, %d)\n", vis->get_name(), bUseBillboard);
 	return 1;
 }
 
 
 ZZ_SCRIPT
-HNODE getTexture ( HNODE hMaterial, int iTextureIndex )
+HNODE getTexture(HNODE hMaterial, int iTextureIndex)
 {
 	CHECK_INTERFACE(getTexture);
-	zz_material * mat = reinterpret_cast<zz_material*>(hMaterial);
+	zz_material* mat = reinterpret_cast<zz_material*>(hMaterial);
 
 	if (!mat) return 0;
 
-	zz_texture * tex = mat->get_texture(iTextureIndex);
+	zz_texture* tex = mat->get_texture(iTextureIndex);
 	zz_assert(znzin && znzin->renderer);
 	zz_assert(znzin->renderer->is_a(ZZ_RUNTIME_TYPE(zz_renderer_d3d)));
 
-	zz_renderer_d3d * ren_d3d = static_cast<zz_renderer_d3d*>(znzin->renderer);
+	zz_renderer_d3d* ren_d3d = static_cast<zz_renderer_d3d*>(znzin->renderer);
 
 	if (!ren_d3d) {
 		return 0;
 	}
-	
+
 	zz_assert(tex->get_device_updated());
 
 	tex->lock_texture();
@@ -6913,11 +6919,11 @@ HNODE getTexture ( HNODE hMaterial, int iTextureIndex )
 }
 
 ZZ_SCRIPT
-void resetScreen ( void )
+void resetScreen(void)
 {
 	CHECK_INTERFACE(resetScreen);
 	if (znzin) {
-		zz_renderer_d3d * r = (zz_renderer_d3d*)(znzin->renderer);
+		zz_renderer_d3d* r = (zz_renderer_d3d*)(znzin->renderer);
 		if (r) {
 			r->cleanup();
 			r->initialize();
@@ -6926,41 +6932,41 @@ void resetScreen ( void )
 }
 
 ZZ_SCRIPT
-float getVisibleRadius ( HNODE hVisible, int bSelectSmaller )
+float getVisibleRadius(HNODE hVisible, int bSelectSmaller)
 {
 	CHECK_INTERFACE(getVisibleRadius);
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0.0f;
 
-	return vis->get_radius(ISTRUE(bSelectSmaller))*ZZ_SCALE_OUT;
+	return vis->get_radius(ISTRUE(bSelectSmaller)) * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-float getVisibleHeight ( HNODE hVisible )
+float getVisibleHeight(HNODE hVisible)
 {
 	CHECK_INTERFACE(getVisibleHeight);
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) return 0.0f;
-	
-	return vis->get_height()*ZZ_SCALE_OUT;
+
+	return vis->get_height() * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-int getModelFrontScript ( HNODE hModel )
+int getModelFrontScript(HNODE hModel)
 {
 	CHECK_INTERFACE(getModelFrontScript);
 	return getModelFront(hModel, float_array);
 }
 
 ZZ_DLL
-int getModelFront ( HNODE hModel, float fPositionXYZ_Out[3] )
+int getModelFront(HNODE hModel, float fPositionXYZ_Out[3])
 {
 	CHECK_INTERFACE(getModelFront);
 
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
@@ -6977,22 +6983,22 @@ int getModelFront ( HNODE hModel, float fPositionXYZ_Out[3] )
 	float radius;
 	radius = model->get_radius();
 
-	direction *= .5f*radius; // get front vector by radius
+	direction *= .5f * radius; // get front vector by radius
 	pos += direction; // get front position
-	
-	fPositionXYZ_Out[0] = pos.x*ZZ_SCALE_OUT;
-	fPositionXYZ_Out[1] = pos.y*ZZ_SCALE_OUT;
-	fPositionXYZ_Out[2] = pos.z*ZZ_SCALE_OUT;
+
+	fPositionXYZ_Out[0] = pos.x * ZZ_SCALE_OUT;
+	fPositionXYZ_Out[1] = pos.y * ZZ_SCALE_OUT;
+	fPositionXYZ_Out[2] = pos.z * ZZ_SCALE_OUT;
 
 	return 1;
 }
 
 ZZ_SCRIPT
-int getModelDirectionVector ( HNODE hModel, float fDirectionXYZ[3] )
+int getModelDirectionVector(HNODE hModel, float fDirectionXYZ[3])
 {
 	CHECK_INTERFACE(getModelDirectionVector);
 
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
@@ -7005,11 +7011,11 @@ int getModelDirectionVector ( HNODE hModel, float fDirectionXYZ[3] )
 }
 
 ZZ_DLL
-int getModelVelocityDirectionVector ( HNODE hModel, float fDirectionXYZ[3] )
+int getModelVelocityDirectionVector(HNODE hModel, float fDirectionXYZ[3])
 {
 	CHECK_INTERFACE(getModelDirectionVector);
 
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
@@ -7021,7 +7027,7 @@ int getModelVelocityDirectionVector ( HNODE hModel, float fDirectionXYZ[3] )
 }
 
 ZZ_SCRIPT
-int getModelDirectionVectorScript ( HNODE hModel )
+int getModelDirectionVectorScript(HNODE hModel)
 {
 	CHECK_INTERFACE(getModelDirectionVectorScript);
 
@@ -7029,11 +7035,11 @@ int getModelDirectionVectorScript ( HNODE hModel )
 }
 
 ZZ_SCRIPT
-int getVisibleSeethruMode ( HNODE hVisible )
+int getVisibleSeethruMode(HNODE hVisible)
 {
 	CHECK_INTERFACE(getVisibleSeethruMode);
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	zz_assert(vis);
 	if (!vis) return 0;
@@ -7042,19 +7048,19 @@ int getVisibleSeethruMode ( HNODE hVisible )
 }
 
 ZZ_SCRIPT
-void beginProfiler ( void )
+void beginProfiler(void)
 {
 	zz_profiler_begin();
 }
 
 ZZ_SCRIPT
-void endProfiler ( ZSTRING pProfilerName )
+void endProfiler(ZSTRING pProfilerName)
 {
 	zz_profiler_end(pProfilerName);
 }
 
 ZZ_SCRIPT
-float quaternionToModelDirection ( float fQuatW, float fQuatX, float fQuatY, float fQuatZ )
+float quaternionToModelDirection(float fQuatW, float fQuatX, float fQuatY, float fQuatZ)
 {
 	CHECK_INTERFACE(quaternionToModelDirection);
 	quat q(fQuatX, fQuatY, fQuatZ, fQuatW);
@@ -7064,7 +7070,7 @@ float quaternionToModelDirection ( float fQuatW, float fQuatX, float fQuatY, flo
 }
 
 ZZ_SCRIPT
-int setDelayedLoad ( int iDelayedLoad )
+int setDelayedLoad(int iDelayedLoad)
 {
 	CHECK_INTERFACE(setDelayedLoad);
 
@@ -7079,7 +7085,7 @@ int setDelayedLoad ( int iDelayedLoad )
 		}
 		state->use_delayed_loading = (iDelayedLoad == 1);
 	}
-	
+
 #ifdef ZZ_MATERIAL_LOADTEST
 	zz_material::loadtest_dump();
 #endif
@@ -7088,7 +7094,7 @@ int setDelayedLoad ( int iDelayedLoad )
 }
 
 ZZ_SCRIPT
-int setTextureLoadingFormat ( int iFormat )
+int setTextureLoadingFormat(int iFormat)
 {
 	CHECK_INTERFACE(setTextureLoadingFormat);
 	zz_assert(iFormat <= 2 && "setTextureLoadingFormat");
@@ -7098,22 +7104,22 @@ int setTextureLoadingFormat ( int iFormat )
 }
 
 ZZ_SCRIPT
-int setMaxSimultaneousBone ( int iMaxBone )
+int setMaxSimultaneousBone(int iMaxBone)
 {
 	CHECK_INTERFACE(setMaxSimultaneousBone);
 	zz_assert(iMaxBone <= 4 && "setMaxSimultaneousBone");
-	zz_assert(iMaxBone >= 1 && "setMaxSimultaneousBone" );
+	zz_assert(iMaxBone >= 1 && "setMaxSimultaneousBone");
 	state->max_simultaneous_bone = iMaxBone;
 	return 1;
 }
 
 ZZ_SCRIPT
-int setDisplayQualityLevel ( int iLevel )
+int setDisplayQualityLevel(int iLevel)
 {
 	CHECK_INTERFACE(setDisplayQualityLevel);
 	zz_assert(iLevel <= 5 && "setDisplayQualityLevel");
 	zz_assert(iLevel >= 0 && "setDisplayQualityLevel");
-	
+
 	ZZ_LOG("interface: dispqual(%d)\n", iLevel);
 
 	state->set_display_quality_level(iLevel);
@@ -7121,7 +7127,7 @@ int setDisplayQualityLevel ( int iLevel )
 }
 
 ZZ_SCRIPT
-int setFramerateRange ( int iMinFramerate, int iMaxFramerate )
+int setFramerateRange(int iMinFramerate, int iMaxFramerate)
 {
 	zz_assert(iMinFramerate > 0);
 	zz_assert(iMaxFramerate > 0);
@@ -7132,53 +7138,53 @@ int setFramerateRange ( int iMinFramerate, int iMaxFramerate )
 }
 
 ZZ_SCRIPT
-int useFileTimeStamp ( int bUse )
+int useFileTimeStamp(int bUse)
 {
 	state->use_file_time_stamp = ISTRUE(bUse);
 	return 1;
 }
 
 ZZ_SCRIPT
-int useMotionInterpolation ( int bUse )
+int useMotionInterpolation(int bUse)
 {
 	znzin->set_use_motion_interpolation(ISTRUE(bUse));
 	return 1;
 }
 
 ZZ_SCRIPT
-int setMotionInterpolationRange ( float fDistanceFromCamera )
+int setMotionInterpolationRange(float fDistanceFromCamera)
 {
-	fDistanceFromCamera *= 100.0f*ZZ_SCALE_IN; // 1meter = 100 centimeter
-	znzin->set_motion_interp_range(fDistanceFromCamera*fDistanceFromCamera);
+	fDistanceFromCamera *= 100.0f * ZZ_SCALE_IN; // 1meter = 100 centimeter
+	znzin->set_motion_interp_range(fDistanceFromCamera * fDistanceFromCamera);
 	return 1;
 }
 
 ZZ_SCRIPT
-int useVSync ( int bUseVSync )
+int useVSync(int bUseVSync)
 {
 	state->use_vsync = ISTRUE(bUseVSync);
 	return 1;
 }
 
 ZZ_SCRIPT
-int setMaterialTextureAddress ( HNODE hMaterial, int iStage, int iTextureAddress )
+int setMaterialTextureAddress(HNODE hMaterial, int iStage, int iTextureAddress)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialTextureAddress);
-	static zz_material * mat;
-	mat = reinterpret_cast<zz_material *>(hMaterial);
+	static zz_material* mat;
+	mat = reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	mat->set_texture_address(iStage, iTextureAddress);
 
 	//ZZ_LOG("interface: setMaterialTextureAddress(%s, %d)\n", mat->get_name(), iTextureAddress);
 	return 1;
 }
-	
+
 ZZ_SCRIPT
-int setMaterialUseLight ( HNODE hMaterial, int bUseLight )
+int setMaterialUseLight(HNODE hMaterial, int bUseLight)
 {
 	CHECK_INTERFACE_MATERIAL(setMaterialUseLight);
-	static zz_material * mat;
-	mat = reinterpret_cast<zz_material *>(hMaterial);
+	static zz_material* mat;
+	mat = reinterpret_cast<zz_material*>(hMaterial);
 	zz_assert(mat);
 	mat->set_use_light(ISTRUE(bUseLight));
 
@@ -7186,13 +7192,13 @@ int setMaterialUseLight ( HNODE hMaterial, int bUseLight )
 }
 
 ZZ_SCRIPT
-HNODE getParent ( HNODE hChild )
+HNODE getParent(HNODE hChild)
 {
 	CHECK_INTERFACE(getParent);
-	zz_node * child = reinterpret_cast<zz_node*>(hChild);
+	zz_node* child = reinterpret_cast<zz_node*>(hChild);
 	if (!child) return 0;
 
-	zz_node * parent = child->get_parent();
+	zz_node* parent = child->get_parent();
 
 	if (parent->is_a(ZZ_RUNTIME_TYPE(zz_manager))) {
 		return 0;
@@ -7201,14 +7207,14 @@ HNODE getParent ( HNODE hChild )
 }
 
 ZZ_SCRIPT
-int useDebugDisplay ( int bUseDebugDisplay )
+int useDebugDisplay(int bUseDebugDisplay)
 {
 	state->use_debug_display = ISTRUE(bUseDebugDisplay);
 	return 1;
 }
 
 ZZ_SCRIPT
-int setLazyBufferSize ( int iTextureSize, int iNormalMeshSize, int iTerrainMeshSize, int iOceanMeshSize )
+int setLazyBufferSize(int iTextureSize, int iNormalMeshSize, int iTerrainMeshSize, int iOceanMeshSize)
 {
 	zz_assert(znzin);
 	zz_assert(state);
@@ -7221,23 +7227,23 @@ int setLazyBufferSize ( int iTextureSize, int iNormalMeshSize, int iTerrainMeshS
 	znzin->meshes->set_lazy(state->lazy_mesh_size = iNormalMeshSize);
 	znzin->terrain_meshes->set_lazy(state->lazy_terrain_mesh_size = iTerrainMeshSize);
 	znzin->ocean_meshes->set_lazy(state->lazy_ocean_mesh_size = iOceanMeshSize);
-	
+
 	return 1;
 }
 
 ZZ_SCRIPT
-HNODE loadTexture ( 	ZSTRING pTextureName, ZSTRING pTextureFileName, int iMipLevels, int bUseFilter )
+HNODE loadTexture(ZSTRING pTextureName, ZSTRING pTextureFileName, int iMipLevels, int bUseFilter)
 {
-	return loadTextureWithPool( pTextureName, pTextureFileName, iMipLevels, bUseFilter, 
-		zz_device_resource::ZZ_POOL_MANAGED );
+	return loadTextureWithPool(pTextureName, pTextureFileName, iMipLevels, bUseFilter,
+		zz_device_resource::ZZ_POOL_MANAGED);
 }
 
 ZZ_SCRIPT
-HNODE loadTextureWithPool ( ZSTRING pTextureName, ZSTRING pTextureFileName, int iMipLevels, int bUseFilter, int iPoolType )
+HNODE loadTextureWithPool(ZSTRING pTextureName, ZSTRING pTextureFileName, int iMipLevels, int bUseFilter, int iPoolType)
 {
 	CHECK_INTERFACE(loadTextureWithPool);
 
-	zz_texture * tex = NULL;
+	zz_texture* tex = NULL;
 
 	if (!pTextureFileName) {
 		ZZ_LOG("interface: loadTexture(%s) failed. no texture file name specified\n", pTextureFileName);
@@ -7259,14 +7265,14 @@ HNODE loadTextureWithPool ( ZSTRING pTextureName, ZSTRING pTextureFileName, int 
 	}
 
 	tex = (zz_texture*)znzin->textures->spawn(pTextureName, ZZ_RUNTIME_TYPE(zz_texture), false /* not to autoload */);
-	
+
 	zz_assert(tex);
 
 	bool for_image = true;
 	char texfilename[ZZ_MAX_STRING] = "";
 	zz_path::to_dos(texfilename, pTextureFileName);
 
-	tex->set_property(texfilename, 0, 0, false /* non-dynamic */, iMipLevels, ISTRUE(bUseFilter), 
+	tex->set_property(texfilename, 0, 0, false /* non-dynamic */, iMipLevels, ISTRUE(bUseFilter),
 		static_cast<zz_device_resource::zz_resource_pool>(iPoolType), ZZ_FMT_UNKNOWN,
 		for_image);
 
@@ -7285,7 +7291,7 @@ HNODE loadTextureWithPool ( ZSTRING pTextureName, ZSTRING pTextureFileName, int 
 }
 
 ZZ_SCRIPT
-int unloadTexture ( HNODE hTexture )
+int unloadTexture(HNODE hTexture)
 {
 	CHECK_INTERFACE(unloadTexture);
 
@@ -7293,9 +7299,9 @@ int unloadTexture ( HNODE hTexture )
 }
 
 ZZ_SCRIPT
-HNODE getTexturePointer ( HNODE hTexture )
+HNODE getTexturePointer(HNODE hTexture)
 {
-	zz_texture * tex = reinterpret_cast<zz_texture*>(hTexture);
+	zz_texture* tex = reinterpret_cast<zz_texture*>(hTexture);
 
 	if (!tex) return 0;
 
@@ -7316,13 +7322,13 @@ HNODE getTexturePointer ( HNODE hTexture )
 
 
 ZZ_SCRIPT
-HNODE loadFont ( ZSTRING pFontIDName, ZSTRING pFontName, int iFontCharset, int iFontSize, int iBold, int iItalic, int iColorR, int iColorG, int iColorB, int iColorA )
+HNODE loadFont(ZSTRING pFontIDName, ZSTRING pFontName, int iFontCharset, int iFontSize, int iBold, int iItalic, int iColorR, int iColorG, int iColorB, int iColorA)
 {
 	CHECK_INTERFACE_FONT(loadFont);
 	zz_assert(pFontIDName);
 	zz_assert(pFontName);
-	
-	zz_font * font = NULL;
+
+	zz_font* font = NULL;
 	if (pFontIDName) {
 		if (znzin->fonts->find(pFontIDName)) {
 			ZZ_LOG("interface: loadFont(%s, %s) failed. already exists.\n", pFontIDName, pFontName);
@@ -7330,15 +7336,15 @@ HNODE loadFont ( ZSTRING pFontIDName, ZSTRING pFontName, int iFontCharset, int i
 		}
 	}
 
-	font = (zz_font *)znzin->fonts->spawn(pFontIDName, ZZ_RUNTIME_TYPE(zz_font_d3d), false /* not to autoload */ );
+	font = (zz_font*)znzin->fonts->spawn(pFontIDName, ZZ_RUNTIME_TYPE(zz_font_d3d), false /* not to autoload */);
 
 	zz_assert(font);
 	zz_assert(iFontSize > 0);
 
 	font->set_font_property(
-		pFontName, 
+		pFontName,
 		(unsigned char)iFontCharset,
-		iFontSize, 
+		iFontSize,
 		ZZ_COLOR32_ARGB(iColorA, iColorR, iColorG, iColorB),
 		ZZ_COLOR32_ARGB(255, 0, 0, 0),
 		//ISTRUE(iItalic), ISTRUE(iBold), zz_font::OUTLINE_TYPE_SIMPLE); // zhotest
@@ -7349,11 +7355,11 @@ HNODE loadFont ( ZSTRING pFontIDName, ZSTRING pFontName, int iFontCharset, int i
 }
 
 ZZ_DLL
-HNODE loadFontOutline ( ZSTRING pFontIDName, ZSTRING pFontName, int iFontCharset, int iFontSize, int iBold, int iItalic, int iOutlineType, ZZ_COLOR ColorText, ZZ_COLOR ColorOutline )
+HNODE loadFontOutline(ZSTRING pFontIDName, ZSTRING pFontName, int iFontCharset, int iFontSize, int iBold, int iItalic, int iOutlineType, ZZ_COLOR ColorText, ZZ_COLOR ColorOutline)
 {
 	CHECK_INTERFACE_FONT(loadFont);
 
-	zz_font * font = NULL;
+	zz_font* font = NULL;
 
 	if (pFontIDName) {
 		if (znzin->fonts->find(pFontIDName)) {
@@ -7362,18 +7368,18 @@ HNODE loadFontOutline ( ZSTRING pFontIDName, ZSTRING pFontName, int iFontCharset
 		}
 	}
 
-	font = (zz_font *)znzin->fonts->spawn(pFontIDName, ZZ_RUNTIME_TYPE(zz_font_d3d), false /* not to autoload */ );
+	font = (zz_font*)znzin->fonts->spawn(pFontIDName, ZZ_RUNTIME_TYPE(zz_font_d3d), false /* not to autoload */);
 
 	zz_assert(font);
 
 	font->set_font_property(
 		pFontName,
 		(unsigned char)iFontCharset,
-		iFontSize, 
+		iFontSize,
 		ColorText,
 		ColorOutline,
 		ISTRUE(iItalic), ISTRUE(iBold), static_cast<zz_font::zz_outline_type>(iOutlineType));
-	
+
 	font->set_cache_property(1, 256, 256); // zhotest
 
 	znzin->fonts->flush_entrance(font); // load immediately
@@ -7384,7 +7390,7 @@ HNODE loadFontOutline ( ZSTRING pFontIDName, ZSTRING pFontName, int iFontCharset
 
 
 ZZ_SCRIPT
-int unloadFont ( HNODE hFont )
+int unloadFont(HNODE hFont)
 {
 	CHECK_INTERFACE_FONT(unloadFont);
 	return unloadNode(hFont);
@@ -7402,10 +7408,10 @@ int unloadFont ( HNODE hFont )
 
 
 ZZ_DLL
-int setFontCache ( HNODE hFont, int iNumTextures, int iTextureWidth, int iTextureHeight )
+int setFontCache(HNODE hFont, int iNumTextures, int iTextureWidth, int iTextureHeight)
 {
 	CHECK_INTERFACE_FONT(setFontCache);
-	
+
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
 
 	font->set_cache_property(iNumTextures, iTextureWidth, iTextureHeight);
@@ -7414,7 +7420,7 @@ int setFontCache ( HNODE hFont, int iNumTextures, int iTextureWidth, int iTextur
 }
 
 ZZ_SCRIPT
-int setFontColor ( HNODE hFont, int iRed, int iGreen, int iBlue, int iAlpha )
+int setFontColor(HNODE hFont, int iRed, int iGreen, int iBlue, int iAlpha)
 {
 	CHECK_INTERFACE_FONT(setFontColor);
 
@@ -7429,7 +7435,7 @@ int setFontColor ( HNODE hFont, int iRed, int iGreen, int iBlue, int iAlpha )
 /// @iRed/iGreen/iBlue/iAlpha 0-255 사이의 정수값
 /// @return 성공하면 1, 실패하면 0
 ZZ_SCRIPT
-int setFontOutlineColor ( HNODE hFont, int iRed, int iGreen, int iBlue, int iAlpha )
+int setFontOutlineColor(HNODE hFont, int iRed, int iGreen, int iBlue, int iAlpha)
 {
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
 
@@ -7439,14 +7445,14 @@ int setFontOutlineColor ( HNODE hFont, int iRed, int iGreen, int iBlue, int iAlp
 }
 
 ZZ_DLL
-ZZ_SIZE getFontTextExtent ( HNODE hFont, ZSTRING pText )
+ZZ_SIZE getFontTextExtent(HNODE hFont, ZSTRING pText)
 {
 	CHECK_INTERFACE_FONT(getFontStringWidth);
 
 	ZZ_SIZE extent;
 	extent.cx = 0;
 	extent.cy = 0;
-	
+
 	ZZ_CHECKFONT_MACRO(hFont, font, extent);
 
 	font->get_text_extent(pText, &extent);
@@ -7455,7 +7461,7 @@ ZZ_SIZE getFontTextExtent ( HNODE hFont, ZSTRING pText )
 }
 
 ZZ_SCRIPT
-int getFontHeight ( HNODE hFont )
+int getFontHeight(HNODE hFont)
 {
 	CHECK_INTERFACE_FONT(getFontStringWidth);
 
@@ -7465,9 +7471,9 @@ int getFontHeight ( HNODE hFont )
 }
 
 ZZ_SCRIPT
-HNODE loadText ( HNODE hFont, int iX, int iY, ZSTRING pMessage )
+HNODE loadText(HNODE hFont, int iX, int iY, ZSTRING pMessage)
 {
-	CHECK_INTERFACE_FONT(loadText );
+	CHECK_INTERFACE_FONT(loadText);
 
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
 
@@ -7477,9 +7483,9 @@ HNODE loadText ( HNODE hFont, int iX, int iY, ZSTRING pMessage )
 }
 
 ZZ_SCRIPT
-int unloadText ( HNODE hFont, HNODE hText )
+int unloadText(HNODE hFont, HNODE hText)
 {
-	CHECK_INTERFACE_FONT(unloadText );
+	CHECK_INTERFACE_FONT(unloadText);
 
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
 
@@ -7489,7 +7495,7 @@ int unloadText ( HNODE hFont, HNODE hText )
 }
 
 ZZ_SCRIPT
-int unloadAllText ( HNODE hFont )
+int unloadAllText(HNODE hFont)
 {
 	CHECK_INTERFACE_FONT(unloadAllText);
 
@@ -7502,7 +7508,7 @@ int unloadAllText ( HNODE hFont )
 }
 
 ZZ_SCRIPT
-int drawFontScript ( HNODE hFont, int iX, int iY, ZSTRING pMessage )
+int drawFontScript(HNODE hFont, int iX, int iY, ZSTRING pMessage)
 {
 	CHECK_INTERFACE_FONT(drawFontScript);
 
@@ -7520,14 +7526,14 @@ int drawFontScript ( HNODE hFont, int iX, int iY, ZSTRING pMessage )
 }
 
 ZZ_SCRIPT
-int beginSprite ( int iFlag )
+int beginSprite(int iFlag)
 {
 	CHECK_INTERFACE_SPRITE(beginSprite);
 
 	zz_assert(znzin->renderer->is_a(ZZ_RUNTIME_TYPE(zz_renderer_d3d)));
-	zz_renderer_d3d * r = (zz_renderer_d3d*)znzin->renderer;
+	zz_renderer_d3d* r = (zz_renderer_d3d*)znzin->renderer;
 
-	if (!r->begin_sprite(iFlag, "beginSprite")) 
+	if (!r->begin_sprite(iFlag, "beginSprite"))
 		return 0;
 	r->init_sprite_transform(state->buffer_width, state->buffer_height);
 	return 1;
@@ -7535,7 +7541,7 @@ int beginSprite ( int iFlag )
 
 
 ZZ_SCRIPT
-int endSprite ( void )
+int endSprite(void)
 {
 	CHECK_INTERFACE_SPRITE(endSprite);
 
@@ -7544,67 +7550,67 @@ int endSprite ( void )
 }
 
 ZZ_DLL
-int drawSprite ( HNODE hTexture, 
-	const ZZ_RECT * pSrcRect,
-	const ZZ_VECTOR *pCenter,
-	const ZZ_VECTOR *pPosition,
+int drawSprite(HNODE hTexture,
+	const ZZ_RECT* pSrcRect,
+	const ZZ_VECTOR* pCenter,
+	const ZZ_VECTOR* pPosition,
 	const ZZ_COLOR color
 )
 {
 	CHECK_INTERFACE_SPRITE(drawSprite);
 
-	zz_texture * tex = reinterpret_cast<zz_texture*>(hTexture);
+	zz_texture* tex = reinterpret_cast<zz_texture*>(hTexture);
 
 	if (!tex) return 0;
 
 	zz_assert(znzin->renderer->is_a(ZZ_RUNTIME_TYPE(zz_renderer_d3d)));
-	bool ret = ((zz_renderer_d3d*)znzin->renderer)->draw_sprite(tex, (const zz_rect *)(pSrcRect),
-		(const vec3 *)(pCenter), (const vec3 *)(pPosition),
+	bool ret = ((zz_renderer_d3d*)znzin->renderer)->draw_sprite(tex, (const zz_rect*)(pSrcRect),
+		(const vec3*)(pCenter), (const vec3*)(pPosition),
 		(color32)color);
 
 	return ret ? 1 : 0;
 }
 
 ZZ_DLL
-int drawSpriteCover ( HNODE hTexture, 
-	const ZZ_RECT * pSrcRect,
-	const ZZ_VECTOR *pCenter,
-	const ZZ_VECTOR *pPosition,
-	const ZZ_COLOR origin_color, 
+int drawSpriteCover(HNODE hTexture,
+	const ZZ_RECT* pSrcRect,
+	const ZZ_VECTOR* pCenter,
+	const ZZ_VECTOR* pPosition,
+	const ZZ_COLOR origin_color,
 	const ZZ_COLOR cover_color,
 	float value
 )
 {
 	CHECK_INTERFACE_SPRITE(drawSprite);
 
-	zz_texture * tex = reinterpret_cast<zz_texture*>(hTexture);
+	zz_texture* tex = reinterpret_cast<zz_texture*>(hTexture);
 
 	if (!tex) return 0;
 
 	zz_assert(znzin->renderer->is_a(ZZ_RUNTIME_TYPE(zz_renderer_d3d)));
-	bool ret = ((zz_renderer_d3d*)znzin->renderer)->draw_sprite_cover(tex, (const zz_rect *)(pSrcRect),
-		(const vec3 *)(pCenter), (const vec3 *)(pPosition),
-		(color32)origin_color,(color32)cover_color,value);
+	bool ret = ((zz_renderer_d3d*)znzin->renderer)->draw_sprite_cover(tex, (const zz_rect*)(pSrcRect),
+		(const vec3*)(pCenter), (const vec3*)(pPosition),
+		(color32)origin_color, (color32)cover_color, value);
 
 	return ret ? 1 : 0;
 }
 
 ZZ_DLL
-int getSpriteTextureColor(HNODE hTexture,  
+int getSpriteTextureColor(HNODE hTexture,
 	int iMouseX, int iMouseY,
-	const ZZ_RECT * pSrcRect,
-	const ZZ_VECTOR *pCenter,
-	const ZZ_VECTOR *pPosition,
-	D3DXCOLOR *color) 
+	const ZZ_RECT* pSrcRect,
+	const ZZ_VECTOR* pCenter,
+	const ZZ_VECTOR* pPosition,
+	D3DXCOLOR* color)
 {
 	CHECK_INTERFACE_SPRITE(drawSprite);
-	
+
 	color->r = color->g = color->b = color->a = 0;
-	
-	zz_texture * tex = reinterpret_cast<zz_texture*>(hTexture);
+
+	zz_texture* tex = reinterpret_cast<zz_texture*>(hTexture);
 	if (!tex) return 0;
 
-	zz_renderer_d3d * r = (zz_renderer_d3d*)(znzin->renderer);
+	zz_renderer_d3d* r = (zz_renderer_d3d*)(znzin->renderer);
 	LPD3DXSPRITE sprite = r->get_sprite();
 	D3DXMATRIX m;
 	D3DXVECTOR2 buffer_v, buffer_length;
@@ -7612,9 +7618,9 @@ int getSpriteTextureColor(HNODE hTexture,
 	int xx, yy;
 	zz_rect rect_;
 	ZZ_VECTOR center_;
-	ZZ_VECTOR position_;	
+	ZZ_VECTOR position_;
 
-	if(pSrcRect == NULL)
+	if (pSrcRect == NULL)
 	{
 		rect_.left = 0;
 		rect_.right = tex->get_width();
@@ -7626,7 +7632,7 @@ int getSpriteTextureColor(HNODE hTexture,
 		rect_ = *pSrcRect;
 	}
 
-	if( pCenter == NULL)
+	if (pCenter == NULL)
 	{
 		center_.x = 0.0f;
 		center_.y = 0.0f;
@@ -7636,9 +7642,9 @@ int getSpriteTextureColor(HNODE hTexture,
 	{
 		center_ = *pCenter;
 	}
-	
 
-	if( pPosition == NULL)
+
+	if (pPosition == NULL)
 	{
 		position_.x = 0.0f;
 		position_.y = 0.0f;
@@ -7651,149 +7657,149 @@ int getSpriteTextureColor(HNODE hTexture,
 
 	sprite->GetTransform(&m);
 
-	buffer_length.x =  (-rect_.left + rect_.right) * 0.5f;
-	buffer_length.y =  (-rect_.top + rect_.bottom) * 0.5f; 
-	
-	buffer_v.x = position_.x + ( buffer_length.x - center_.x);
-	buffer_v.y = position_.y + ( buffer_length.y - center_.y);
+	buffer_length.x = (-rect_.left + rect_.right) * 0.5f;
+	buffer_length.y = (-rect_.top + rect_.bottom) * 0.5f;
+
+	buffer_v.x = position_.x + (buffer_length.x - center_.x);
+	buffer_v.y = position_.y + (buffer_length.y - center_.y);
 
 	center.x = buffer_v.x * m._11 + m._41;
 	center.y = buffer_v.y * m._22 + m._42;
-	
+
 	length.x = buffer_length.x * m._11;
 	length.y = buffer_length.y * m._22;
-	 
-	xx =  int( (iMouseX- center.x) * (buffer_length.x / length.x) +  (rect_.left + rect_.right) * 0.5f); 
-	yy =  int( (iMouseY- center.y) * (buffer_length.y / length.y) +  (rect_.top + rect_.bottom) * 0.5f);
 
-	
-	if( (xx < rect_.left) || (xx > rect_.right) || (yy < rect_.top) || (yy > rect_.bottom))
+	xx = int((iMouseX - center.x) * (buffer_length.x / length.x) + (rect_.left + rect_.right) * 0.5f);
+	yy = int((iMouseY - center.y) * (buffer_length.y / length.y) + (rect_.top + rect_.bottom) * 0.5f);
+
+
+	if ((xx < rect_.left) || (xx > rect_.right) || (yy < rect_.top) || (yy > rect_.bottom))
 		return 0;
-	
+
 	zz_handle tex_handle = tex->get_texture_handle();
 	LPDIRECT3DTEXTURE9 d3d_tex = r->get_texture(tex_handle);
-		
+
 	D3DSURFACE_DESC d3dsd;
-	d3d_tex->GetLevelDesc( 0, &d3dsd );
+	d3d_tex->GetLevelDesc(0, &d3dsd);
 
 	D3DLOCKED_RECT rect;
-	d3d_tex->LockRect( 0, &rect, NULL, D3DLOCK_READONLY );
+	d3d_tex->LockRect(0, &rect, NULL, D3DLOCK_READONLY);
 
 	int width, height;
 
 	width = d3dsd.Width;
 	height = d3dsd.Height;
-	
-	
-	
-	if(d3dsd.Format == D3DFMT_A8B8G8R8)
+
+
+
+	if (d3dsd.Format == D3DFMT_A8B8G8R8)
 	{
 		BYTE* Bits = (BYTE*)rect.pBits;
-		
-		color->r = (float)Bits[ (yy*width + xx)*4];
-		color->g = (float)Bits[ (yy*width + xx)*4 + 1];
-		color->b = (float)Bits[ (yy*width + xx)*4 + 2];
-		color->a = (float)Bits[ (yy*width + xx)*4 + 3];
+
+		color->r = (float)Bits[(yy * width + xx) * 4];
+		color->g = (float)Bits[(yy * width + xx) * 4 + 1];
+		color->b = (float)Bits[(yy * width + xx) * 4 + 2];
+		color->a = (float)Bits[(yy * width + xx) * 4 + 3];
 
 	}
-	else if(d3dsd.Format == D3DFMT_X8R8G8B8)
+	else if (d3dsd.Format == D3DFMT_X8R8G8B8)
 	{
 		BYTE* Bits = (BYTE*)rect.pBits;
-		
-		color->b = (float)Bits[ (yy*width + xx)*4];
-		color->g = (float)Bits[ (yy*width + xx)*4 + 1];
-		color->r = (float)Bits[ (yy*width + xx)*4 + 2];
-		color->a = (float)Bits[ (yy*width + xx)*4 + 3];
+
+		color->b = (float)Bits[(yy * width + xx) * 4];
+		color->g = (float)Bits[(yy * width + xx) * 4 + 1];
+		color->r = (float)Bits[(yy * width + xx) * 4 + 2];
+		color->a = (float)Bits[(yy * width + xx) * 4 + 3];
 	}
-	else if(d3dsd.Format == D3DFMT_A4R4G4B4)
+	else if (d3dsd.Format == D3DFMT_A4R4G4B4)
 	{
-		WORD * Bits = (WORD*)rect.pBits;
+		WORD* Bits = (WORD*)rect.pBits;
 		WORD buffer_color[4];
 		WORD buffer_b;
-		 
-		buffer_color[0] = (Bits[yy*width + xx] >> 12);
-		
-		buffer_b = (Bits[yy*width + xx] >> 8);
+
+		buffer_color[0] = (Bits[yy * width + xx] >> 12);
+
+		buffer_b = (Bits[yy * width + xx] >> 8);
 		buffer_color[1] = (buffer_b & 0x000f);
 
-		buffer_b = (Bits[yy*width + xx] >> 4);
+		buffer_b = (Bits[yy * width + xx] >> 4);
 		buffer_color[2] = (buffer_b & 0x000f);
 
-		buffer_b = (Bits[yy*width + xx]);
+		buffer_b = (Bits[yy * width + xx]);
 		buffer_color[3] = (buffer_b & 0x000f);
-		
+
 		color->b = (float)buffer_color[3];
 		color->g = (float)buffer_color[2];
 		color->r = (float)buffer_color[1];
 		color->a = (float)buffer_color[0];
 
-	
+
 	}
-	else if( d3dsd.Format == D3DFMT_A1R5G5B5 )
+	else if (d3dsd.Format == D3DFMT_A1R5G5B5)
 	{
-		WORD * Bits = (WORD*)rect.pBits;
+		WORD* Bits = (WORD*)rect.pBits;
 
 		WORD buffer_color[4];
 		WORD buffer_b;
-		 
-		buffer_color[0] = (Bits[yy*width + xx] >> 15);
-		
-		buffer_b = (Bits[yy*width + xx] >> 10);
+
+		buffer_color[0] = (Bits[yy * width + xx] >> 15);
+
+		buffer_b = (Bits[yy * width + xx] >> 10);
 		buffer_color[1] = (buffer_b & 0x001f);
 
-		buffer_b = (Bits[yy*width + xx] >> 5);
+		buffer_b = (Bits[yy * width + xx] >> 5);
 		buffer_color[2] = (buffer_b & 0x001f);
 
-		buffer_b = (Bits[yy*width + xx]);
+		buffer_b = (Bits[yy * width + xx]);
 		buffer_color[3] = (buffer_b & 0x001f);
-		
+
 		color->b = (float)buffer_color[3];
 		color->g = (float)buffer_color[2];
 		color->r = (float)buffer_color[1];
 		color->a = (float)buffer_color[0];
 
-	
+
 	}
-	else if( d3dsd.Format == D3DFMT_R5G6B5)
+	else if (d3dsd.Format == D3DFMT_R5G6B5)
 	{
-		WORD * Bits = (WORD*)rect.pBits;
-	
+		WORD* Bits = (WORD*)rect.pBits;
+
 		WORD buffer_color[4];
 		WORD buffer_b;
-		 
-		buffer_color[0] = (Bits[yy*width + xx] >> 11);
-		
-		buffer_b = (Bits[yy*width + xx] >> 5);
+
+		buffer_color[0] = (Bits[yy * width + xx] >> 11);
+
+		buffer_b = (Bits[yy * width + xx] >> 5);
 		buffer_color[1] = (buffer_b & 0x003f);
 
-		buffer_b = (Bits[yy*width + xx]);
+		buffer_b = (Bits[yy * width + xx]);
 		buffer_color[2] = (buffer_b & 0x001f);
-		
+
 		color->b = (float)buffer_color[2];
 		color->g = (float)buffer_color[1];
 		color->r = (float)buffer_color[0];
-	}	
-	else if( d3dsd.Format == D3DFMT_X1R5G5B5)
+	}
+	else if (d3dsd.Format == D3DFMT_X1R5G5B5)
 	{
-		WORD * Bits = (WORD*)rect.pBits;
-	
+		WORD* Bits = (WORD*)rect.pBits;
+
 		WORD buffer_color[4];
 		WORD buffer_b;
-		 
-		buffer_b = (Bits[yy*width + xx] >> 10);
-		buffer_color[0] = (buffer_b & 0x001f); 
 
-		buffer_b = (Bits[yy*width + xx] >> 5);
+		buffer_b = (Bits[yy * width + xx] >> 10);
+		buffer_color[0] = (buffer_b & 0x001f);
+
+		buffer_b = (Bits[yy * width + xx] >> 5);
 		buffer_color[1] = (buffer_b & 0x001f);
 
-		buffer_b = (Bits[yy*width + xx]);
+		buffer_b = (Bits[yy * width + xx]);
 		buffer_color[2] = (buffer_b & 0x001f);
-		
+
 		color->b = (float)buffer_color[2];
 		color->g = (float)buffer_color[1];
 		color->r = (float)buffer_color[0];
-	}	
-	
+	}
+
 	d3d_tex->UnlockRect(0);
 
 	return 1;
@@ -7802,25 +7808,25 @@ int getSpriteTextureColor(HNODE hTexture,
 
 
 ZZ_DLL
-int inputSpriteSFX ( HNODE hTexture, 
-	const ZZ_RECT * pSrcRect,
-	const ZZ_VECTOR *pCenter,
-	const ZZ_VECTOR *pPosition,
-	const ZZ_COLOR color, 
+int inputSpriteSFX(HNODE hTexture,
+	const ZZ_RECT* pSrcRect,
+	const ZZ_VECTOR* pCenter,
+	const ZZ_VECTOR* pPosition,
+	const ZZ_COLOR color,
 	float fade_time1,
 	float fade_time2,
 	float max_time
 )
 {
-	zz_texture * tex = reinterpret_cast<zz_texture*>(hTexture);
+	zz_texture* tex = reinterpret_cast<zz_texture*>(hTexture);
 
 	if (!tex) return 0;
 
-	if( (fade_time1 > fade_time2) || (fade_time1 > max_time) || (fade_time2 > max_time))
+	if ((fade_time1 > fade_time2) || (fade_time1 > max_time) || (fade_time2 > max_time))
 		return 0;
-	
-	znzin->sprite_sfx.input_sprite_sfx_element(tex, (const zz_rect *)(pSrcRect),
-		(const vec3 *)(pCenter), (const vec3 *)(pPosition), (color32)color, fade_time1,fade_time2, max_time);
+
+	znzin->sprite_sfx.input_sprite_sfx_element(tex, (const zz_rect*)(pSrcRect),
+		(const vec3*)(pCenter), (const vec3*)(pPosition), (color32)color, fade_time1, fade_time2, max_time);
 	return 1;
 }
 
@@ -7843,8 +7849,8 @@ ZZ_DLL
 void pauseSpriteSFX(bool onoff)
 {
 	zz_assert(znzin);
-	
-	if(onoff)
+
+	if (onoff)
 		znzin->sprite_sfx.pause_on();
 	else
 		znzin->sprite_sfx.pause_off();
@@ -7855,7 +7861,7 @@ ZZ_DLL
 bool getSpriteSFXPauseOnOff()
 {
 	zz_assert(znzin);
-	
+
 	return znzin->sprite_sfx.get_pause_onoff();
 }
 
@@ -7864,14 +7870,14 @@ ZZ_DLL
 HNODE getSpriteSFXCurrentTexNode()
 {
 	zz_assert(znzin);
-	if(!(znzin->sprite_sfx.get_play_onoff()))
+	if (!(znzin->sprite_sfx.get_play_onoff()))
 		return NULL;
 	else
 		return reinterpret_cast<HNODE>(znzin->sprite_sfx.sfx_tex);
 }
 
 ZZ_SCRIPT
-int flushSprite ( void )
+int flushSprite(void)
 {
 	CHECK_INTERFACE_SPRITE(flushSprite);
 
@@ -7880,7 +7886,7 @@ int flushSprite ( void )
 }
 
 ZZ_DLL
-int getTransformSprite ( float * d3d_tm_4x4 )
+int getTransformSprite(float* d3d_tm_4x4)
 {
 	CHECK_INTERFACE_SPRITE(getTransformSprite);
 
@@ -7889,7 +7895,7 @@ int getTransformSprite ( float * d3d_tm_4x4 )
 }
 
 ZZ_DLL
-int setTransformSprite ( const float * d3d_tm_4x4 )
+int setTransformSprite(const float* d3d_tm_4x4)
 {
 	CHECK_INTERFACE_SPRITE(setTransformSprite);
 
@@ -7899,7 +7905,7 @@ int setTransformSprite ( const float * d3d_tm_4x4 )
 }
 
 ZZ_SCRIPT
-int drawFontLater ( HNODE hFont, int iX, int iY, ZSTRING pMsg)
+int drawFontLater(HNODE hFont, int iX, int iY, ZSTRING pMsg)
 {
 	CHECK_INTERFACE_FONT(drawFontLater);
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
@@ -7909,7 +7915,7 @@ int drawFontLater ( HNODE hFont, int iX, int iY, ZSTRING pMsg)
 }
 
 ZZ_DLL
-int drawFont ( HNODE hFont, int bUseSprite, int iX, int iY, const char * pMsg)
+int drawFont(HNODE hFont, int bUseSprite, int iX, int iY, const char* pMsg)
 {
 	CHECK_INTERFACE_FONT(drawFont);
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
@@ -7919,7 +7925,7 @@ int drawFont ( HNODE hFont, int bUseSprite, int iX, int iY, const char * pMsg)
 }
 
 ZZ_DLL
-int drawFont ( HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Color, const char * pMsg)
+int drawFont(HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Color, const char* pMsg)
 {
 	CHECK_INTERFACE_FONT(drawFont);
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
@@ -7930,7 +7936,7 @@ int drawFont ( HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Color, cons
 }
 
 ZZ_DLL
-int drawFontOutLine ( HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Color, ZZ_COLOR OutLineColor, const char * pMsg)
+int drawFontOutLine(HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Color, ZZ_COLOR OutLineColor, const char* pMsg)
 {
 	CHECK_INTERFACE_FONT(drawFont);
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
@@ -7942,7 +7948,7 @@ int drawFontOutLine ( HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Colo
 }
 
 ZZ_DLL
-int drawFont ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, const char * pMsg)
+int drawFont(HNODE hFont, int bUseSprite, ZZ_RECT* pRect, const char* pMsg)
 {
 	CHECK_INTERFACE_FONT(drawFont);
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
@@ -7953,7 +7959,7 @@ int drawFont ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, const char * pMsg)
 }
 
 ZZ_DLL
-int drawFont ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, ZZ_DWORD dwFormat, const char * pMsg)
+int drawFont(HNODE hFont, int bUseSprite, ZZ_RECT* pRect, ZZ_DWORD dwFormat, const char* pMsg)
 {
 	CHECK_INTERFACE_FONT(drawFont);
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
@@ -7963,7 +7969,7 @@ int drawFont ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, ZZ_DWORD dwFormat, 
 }
 
 ZZ_DLL
-int drawFont ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, ZZ_COLOR Color, ZZ_DWORD dwFormat, const char * pMsg)
+int drawFont(HNODE hFont, int bUseSprite, ZZ_RECT* pRect, ZZ_COLOR Color, ZZ_DWORD dwFormat, const char* pMsg)
 {
 	CHECK_INTERFACE_FONT(drawFont);
 	ZZ_CHECKFONT_MACRO(hFont, font, 0);
@@ -7984,7 +7990,7 @@ int drawFont ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, ZZ_COLOR Color, ZZ_
 	va_end(_va);
 
 ZZ_DLL
-int drawFontLaterf ( HNODE hFont, int iX, int iY, const char * pMsgFormat, ... )
+int drawFontLaterf(HNODE hFont, int iX, int iY, const char* pMsgFormat, ...)
 {
 	CHECK_INTERFACE_FONT(drawFontLaterf);
 	ZZ_DRAWFONTF_MACRO(hFont, pMsgFormat);
@@ -7994,7 +8000,7 @@ int drawFontLaterf ( HNODE hFont, int iX, int iY, const char * pMsgFormat, ... )
 }
 
 ZZ_DLL
-int drawFontf ( HNODE hFont, int bUseSprite, int iX, int iY, const char * pMsgFormat, ... )
+int drawFontf(HNODE hFont, int bUseSprite, int iX, int iY, const char* pMsgFormat, ...)
 {
 	CHECK_INTERFACE_FONT(drawFontf);
 	ZZ_DRAWFONTF_MACRO(hFont, pMsgFormat);
@@ -8004,7 +8010,7 @@ int drawFontf ( HNODE hFont, int bUseSprite, int iX, int iY, const char * pMsgFo
 }
 
 ZZ_DLL
-int drawFontf ( HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Color, const char * pMsgFormat, ... )
+int drawFontf(HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Color, const char* pMsgFormat, ...)
 {
 	CHECK_INTERFACE_FONT(drawFontf);
 	ZZ_DRAWFONTF_MACRO(hFont, pMsgFormat);
@@ -8015,7 +8021,7 @@ int drawFontf ( HNODE hFont, int bUseSprite, int iX, int iY, ZZ_COLOR Color, con
 }
 
 ZZ_DLL
-int drawFontf ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, const char * pMsgFormat, ... )
+int drawFontf(HNODE hFont, int bUseSprite, ZZ_RECT* pRect, const char* pMsgFormat, ...)
 {
 	CHECK_INTERFACE_FONT(drawFontf);
 	ZZ_DRAWFONTF_MACRO(hFont, pMsgFormat);
@@ -8026,7 +8032,7 @@ int drawFontf ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, const char * pMsgF
 }
 
 ZZ_DLL
-int drawFontf ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, ZZ_DWORD dwFormat, const char * pMsgFormat, ... )
+int drawFontf(HNODE hFont, int bUseSprite, ZZ_RECT* pRect, ZZ_DWORD dwFormat, const char* pMsgFormat, ...)
 {
 	CHECK_INTERFACE_FONT(drawFontf);
 	ZZ_DRAWFONTF_MACRO(hFont, pMsgFormat);
@@ -8036,7 +8042,7 @@ int drawFontf ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, ZZ_DWORD dwFormat,
 }
 
 ZZ_DLL
-int drawFontf ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, ZZ_COLOR Color, ZZ_DWORD dwFormat, const char * pMsgFormat, ... )
+int drawFontf(HNODE hFont, int bUseSprite, ZZ_RECT* pRect, ZZ_COLOR Color, ZZ_DWORD dwFormat, const char* pMsgFormat, ...)
 {
 	CHECK_INTERFACE_FONT(drawFontf);
 	ZZ_DRAWFONTF_MACRO(hFont, pMsgFormat);
@@ -8047,30 +8053,30 @@ int drawFontf ( HNODE hFont, int bUseSprite, ZZ_RECT * pRect, ZZ_COLOR Color, ZZ
 }
 
 ZZ_SCRIPT
-int setFileSytem ( HNODE hVFS )
+int setFileSytem(HNODE hVFS)
 {
 	// not used anymore
 	return 0;
 }
 
 ZZ_SCRIPT
-int openFileSystem ( ZSTRING pIndexFileName)
+int openFileSystem(ZSTRING pIndexFileName)
 {
 #ifndef ZZ_IGNORE_TRIGGERVFS
-	if (zz_system::set_pkg_system( pIndexFileName ) == NULL) return 0;
+	if (zz_system::set_pkg_system(pIndexFileName) == NULL) return 0;
 #endif
 	return 1;
 }
 
 ZZ_SCRIPT
-int closeFileSystem ( void )
+int closeFileSystem(void)
 {
 	// Since zz_system does this automaticall, no need to call.
 	return 1;
 }
 
 ZZ_SCRIPT
-HNODE fileReadFrom ( ZSTRING pFilename )
+HNODE fileReadFrom(ZSTRING pFilename)
 {
 	zz_vfs* vfstream = zz_new zz_vfs; // will be deallocated in fileClose()
 	if (!vfstream->open(pFilename)) return 0;
@@ -8078,7 +8084,7 @@ HNODE fileReadFrom ( ZSTRING pFilename )
 }
 
 ZZ_SCRIPT
-ZSTRING fileReadWord ( HNODE hFile )
+ZSTRING fileReadWord(HNODE hFile)
 {
 	zz_vfs* vfstream = reinterpret_cast<zz_vfs*>(hFile);
 	static char strbuffer[ZZ_MAX_STRING];
@@ -8092,7 +8098,7 @@ ZSTRING fileReadWord ( HNODE hFile )
 }
 
 ZZ_SCRIPT
-int fileClose ( HNODE hFile )
+int fileClose(HNODE hFile)
 {
 	zz_vfs* vfstream = reinterpret_cast<zz_vfs*>(hFile);
 	if (!vfstream) return 0;
@@ -8102,9 +8108,9 @@ int fileClose ( HNODE hFile )
 }
 
 ZZ_SCRIPT
-int setMotionInterporationInterval ( HNODE hMotion, int iMilliSeconds )
+int setMotionInterporationInterval(HNODE hMotion, int iMilliSeconds)
 {
-	zz_motion * motion = reinterpret_cast<zz_motion*>(hMotion);
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hMotion);
 
 	if (!motion) return 0; // no motion was set
 
@@ -8116,35 +8122,35 @@ int setMotionInterporationInterval ( HNODE hMotion, int iMilliSeconds )
 }
 
 ZZ_SCRIPT
-int savePrevPosition ( HNODE hVisible )
+int savePrevPosition(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
 	vis->save_prev_position_world();
 
-//	ZZ_LOG("savePrevPosition(%s)\n", vis->get_name());
+	//	ZZ_LOG("savePrevPosition(%s)\n", vis->get_name());
 	return 1;
 }
 
 ZZ_DLL
-int savePrevRotation( HNODE hVisible)
+int savePrevRotation(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
 	vis->save_prev_rotation_world();
 
-//	ZZ_LOG("savePrevPosition(%s)\n", vis->get_name());
+	//	ZZ_LOG("savePrevPosition(%s)\n", vis->get_name());
 	return 1;
 }
 
 ZZ_DLL
-int getPrevPosition ( HNODE hVisible, float fPositionXYZ[3] )
+int getPrevPosition(HNODE hVisible, float fPositionXYZ[3])
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: getPrevPosition() failed\n");
 		fPositionXYZ[0] = ZZ_INFINITE;
@@ -8154,56 +8160,56 @@ int getPrevPosition ( HNODE hVisible, float fPositionXYZ[3] )
 	}
 	vec3 pos;
 	pos = vis->get_prev_position_world();
-	fPositionXYZ[0] = pos.x*ZZ_SCALE_OUT;
-	fPositionXYZ[1] = pos.y*ZZ_SCALE_OUT;
-	fPositionXYZ[2] = pos.z*ZZ_SCALE_OUT;
+	fPositionXYZ[0] = pos.x * ZZ_SCALE_OUT;
+	fPositionXYZ[1] = pos.y * ZZ_SCALE_OUT;
+	fPositionXYZ[2] = pos.z * ZZ_SCALE_OUT;
 	return 1;
 }
 
 ZZ_SCRIPT
-float getPrevPositionX ( HNODE hVisible )
+float getPrevPositionX(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: getPrevPositionX() failed\n");
 		return ZZ_INFINITE;
 	}
 	vec3 pos;
 	pos = vis->get_prev_position_world();
-	return pos.x*ZZ_SCALE_OUT;
+	return pos.x * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-float getPrevPositionY ( HNODE hVisible )
+float getPrevPositionY(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: getPrevPositionY() failed\n");
 		return ZZ_INFINITE;
 	}
 	vec3 pos;
 	pos = vis->get_prev_position_world();
-	return pos.y*ZZ_SCALE_OUT;
+	return pos.y * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-float getPrevPositionZ ( HNODE hVisible )
+float getPrevPositionZ(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: getPrevPositionZ() failed\n");
 		return ZZ_INFINITE;
 	}
 	vec3 pos;
 	pos = vis->get_prev_position_world();
-	return pos.z*ZZ_SCALE_OUT;
+	return pos.z * ZZ_SCALE_OUT;
 }
 
-ZZ_DLL 
-int getPrevRotation ( HNODE hVisible, float fRotationWXYZ[4])
+ZZ_DLL
+int getPrevRotation(HNODE hVisible, float fRotationWXYZ[4])
 {
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: getPrevRotationWXYZ() failed\n");
 		return 0;
@@ -8219,11 +8225,11 @@ int getPrevRotation ( HNODE hVisible, float fRotationWXYZ[4])
 
 }
 
-ZZ_DLL 
-int getRotationQuad ( HNODE hVisible, float fRotationWXYZ[4])
+ZZ_DLL
+int getRotationQuad(HNODE hVisible, float fRotationWXYZ[4])
 {
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: getPrevRotationWXYZ() failed\n");
 		return 0;
@@ -8239,9 +8245,9 @@ int getRotationQuad ( HNODE hVisible, float fRotationWXYZ[4])
 }
 
 ZZ_DLL
-int getRotationQuadLocal( HNODE hVisible, float fRotationWXYZ[4])
+int getRotationQuadLocal(HNODE hVisible, float fRotationWXYZ[4])
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	if (!vis) {
 		ZZ_LOG("interface: getPrevRotationWXYZ() failed\n");
 		return 0;
@@ -8257,25 +8263,25 @@ int getRotationQuadLocal( HNODE hVisible, float fRotationWXYZ[4])
 }
 
 ZZ_DLL
-int setRotationQuadLocal( HNODE hVisible, float fRotationWXYZ[4])
+int setRotationQuadLocal(HNODE hVisible, float fRotationWXYZ[4])
 {
 	CHECK_INTERFACE(setRotationQuat);
 
-	zz_visible * vis = reinterpret_cast<zz_visible *>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 	zz_assert(vis);
-	
+
 	if (!vis) return 0;
-	
+
 	quat rot;
 
 	rot.w = fRotationWXYZ[0];
 	rot.x = fRotationWXYZ[1];
 	rot.y = fRotationWXYZ[2];
 	rot.z = fRotationWXYZ[3];
-	
+
 	vis->set_rotation_local(rot);
 	vis->invalidate_transform();
-	
+
 	return 1;
 }
 
@@ -8337,13 +8343,13 @@ int setRotationQuadLocal( HNODE hVisible, float fRotationWXYZ[4])
 //}
 
 ZZ_DLL
-int getModelShiftPosition ( HNODE hModel, float fCmPerSecond, float fWorldPosOut[3] )
+int getModelShiftPosition(HNODE hModel, float fCmPerSecond, float fWorldPosOut[3])
 {
-	CHECK_INTERFACE( getModelShiftPosition );
+	CHECK_INTERFACE(getModelShiftPosition);
 
 	zz_assert(fCmPerSecond > 0);
 
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
@@ -8353,11 +8359,11 @@ int getModelShiftPosition ( HNODE hModel, float fCmPerSecond, float fWorldPosOut
 	vec3 rotation_axis_z(0, 0, 1);
 	mat3 matrix_rotation(mat3_id), matrix_result;
 	float angle_degree = (model->get_dir_left_first()) ? 80.0f : -80.0f;
-	matrix_rotation.set_rot(ZZ_TO_RAD*angle_degree, rotation_axis_z);
+	matrix_rotation.set_rot(ZZ_TO_RAD * angle_degree, rotation_axis_z);
 	vec3 right;
-	
+
 	mult(right, matrix_rotation, front);
-	
+
 	right.normalize();
 	float distance = fCmPerSecond * ZZ_SCALE_IN * 0.001f * ZZ_TIME_TO_MSEC(znzin->get_diff_time());
 
@@ -8365,17 +8371,17 @@ int getModelShiftPosition ( HNODE hModel, float fCmPerSecond, float fWorldPosOut
 
 	vec3 model_pos;
 	model->get_position_world(model_pos);
-	fWorldPosOut[0] = (model_pos.x + right.x)*ZZ_SCALE_OUT;
-	fWorldPosOut[1] = (model_pos.y + right.y)*ZZ_SCALE_OUT;
-	fWorldPosOut[2] = (model_pos.z)*ZZ_SCALE_OUT;//  + right.z;
+	fWorldPosOut[0] = (model_pos.x + right.x) * ZZ_SCALE_OUT;
+	fWorldPosOut[1] = (model_pos.y + right.y) * ZZ_SCALE_OUT;
+	fWorldPosOut[2] = (model_pos.z) * ZZ_SCALE_OUT;//  + right.z;
 
 	return 1;
 }
 
 ZZ_DLL
-int flipModelShiftDirection ( HNODE hModel )
+int flipModelShiftDirection(HNODE hModel)
 {
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
@@ -8383,15 +8389,15 @@ int flipModelShiftDirection ( HNODE hModel )
 
 	return 1;
 }
-	
+
 /// 비져블에 중력을 적용한 위치를 리턴한다.
 /// 현재 속도 및 질량은 적용되지 않음.
 ZZ_DLL
-float applyGravity ( HNODE hVis )
+float applyGravity(HNODE hVis)
 {
-	CHECK_INTERFACE( applyGravity );
+	CHECK_INTERFACE(applyGravity);
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVis);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVis);
 
 	if (!vis) return 0.0f;
 
@@ -8401,37 +8407,37 @@ float applyGravity ( HNODE hVis )
 		vis->get_position_world(pos);
 		float distancez = znzin->get_linear_gravity() * ZZ_TIME_TO_MSEC(znzin->get_diff_time());
 		pos.z -= distancez;
-	} 
+	}
 	// game space
 	pos *= ZZ_SCALE_OUT;
 
 	//ZZ_LOG("applyGravity() %f\n", pos.z);
 
-	setPositionVec3( hVis, pos.vec_array );
+	setPositionVec3(hVis, pos.vec_array);
 	return pos.z;
 }
 
 ZZ_SCRIPT
-float getWorldObjectHeightInScene ( float fWorldX, float fWorldY, float fDefaultHeight )
+float getWorldObjectHeightInScene(float fWorldX, float fWorldY, float fDefaultHeight)
 {
 	CHECK_INTERFACE(getWorldObjectHeightInScene);
 	bool first = true;
-	zz_visible * vis = NULL;
-	const zz_bounding_aabb * aabb = NULL;
-	
+	zz_visible* vis = NULL;
+	const zz_bounding_aabb* aabb = NULL;
+
 	fDefaultHeight *= ZZ_SCALE_IN;
 
 	float max_height = fDefaultHeight;
 	float current_height = fDefaultHeight;
 	const vec3 up_dir(0, 0, 1), down_dir(0, 0, -1);
-	
+
 	fWorldX *= ZZ_SCALE_IN;
 	fWorldY *= ZZ_SCALE_IN;
 
 	vec3 origin(fWorldX, fWorldY, 0);
 	vec3 contact_point;
 	vec3 contact_normal;
-	
+
 	//znzin->scene.update(zz_time(0));
 
 	vec3 minmax[2];
@@ -8444,10 +8450,10 @@ float getWorldObjectHeightInScene ( float fWorldX, float fWorldY, float fDefault
 
 	for (int i = 0; i < num_nodes; i++) {
 		vis = znzin->scene.get_collect_node(pack_index, i);
-	
+
 		zz_assert(vis);
 		zz_assert(vis->is_a(ZZ_RUNTIME_TYPE(zz_visible)));
-		
+
 		if (vis->is_a(ZZ_RUNTIME_TYPE(zz_terrain_block))) {
 			continue; // skip terrain block
 		}
@@ -8459,7 +8465,7 @@ float getWorldObjectHeightInScene ( float fWorldX, float fWorldY, float fDefault
 		}
 		zz_collision_level level = vis->get_collision_level();
 
-		if (ZZ_IS_NOTMOVEABLE( level )) {
+		if (ZZ_IS_NOTMOVEABLE(level)) {
 			continue; // skip if not moveable
 		}
 
@@ -8495,36 +8501,36 @@ float getWorldObjectHeightInScene ( float fWorldX, float fWorldY, float fDefault
 			}
 		}
 	}
-	return max_height*ZZ_SCALE_OUT;
+	return max_height * ZZ_SCALE_OUT;
 }
 
 ZZ_SCRIPT
-HNODE loadSound ( ZSTRING strSoundName, ZSTRING strWaveFileName, int iNumBuffers )
+HNODE loadSound(ZSTRING strSoundName, ZSTRING strWaveFileName, int iNumBuffers)
 {
 #ifdef ZZ_USE_SOUND
 	CHECK_INTERFACE(loadSound);
 
-	zz_sound * sound = (zz_sound *)znzin->sounds->find(strSoundName);
-	
+	zz_sound* sound = (zz_sound*)znzin->sounds->find(strSoundName);
+
 	if (sound) {
 		ZZ_LOG("interface: loadSound(%s) failed. already exists\n", strSoundName);
 		return 0;
 	}
-	
-	sound = (zz_sound *)znzin->sounds->spawn(strSoundName, ZZ_RUNTIME_TYPE(zz_sound), false /* not to autoload */);
+
+	sound = (zz_sound*)znzin->sounds->spawn(strSoundName, ZZ_RUNTIME_TYPE(zz_sound), false /* not to autoload */);
 	zz_assert(sound);
-	
+
 	if (!sound) {
 		ZZ_LOG("interface: loadSound(%s) failed. cannot spawn sound\n", strSoundName);
 		return 0;
 	}
-	
+
 	if (!sound->set_property(strWaveFileName, iNumBuffers)) {
 		ZZ_LOG("interface: loadSound(%s) failed. invalid path(%s) or num_buffers(%d)\n", strSoundName, strWaveFileName, iNumBuffers);
 		unloadSound(HNODE(sound));
 		return 0;
 	}
-	
+
 	znzin->sounds->load(reinterpret_cast<zz_node*>(sound));
 
 	return reinterpret_cast<HNODE>(sound);
@@ -8534,20 +8540,20 @@ HNODE loadSound ( ZSTRING strSoundName, ZSTRING strWaveFileName, int iNumBuffers
 }
 
 ZZ_SCRIPT
-int unloadSound ( HNODE hSound )
+int unloadSound(HNODE hSound)
 {
 #ifdef ZZ_USE_SOUND
-	return unloadNode( hSound );
+	return unloadNode(hSound);
 #else
 	return 0;
 #endif
 }
 
 ZZ_DLL
-int setSoundPosition ( HNODE hSound, float fPosition[3] )
+int setSoundPosition(HNODE hSound, float fPosition[3])
 {
 #ifdef ZZ_USE_SOUND
-	zz_sound * sound = reinterpret_cast<zz_sound *>(hSound);
+	zz_sound* sound = reinterpret_cast<zz_sound*>(hSound);
 
 	if (!sound) return 0;
 
@@ -8560,10 +8566,10 @@ int setSoundPosition ( HNODE hSound, float fPosition[3] )
 }
 
 ZZ_SCRIPT
-int playSound ( HNODE hSound, int bLoop )
+int playSound(HNODE hSound, int bLoop)
 {
 #ifdef ZZ_USE_SOUND
-	zz_sound * sound = reinterpret_cast<zz_sound *>(hSound);
+	zz_sound* sound = reinterpret_cast<zz_sound*>(hSound);
 
 	if (!sound) return 0;
 
@@ -8574,10 +8580,10 @@ int playSound ( HNODE hSound, int bLoop )
 }
 
 ZZ_SCRIPT
-int stopSound ( HNODE hSound )
+int stopSound(HNODE hSound)
 {
 #ifdef ZZ_USE_SOUND
-	zz_sound * sound = reinterpret_cast<zz_sound *>(hSound);
+	zz_sound* sound = reinterpret_cast<zz_sound*>(hSound);
 
 	if (!sound) return 0;
 
@@ -8589,10 +8595,10 @@ int stopSound ( HNODE hSound )
 
 // @return : 0(Stopped), 1(Started)
 ZZ_SCRIPT
-int getSoundState ( HNODE hSound )
+int getSoundState(HNODE hSound)
 {
 #ifdef ZZ_USE_SOUND
-	zz_sound * sound = reinterpret_cast<zz_sound *>(hSound);
+	zz_sound* sound = reinterpret_cast<zz_sound*>(hSound);
 
 	if (!sound) return 0;
 
@@ -8603,7 +8609,7 @@ int getSoundState ( HNODE hSound )
 }
 
 ZZ_SCRIPT
-int initSoundSystem ( void )
+int initSoundSystem(void)
 {
 #ifdef ZZ_USE_SOUND
 	if (!znzin) return false;
@@ -8616,7 +8622,7 @@ int initSoundSystem ( void )
 }
 
 ZZ_SCRIPT
-int destSoundSystem ( void )
+int destSoundSystem(void)
 {
 #ifdef ZZ_USE_SOUND
 	if (!znzin) return false;
@@ -8627,12 +8633,12 @@ int destSoundSystem ( void )
 }
 
 ZZ_SCRIPT
-int updateSoundSystem ( void )
+int updateSoundSystem(void)
 {
 #ifdef ZZ_USE_SOUND
 	if (!znzin) return false;
 	if (!znzin->sounds) return false;
-	
+
 	return znzin->sounds->update_listener() ? 1 : 0;
 #else
 	return 0;
@@ -8640,18 +8646,18 @@ int updateSoundSystem ( void )
 }
 
 ZZ_DLL
-float getVectorAngle ( float vVector1[3], float vVector2[3] )
+float getVectorAngle(float vVector1[3], float vVector2[3])
 {
 	vec3 v1(vVector1), v2(vVector2);
 	float angle_radian;
 	v1.normalize();
 	v2.normalize();
 	get_angle(angle_radian, v1, v2);
-	return ZZ_TO_DEG*angle_radian;
+	return ZZ_TO_DEG * angle_radian;
 }
 
-ZZ_SCRIPT 
-HNODE loadSkyMaterial ( ZSTRING pMaterialName, HNODE hShader, ZSTRING pMapFileName1, ZSTRING pMapFileName2 )
+ZZ_SCRIPT
+HNODE loadSkyMaterial(ZSTRING pMaterialName, HNODE hShader, ZSTRING pMapFileName1, ZSTRING pMapFileName2)
 {
 	CHECK_INTERFACE(loadSkyMaterial);
 
@@ -8665,10 +8671,10 @@ HNODE loadSkyMaterial ( ZSTRING pMaterialName, HNODE hShader, ZSTRING pMapFileNa
 		return 0;
 	}
 
-	zz_material_sky * skymat = 
-		(zz_material_sky *)znzin->materials->find_or_spawn(pMaterialName, ZZ_RUNTIME_TYPE(zz_material_sky));
-	
-	zz_shader * shader = reinterpret_cast<zz_shader *>(hShader);
+	zz_material_sky* skymat =
+		(zz_material_sky*)znzin->materials->find_or_spawn(pMaterialName, ZZ_RUNTIME_TYPE(zz_material_sky));
+
+	zz_shader* shader = reinterpret_cast<zz_shader*>(hShader);
 
 	zz_assert(skymat);
 	if (!skymat) {
@@ -8695,12 +8701,12 @@ HNODE loadSkyMaterial ( ZSTRING pMaterialName, HNODE hShader, ZSTRING pMapFileNa
 	return reinterpret_cast<HNODE>(skymat);
 }
 
-ZZ_SCRIPT 
-int setSkyMaterialBlendRatio ( HNODE hMat, float fBlendRatio )
+ZZ_SCRIPT
+int setSkyMaterialBlendRatio(HNODE hMat, float fBlendRatio)
 {
-	CHECK_INTERFACE( setSkyMaterialBlendRatio );
+	CHECK_INTERFACE(setSkyMaterialBlendRatio);
 
-	zz_material_sky * skymat = reinterpret_cast<zz_material_sky*>(hMat);
+	zz_material_sky* skymat = reinterpret_cast<zz_material_sky*>(hMat);
 
 	if (!skymat) return 0;
 
@@ -8720,39 +8726,39 @@ int setSkyMaterialBlendRatio ( HNODE hMat, float fBlendRatio )
 }
 
 ZZ_DLL
-int getVisibleAABB ( HNODE hVisible_In, float fMin_Out[3], float fMax_Out[3] )
+int getVisibleAABB(HNODE hVisible_In, float fMin_Out[3], float fMax_Out[3])
 {
-	CHECK_INTERFACE( getVisibleAABB );
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible_In);
+	CHECK_INTERFACE(getVisibleAABB);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible_In);
 
 	if (!vis) return 0;
 
-	const zz_bounding_aabb * aabb;
-	zz_bvolume * bv = vis->get_bvolume();
+	const zz_bounding_aabb* aabb;
+	zz_bvolume* bv = vis->get_bvolume();
 	if (!bv) return 0;
 	aabb = bv->get_aabb();
 	if (aabb) {
-		fMin_Out[0] = aabb->pmin.x*ZZ_SCALE_OUT;
-		fMin_Out[1] = aabb->pmin.y*ZZ_SCALE_OUT;
-		fMin_Out[2] = aabb->pmin.z*ZZ_SCALE_OUT;
-		fMax_Out[0] = aabb->pmax.x*ZZ_SCALE_OUT;
-		fMax_Out[1] = aabb->pmax.y*ZZ_SCALE_OUT;
-		fMax_Out[2] = aabb->pmax.z*ZZ_SCALE_OUT;
+		fMin_Out[0] = aabb->pmin.x * ZZ_SCALE_OUT;
+		fMin_Out[1] = aabb->pmin.y * ZZ_SCALE_OUT;
+		fMin_Out[2] = aabb->pmin.z * ZZ_SCALE_OUT;
+		fMax_Out[0] = aabb->pmax.x * ZZ_SCALE_OUT;
+		fMax_Out[1] = aabb->pmax.y * ZZ_SCALE_OUT;
+		fMax_Out[2] = aabb->pmax.z * ZZ_SCALE_OUT;
 		return 1;
 	}
 	return 0;
 }
 
 ZZ_DLL
-int getVisibleSphere ( HNODE hVisible_In, float vCenter_Out[3], float * fRadius_Out )
+int getVisibleSphere(HNODE hVisible_In, float vCenter_Out[3], float* fRadius_Out)
 {
-	CHECK_INTERFACE( getVisibleSphere );
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible_In);
+	CHECK_INTERFACE(getVisibleSphere);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible_In);
 
 	if (!vis) return 0;
 
-	const zz_bounding_sphere * sphere;
-	zz_bvolume * bv = vis->get_bvolume();
+	const zz_bounding_sphere* sphere;
+	zz_bvolume* bv = vis->get_bvolume();
 	if (!bv) return 0;
 	sphere = bv->get_sphere();
 	if (sphere) {
@@ -8768,11 +8774,11 @@ int getVisibleSphere ( HNODE hVisible_In, float vCenter_Out[3], float * fRadius_
 }
 
 ZZ_DLL
-int intersectRayNormal ( HNODE hVisible_In, float vRayOrigin_In[3], float vRayDirection_In[3], float vContactPoint_Out[3], float vContactNormal_Out[3] )
+int intersectRayNormal(HNODE hVisible_In, float vRayOrigin_In[3], float vRayDirection_In[3], float vContactPoint_Out[3], float vContactNormal_Out[3])
 {
 	CHECK_INTERFACE(intersectRayNormal);
 
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible_In);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible_In);
 
 	if (!vis) return 0;
 
@@ -8782,9 +8788,9 @@ int intersectRayNormal ( HNODE hVisible_In, float vRayOrigin_In[3], float vRayDi
 	if (!ret) return 0;
 
 	if (vContactPoint_Out) {
-		vContactPoint_Out[0] = contact_point.x*ZZ_SCALE_OUT;
-		vContactPoint_Out[1] = contact_point.y*ZZ_SCALE_OUT;
-		vContactPoint_Out[2] = contact_point.z*ZZ_SCALE_OUT;
+		vContactPoint_Out[0] = contact_point.x * ZZ_SCALE_OUT;
+		vContactPoint_Out[1] = contact_point.y * ZZ_SCALE_OUT;
+		vContactPoint_Out[2] = contact_point.z * ZZ_SCALE_OUT;
 	}
 	if (vContactNormal_Out) {
 		vContactNormal_Out[0] = contact_normal.x;
@@ -8795,28 +8801,28 @@ int intersectRayNormal ( HNODE hVisible_In, float vRayOrigin_In[3], float vRayDi
 }
 
 ZZ_SCRIPT
-int logTextures ( void )
+int logTextures(void)
 {
-	zz_list<zz_texture *> child_list;
+	zz_list<zz_texture*> child_list;
 
-	zz_manager * textures = znzin->textures;
+	zz_manager* textures = znzin->textures;
 
 	if (!textures) return 0;
 
-	textures->get_all_children( child_list );
+	textures->get_all_children(child_list);
 
 	ZZ_LOG("interface: logTextures(%d)..\n", child_list.size());
 	int count = 0;
 	int size = 0;
 	zz_vfs vfs;
 
-	for (zz_list<zz_texture *>::iterator it = child_list.begin(); it != child_list.end(); ++it) {
+	for (zz_list<zz_texture*>::iterator it = child_list.begin(); it != child_list.end(); ++it) {
 		zz_assert(*it);
 		if ((*it)->get_path()) {
 			size = vfs.get_size((*it)->get_path());
 		}
 		else {
-			size = 4*(*it)->get_width()*(*it)->get_height();
+			size = 4 * (*it)->get_width() * (*it)->get_height();
 		}
 
 		ZZ_LOG("%03d: %6dKB-[%3dx%3d]-[%s]\n",
@@ -8831,9 +8837,9 @@ int logTextures ( void )
 }
 
 ZZ_DLL
-int getModelCOMPositionWorld ( HNODE hModel, float vCenterOfMass[3] )
+int getModelCOMPositionWorld(HNODE hModel, float vCenterOfMass[3])
 {
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) return 0;
 	vec3& pos_world = FLOAT3_TO_VEC3(vCenterOfMass);
 	pos_world = model->get_com_position_world();
@@ -8842,9 +8848,9 @@ int getModelCOMPositionWorld ( HNODE hModel, float vCenterOfMass[3] )
 }
 
 ZZ_DLL
-int getModelCOMPositionLocal ( HNODE hModel, float vCenterOfMass[3] )
+int getModelCOMPositionLocal(HNODE hModel, float vCenterOfMass[3])
 {
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) return 0;
 	vec3& pos_world = FLOAT3_TO_VEC3(vCenterOfMass);
 	pos_world = model->get_com_position_local();
@@ -8853,9 +8859,9 @@ int getModelCOMPositionLocal ( HNODE hModel, float vCenterOfMass[3] )
 }
 
 ZZ_DLL
-int getModelBonePositionWorld ( HNODE hModel, int BoneIndex, float vPosition[3] )
+int getModelBonePositionWorld(HNODE hModel, int BoneIndex, float vPosition[3])
 {
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	if (!model) return 0;
 	vec3& pos_world = FLOAT3_TO_VEC3(vPosition);
 	pos_world = model->get_bone_position_world(BoneIndex);
@@ -8866,28 +8872,28 @@ int getModelBonePositionWorld ( HNODE hModel, int BoneIndex, float vPosition[3] 
 
 
 ZZ_SCRIPT
-int setVisibleRangeFromCamera ( HNODE hVisible, float fDistanceFromCameraStart, float fDistanceFromCameraEnd )
+int setVisibleRangeFromCamera(HNODE hVisible, float fDistanceFromCameraStart, float fDistanceFromCameraEnd)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
 	fDistanceFromCameraStart *= ZZ_SCALE_IN;
 	fDistanceFromCameraEnd *= ZZ_SCALE_IN;
 
-	vis->set_range_square( fDistanceFromCameraStart*fDistanceFromCameraStart, fDistanceFromCameraEnd*fDistanceFromCameraEnd);
+	vis->set_range_square(fDistanceFromCameraStart * fDistanceFromCameraStart, fDistanceFromCameraEnd * fDistanceFromCameraEnd);
 	return 1;
 }
 
 ZZ_SCRIPT
-int pushSpecialEffect ( int iEffectID )
+int pushSpecialEffect(int iEffectID)
 {
 	if (!znzin) return 0;
-	return znzin->sfxs->push_sfx( static_cast<zz_manager_sfx::e_type>(iEffectID) ) ? 1 : 0;
+	return znzin->sfxs->push_sfx(static_cast<zz_manager_sfx::e_type>(iEffectID)) ? 1 : 0;
 }
 
 ZZ_SCRIPT
-int popSpecialEffect ( void )
+int popSpecialEffect(void)
 {
 	if (!znzin) return 0;
 	znzin->sfxs->pop_sfx();
@@ -8895,7 +8901,7 @@ int popSpecialEffect ( void )
 }
 
 ZZ_SCRIPT
-int clearSpecialEffect ( void )
+int clearSpecialEffect(void)
 {
 	if (!znzin) return 0;
 	znzin->sfxs->clear_sfx();
@@ -8903,9 +8909,9 @@ int clearSpecialEffect ( void )
 }
 
 ZZ_DLL
-int getTextureSize ( HNODE hTexture, int& iWidth_Out, int& iHeight_Out )
+int getTextureSize(HNODE hTexture, int& iWidth_Out, int& iHeight_Out)
 {
-	zz_texture * tex = reinterpret_cast<zz_texture*>(hTexture);
+	zz_texture* tex = reinterpret_cast<zz_texture*>(hTexture);
 
 	if (!tex) return 0;
 
@@ -8921,9 +8927,9 @@ int getTextureSize ( HNODE hTexture, int& iWidth_Out, int& iHeight_Out )
 }
 
 ZZ_DLL
-int setModelNormal ( HNODE hModel, float vNormal[3] )
+int setModelNormal(HNODE hModel, float vNormal[3])
 {
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
@@ -8933,21 +8939,21 @@ int setModelNormal ( HNODE hModel, float vNormal[3] )
 }
 
 ZZ_DLL
-int shakeCamera ( HNODE hCamera, float vMin[3], float vMax[3], int iTimeMSEC )
+int shakeCamera(HNODE hCamera, float vMin[3], float vMax[3], int iTimeMSEC)
 {
-	zz_camera_follow * cam = reinterpret_cast<zz_camera_follow*>(hCamera);
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(hCamera);
 
 	if (!cam || !IS_A(cam, zz_camera_follow)) return 0;
 
-	cam->set_shake(ZZ_MSEC_TO_TIME(iTimeMSEC), ZZ_SCALE_IN*vec3(vMin), ZZ_SCALE_IN*vec3(vMax));
+	cam->set_shake(ZZ_MSEC_TO_TIME(iTimeMSEC), ZZ_SCALE_IN * vec3(vMin), ZZ_SCALE_IN * vec3(vMax));
 
 	return 1;
 }
 
 ZZ_DLL
-int getVisibleVelocity ( HNODE hVisible, float vVelocityVector[3] )
+int getVisibleVelocity(HNODE hVisible, float vVelocityVector[3])
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis || !IS_A(vis, zz_visible)) return 0;
 
@@ -8955,14 +8961,14 @@ int getVisibleVelocity ( HNODE hVisible, float vVelocityVector[3] )
 	vVelocityVector[0] = velocity.x;  // * ZZ_SCALE_OUT;         //test 12-7
 	vVelocityVector[1] = velocity.y;  //* ZZ_SCALE_OUT;
 	vVelocityVector[2] = velocity.z;  //* ZZ_SCALE_OUT;
-	
+
 	return 1;
 }
 
 ZZ_DLL
-int setVisibleVelocity ( HNODE hVisible, float vVelocityVector[3] )
+int setVisibleVelocity(HNODE hVisible, float vVelocityVector[3])
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis || !IS_A(vis, zz_visible)) return 0;
 
@@ -8972,9 +8978,9 @@ int setVisibleVelocity ( HNODE hVisible, float vVelocityVector[3] )
 }
 
 ZZ_SCRIPT
-int zeroVisibleVelocityZ ( HNODE hVisible )
+int zeroVisibleVelocityZ(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis || !IS_A(vis, zz_visible)) return 0;
 
@@ -8985,53 +8991,53 @@ int zeroVisibleVelocityZ ( HNODE hVisible )
 }
 
 ZZ_DLL
-int setGravity ( float vGravityVector[3] )
+int setGravity(float vGravityVector[3])
 {
 	vec3 gravity(vGravityVector);
 
 	gravity *= ZZ_SCALE_IN;
 
 	zz_visible::set_gravity(gravity);
-	
+
 	return 1;
 }
 
 ZZ_SCRIPT
-int setGravityScript ( float fGravityX, float fGravityY, float fGravityZ )
+int setGravityScript(float fGravityX, float fGravityY, float fGravityZ)
 {
 	vec3 gravity(fGravityX, fGravityY, fGravityZ);
 
 	gravity *= ZZ_SCALE_IN;
 	zz_visible::set_gravity(gravity);
-	
+
 	return 1;
 }
 
 ZZ_DLL
-int getModelInitialCOMPosition ( HNODE hModel, float vPositionOut[3] )
+int getModelInitialCOMPosition(HNODE hModel, float vPositionOut[3])
 {
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 
 	if (!model) return 0;
 
-	zz_motion * motion = model->get_motion();
+	zz_motion* motion = model->get_motion();
 	if (!motion) return 0;
 
 	const vec3& initial_position = motion->get_initial_position();
 
-	vPositionOut[0] = ZZ_SCALE_OUT*initial_position.x;
-	vPositionOut[1] = ZZ_SCALE_OUT*initial_position.y;
-	vPositionOut[2] = ZZ_SCALE_OUT*initial_position.z;
+	vPositionOut[0] = ZZ_SCALE_OUT * initial_position.x;
+	vPositionOut[1] = ZZ_SCALE_OUT * initial_position.y;
+	vPositionOut[2] = ZZ_SCALE_OUT * initial_position.z;
 
 	return 1;
 }
 
-ZZ_DLL 
+ZZ_DLL
 void InputModelCollisionBlock(HNODE hModel, HNODE hBlock)
 {
-	zz_model * model = reinterpret_cast<zz_model*>(hModel);
-	zz_animatable *block = reinterpret_cast<zz_model*>(hBlock);
-	
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
+	zz_animatable* block = reinterpret_cast<zz_model*>(hBlock);
+
 	model->input_collision_block(block);
 
 }
@@ -9039,48 +9045,48 @@ void InputModelCollisionBlock(HNODE hModel, HNODE hBlock)
 ZZ_DLL
 HNODE OutPutModelCollisionBlock(HNODE hModel)
 {
-   zz_model * model = reinterpret_cast<zz_model*>(hModel);
-   zz_animatable *block = NULL;
-   
-   block = model->output_collision_block();
-   model->reset_collision_block();
-   if(block != NULL)
-   return reinterpret_cast<HNODE>(block);
-   else
-   return NULL;
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
+	zz_animatable* block = NULL;
+
+	block = model->output_collision_block();
+	model->reset_collision_block();
+	if (block != NULL)
+		return reinterpret_cast<HNODE>(block);
+	else
+		return NULL;
 }
 
 ZZ_DLL
 void InputModelGravity(HNODE hModel)
 {
-	 zz_model * model = reinterpret_cast<zz_model*>(hModel);
-	 model->set_apply_gravity();
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
+	model->set_apply_gravity();
 }
 
 
 ZZ_DLL
-void stopModelRotation (HNODE hModel)
+void stopModelRotation(HNODE hModel)
 {
-	 zz_model * model = reinterpret_cast<zz_model*>(hModel);
-	 model->stop_rotation();
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
+	model->stop_rotation();
 }
 
 ZZ_SCRIPT
-int useGravity ( HNODE hVisible, int bUseOrNot )
+int useGravity(HNODE hVisible, int bUseOrNot)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
-	vis->set_use_gravity( ISTRUE(bUseOrNot) );
+	vis->set_use_gravity(ISTRUE(bUseOrNot));
 
 	return 1;
 }
 
 ZZ_DLL
-int setVisibleForce ( HNODE hVisible, float vForceVector[3] )
+int setVisibleForce(HNODE hVisible, float vForceVector[3])
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
@@ -9088,17 +9094,17 @@ int setVisibleForce ( HNODE hVisible, float vForceVector[3] )
 	vForceVector[1] *= ZZ_SCALE_IN;
 	vForceVector[2] *= ZZ_SCALE_IN;
 
-	vis->set_force( vForceVector );
-	
+	vis->set_force(vForceVector);
+
 	return 1;
 }
 
 ZZ_DLL
 bool IsAnimatable(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
-	
-	if(vis->is_a(ZZ_RUNTIME_TYPE(zz_animatable)))
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
+
+	if (vis->is_a(ZZ_RUNTIME_TYPE(zz_animatable)))
 		return true;
 	return false;
 
@@ -9107,29 +9113,29 @@ bool IsAnimatable(HNODE hVisible)
 
 
 ZZ_SCRIPT
-int setVisibleJump ( HNODE hVisible, float fJumpForce )
+int setVisibleJump(HNODE hVisible, float fJumpForce)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0;
 
-	const float force_coef = 1.0f/ZZ_TICK_PER_SEC;
-	vis->set_force( vec3(0, 0, ZZ_SCALE_IN*fJumpForce*force_coef) );
-	 
+	const float force_coef = 1.0f / ZZ_TICK_PER_SEC;
+	vis->set_force(vec3(0, 0, ZZ_SCALE_IN * fJumpForce * force_coef));
+
 	return 1;
 }
 
 ZZ_SCRIPT
-float getGravityVelocityZ ( HNODE hVisible )
+float getGravityVelocityZ(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return 0.0f;
 
 	float distancez;
 	{ // engine space
 		distancez = znzin->get_linear_gravity() * ZZ_TIME_TO_MSEC(znzin->get_diff_time());
-	} 
+	}
 	// game space
 	distancez *= ZZ_SCALE_OUT;
 
@@ -9137,7 +9143,7 @@ float getGravityVelocityZ ( HNODE hVisible )
 }
 
 ZZ_SCRIPT
-int setAdapter ( int iAdapterIndex )
+int setAdapter(int iAdapterIndex)
 {
 	if (iAdapterIndex < state->num_adapters) {
 		state->adapter = iAdapterIndex;
@@ -9149,13 +9155,13 @@ int setAdapter ( int iAdapterIndex )
 }
 
 ZZ_SCRIPT
-int getNumAdapter ( void )
+int getNumAdapter(void)
 {
 	return state->num_adapters;
 }
 
 ZZ_SCRIPT
-int setMonitorRefreshRate ( int iRefreshRate )
+int setMonitorRefreshRate(int iRefreshRate)
 {
 	if ((iRefreshRate < 0) || (iRefreshRate > 100)) return 0;
 	state->refresh_rate = iRefreshRate;
@@ -9163,66 +9169,66 @@ int setMonitorRefreshRate ( int iRefreshRate )
 }
 
 ZZ_SCRIPT
-int getMonitorRefreshRate ( void )
+int getMonitorRefreshRate(void)
 {
 	return state->refresh_rate;
 }
 
 ZZ_SCRIPT
-int dumpResourcesInViewstrum ( int bTerrain, int bOcean, int bOpaque, int bTransparent )
+int dumpResourcesInViewstrum(int bTerrain, int bOcean, int bOpaque, int bTransparent)
 {
 	znzin->scene.set_dump_view(ISTRUE(bTerrain), ISTRUE(bOcean), ISTRUE(bOpaque), ISTRUE(bTransparent));
 	return 1;
 }
 
 ZZ_SCRIPT
-ZSTRING readLogString ( int iNumLatest, ZSTRING pStrLineBreakingMsg )
+ZSTRING readLogString(int iNumLatest, ZSTRING pStrLineBreakingMsg)
 {
 	if (znzin && znzin->renderer && znzin->renderer->is_active()) {
 		ZZ_LOG("readLogString: availtexmem = [%d/%d]\n",
-			znzin->renderer->get_available_texmem()/1000000,
-			znzin->renderer->get_max_texmem()/1000000);
+			znzin->renderer->get_available_texmem() / 1000000,
+			znzin->renderer->get_max_texmem() / 1000000);
 	}
 	return zz_log::read_latest_log(iNumLatest, pStrLineBreakingMsg);
 }
 
 ZZ_SCRIPT
-HNODE returnHNODE ( HNODE hNode )
+HNODE returnHNODE(HNODE hNode)
 {
 	return hNode;
 }
 
 ZZ_SCRIPT
-ZSTRING getEngineVersion ( void )
+ZSTRING getEngineVersion(void)
 {
 	zz_assert(znzin);
 	return znzin->sysinfo.engine_string;
 }
 
 ZZ_DLL
-void setRenderState ( ZZ_DWORD dwState, ZZ_DWORD dwValue )
+void setRenderState(ZZ_DWORD dwState, ZZ_DWORD dwValue)
 {
 	zz_assert(znzin && znzin->renderer);
 
-	zz_renderer * r = znzin->renderer;
+	zz_renderer* r = znzin->renderer;
 	r->set_render_state(static_cast<ZZ_RENDERSTATETYPE>(dwState), dwValue);
 }
 
 ZZ_DLL
-void setAlphaTest ( int iRefValue )
+void setAlphaTest(int iRefValue)
 {
 	if ((iRefValue < 0) || (iRefValue > 255)) return;
 
 	zz_assert(znzin && znzin->renderer);
 
-	zz_renderer * r = znzin->renderer;
+	zz_renderer* r = znzin->renderer;
 	r->enable_alpha_test(true, iRefValue);
 }
 
 ZZ_SCRIPT
-void setMeshType ( HNODE hMesh, int iMeshType )
+void setMeshType(HNODE hMesh, int iMeshType)
 {
-	zz_mesh * mesh = reinterpret_cast<zz_mesh*>(hMesh);
+	zz_mesh* mesh = reinterpret_cast<zz_mesh*>(hMesh);
 
 	if (iMeshType == 0) { // static mesh
 		mesh->set_dynamic(false);
@@ -9239,14 +9245,14 @@ void setMeshType ( HNODE hMesh, int iMeshType )
 }
 
 ZZ_DLL
-HNODE loadCursor ( ZSTRING pCursorName, HCURSOR hCursorWIN32 )
+HNODE loadCursor(ZSTRING pCursorName, HCURSOR hCursorWIN32)
 {
-	zz_cursor * cursor =(zz_cursor *)znzin->cursors->spawn(pCursorName, ZZ_RUNTIME_TYPE(zz_cursor), false /* not to autoload */ );
+	zz_cursor* cursor = (zz_cursor*)znzin->cursors->spawn(pCursorName, ZZ_RUNTIME_TYPE(zz_cursor), false /* not to autoload */);
 
 	zz_assert(cursor);
 	zz_assert(hCursorWIN32);
 
-	cursor->set_property( hCursorWIN32 );
+	cursor->set_property(hCursorWIN32);
 
 	znzin->cursors->flush_entrance(cursor); // load immediately
 
@@ -9254,9 +9260,9 @@ HNODE loadCursor ( ZSTRING pCursorName, HCURSOR hCursorWIN32 )
 }
 
 ZZ_DLL
-int unloadCursor ( HNODE hCursor )
+int unloadCursor(HNODE hCursor)
 {
-	zz_cursor * cursor = reinterpret_cast<zz_cursor*>(hCursor);
+	zz_cursor* cursor = reinterpret_cast<zz_cursor*>(hCursor);
 	zz_assert(cursor);
 
 	if (!cursor) return 0;
@@ -9267,9 +9273,9 @@ int unloadCursor ( HNODE hCursor )
 }
 
 ZZ_DLL
-int showCursor ( HNODE hCursor )
+int showCursor(HNODE hCursor)
 {
-	zz_cursor * cursor = reinterpret_cast<zz_cursor*>(hCursor);
+	zz_cursor* cursor = reinterpret_cast<zz_cursor*>(hCursor);
 
 	if (0 == cursor) {
 		zz_cursor::hide_cursor();
@@ -9282,9 +9288,9 @@ int showCursor ( HNODE hCursor )
 }
 
 ZZ_DLL
-int setCursorPosition ( HNODE hCursor, int iX, int iY )
+int setCursorPosition(HNODE hCursor, int iX, int iY)
 {
-	zz_cursor * cursor = reinterpret_cast<zz_cursor*>(hCursor);
+	zz_cursor* cursor = reinterpret_cast<zz_cursor*>(hCursor);
 	zz_assert(cursor);
 
 	if (!cursor) return 0;
@@ -9296,7 +9302,7 @@ int setCursorPosition ( HNODE hCursor, int iX, int iY )
 
 /// 라인 그리기
 ZZ_DLL
-int drawLine ( float vStart[3], float vEnd[3], ZZ_COLOR Color )
+int drawLine(float vStart[3], float vEnd[3], ZZ_COLOR Color)
 {
 	zz_color rgba(Color);
 	vec3 pstart(vStart), pend(vEnd);
@@ -9304,8 +9310,8 @@ int drawLine ( float vStart[3], float vEnd[3], ZZ_COLOR Color )
 	pstart *= ZZ_SCALE_IN;
 	pend *= ZZ_SCALE_IN;
 
-	static zz_renderer * r = znzin->renderer;
-	
+	static zz_renderer* r = znzin->renderer;
+
 	r->draw_line(pstart, pend, vec3(rgba.r, rgba.g, rgba.b));
 
 	return 1;
@@ -9313,7 +9319,7 @@ int drawLine ( float vStart[3], float vEnd[3], ZZ_COLOR Color )
 
 /// 축정렬 박스 그리기
 ZZ_DLL
-int drawAABB ( float vMin[3], float vMax[3], ZZ_COLOR Color )
+int drawAABB(float vMin[3], float vMax[3], ZZ_COLOR Color)
 {
 	vec3 pmin(vMin), pmax(vMax);
 
@@ -9327,79 +9333,79 @@ int drawAABB ( float vMin[3], float vMax[3], ZZ_COLOR Color )
 }
 
 ZZ_DLL
-void ObserverCameraTransform(int mouse_xx,int mouse_yy)
+void ObserverCameraTransform(int mouse_xx, int mouse_yy)
 {
-   znzin->camera_sfx.update_angle(mouse_xx,mouse_yy);   
+	znzin->camera_sfx.update_angle(mouse_xx, mouse_yy);
 }
 
 ZZ_DLL
 void ObserverCameraZoomInOut(int delta)
 {
-   znzin->camera_sfx.update_length(delta);
+	znzin->camera_sfx.update_length(delta);
 }
 
 
 ZZ_DLL
 void SetObserverCameraOnOff()
 {
-  znzin->camera_sfx.play_onoff();
+	znzin->camera_sfx.play_onoff();
 }
 
 ZZ_DLL
 void SetObserverCameraOnOff2(float xPos, float yPos, float zPos)
 {
-  znzin->camera_sfx.play_onoff();
-  xPos *= ZZ_SCALE_IN;
-  yPos *= ZZ_SCALE_IN;
-  zPos *= ZZ_SCALE_IN;
+	znzin->camera_sfx.play_onoff();
+	xPos *= ZZ_SCALE_IN;
+	yPos *= ZZ_SCALE_IN;
+	zPos *= ZZ_SCALE_IN;
 
-  znzin->camera_sfx.Init_observer_Camera(xPos, yPos, zPos);
+	znzin->camera_sfx.Init_observer_Camera(xPos, yPos, zPos);
 }
 
 ZZ_DLL
-void DrawArrow(float size,int color)
+void DrawArrow(float size, int color)
 {
-	static zz_renderer * r = znzin->renderer;
-	r->draw_arrow(size,color);
+	static zz_renderer* r = znzin->renderer;
+	r->draw_arrow(size, color);
 }
 
 ZZ_DLL
 void DrawAxis(float size)
 {
-	static zz_renderer * r = znzin->renderer;
+	static zz_renderer* r = znzin->renderer;
 	r->draw_axis(size);
 }
 
 ZZ_DLL
-void DrawAxisEx(float *q, float *v, float size)
+void DrawAxisEx(float* q, float* v, float size)
 {
-	static zz_renderer_d3d * d3d_renderer;
+	static zz_renderer_d3d* d3d_renderer;
 	d3d_renderer = static_cast<zz_renderer_d3d*>(znzin->renderer);
-	
+
 	float vPos[3];
 	float vSize;
 
 	vPos[0] = v[0] * ZZ_SCALE_IN;
 	vPos[1] = v[1] * ZZ_SCALE_IN;
 	vPos[2] = v[2] * ZZ_SCALE_IN;
-   
+
 	vSize = size * ZZ_SCALE_IN;
 
 	d3d_renderer->draw_axis(q, vPos, vSize);
 }
 
 ZZ_DLL
-void DrawOBBBox(float *q, float *v, float xx, float yy, float zz)
+void DrawOBBBox(float* q, float* v, float xx, float yy, float zz)
 {
-	static zz_renderer_d3d * r;
+	static zz_renderer_d3d* r;
 	r = static_cast<zz_renderer_d3d*>(znzin->renderer);
-	
+
 	vec3 position;
 	quat rotation;
 	mat4 model_m;
-	
+
 	float min_vec[3], max_vec[3];
-	
+
 	position.x = v[0] * ZZ_SCALE_IN;
 	position.y = v[1] * ZZ_SCALE_IN;
 	position.z = v[2] * ZZ_SCALE_IN;
@@ -9407,12 +9413,12 @@ void DrawOBBBox(float *q, float *v, float xx, float yy, float zz)
 	rotation.x = q[0]; rotation.y = q[1]; rotation.z = q[2]; rotation.w = q[3];
 
 	model_m.set(position, rotation);
-	
+
 	min_vec[0] = -xx * ZZ_SCALE_IN; min_vec[1] = -yy * ZZ_SCALE_IN; min_vec[2] = -zz * ZZ_SCALE_IN;
 	max_vec[0] = xx * ZZ_SCALE_IN;  max_vec[1] = yy * ZZ_SCALE_IN; max_vec[2] = zz * ZZ_SCALE_IN;
 
-	r->draw_visible_boundingbox(model_m, min_vec, max_vec, D3DCOLOR_COLORVALUE(1.0f,1.0f,0.2f,1.0f));
-	
+	r->draw_visible_boundingbox(model_m, min_vec, max_vec, D3DCOLOR_COLORVALUE(1.0f, 1.0f, 0.2f, 1.0f));
+
 
 
 }
@@ -9421,7 +9427,7 @@ void DrawOBBBox(float *q, float *v, float xx, float yy, float zz)
 ZZ_DLL
 void SetOceanSFXOnOff(bool onoff)
 {
-   znzin->sfx_onoff=onoff;
+	znzin->sfx_onoff = onoff;
 }
 
 ZZ_DLL
@@ -9434,24 +9440,24 @@ ZZ_DLL
 void UserObserverCamera(int bUse)
 {
 
-	switch(bUse)
+	switch (bUse)
 	{
 	case 0:
-		if(znzin->camera_sfx.get_play_onoff())
-		znzin->camera_sfx.play_onoff();
+		if (znzin->camera_sfx.get_play_onoff())
+			znzin->camera_sfx.play_onoff();
 		break;
 
 
 	case 1:
-		if(!(znzin->camera_sfx.get_play_onoff()))
-		znzin->camera_sfx.play_onoff();
-		
+		if (!(znzin->camera_sfx.get_play_onoff()))
+			znzin->camera_sfx.play_onoff();
+
 		break;
 
 
 	default:
-		
-		
+
+
 		break;
 
 	}
@@ -9459,40 +9465,40 @@ void UserObserverCamera(int bUse)
 }
 
 ZZ_DLL
-void CameraEffectTest(float Yaw, float Pitch ,float Distance ,float Time)
+void CameraEffectTest(float Yaw, float Pitch, float Distance, float Time)
 {
-   zz_camera_follow * cam = reinterpret_cast<zz_camera_follow *>(znzin->get_camera());
-   
-   cam->play_camera_effect(ZZ_TO_RAD*Yaw,ZZ_TO_RAD*Pitch,ZZ_SCALE_IN*Distance,Time);  
+	zz_camera_follow* cam = reinterpret_cast<zz_camera_follow*>(znzin->get_camera());
+
+	cam->play_camera_effect(ZZ_TO_RAD * Yaw, ZZ_TO_RAD * Pitch, ZZ_SCALE_IN * Distance, Time);
 }
 
 ZZ_DLL
 void InputSceneSphere(float x, float y, float z, float r)
 {
-	
+
 	znzin->scene.input_scene_sphere(x * ZZ_SCALE_IN, y * ZZ_SCALE_IN, z * ZZ_SCALE_IN, r * ZZ_SCALE_IN);
 }
 
 ZZ_DLL
 void InputSceneOBBNode(HNODE hVisible)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return;
 	{
-	 
-		zz_bvolume *bv = vis->get_bvolume();
-		znzin->scene.input_scene_obb(bv->get_obb());
-	/*   
-		vec3 *minmax;
-		float min[3],max[3];
-		minmax = vis->get_minmax();
-		min[0] = ZZ_SCALE_OUT * minmax[0].x; min[1] = ZZ_SCALE_OUT * minmax[0].y; min[2] = ZZ_SCALE_OUT * minmax[0].z;
-		max[0] = ZZ_SCALE_OUT * minmax[1].x; max[1] = ZZ_SCALE_OUT * minmax[1].y; max[2] = ZZ_SCALE_OUT * minmax[1].z;
 
-		znzin->scene.input_scene_aabb(min,max, 0);  //test 12-7
-	  */           	    
-	} 
+		zz_bvolume* bv = vis->get_bvolume();
+		znzin->scene.input_scene_obb(bv->get_obb());
+		/*
+			vec3 *minmax;
+			float min[3],max[3];
+			minmax = vis->get_minmax();
+			min[0] = ZZ_SCALE_OUT * minmax[0].x; min[1] = ZZ_SCALE_OUT * minmax[0].y; min[2] = ZZ_SCALE_OUT * minmax[0].z;
+			max[0] = ZZ_SCALE_OUT * minmax[1].x; max[1] = ZZ_SCALE_OUT * minmax[1].y; max[2] = ZZ_SCALE_OUT * minmax[1].z;
+
+			znzin->scene.input_scene_aabb(min,max, 0);  //test 12-7
+		  */
+	}
 }
 
 ZZ_DLL
@@ -9512,40 +9518,40 @@ void InputSceneLine(float Vec1[3], float Vec2[3])
 {
 	vec3 vec1(Vec1);
 	vec3 vec2(Vec2);
-	
+
 	znzin->scene.input_scene_line(vec1, vec2);
 }
 
 ZZ_DLL
 void InputSceneOBB2(float Center[3], float RotationWXYZ[4], float xLength, float yLength, float zLength)
 {
-	vec3 center(Center);  
+	vec3 center(Center);
 	quat rotation;
 
 	rotation.w = RotationWXYZ[0];
 	rotation.x = RotationWXYZ[1];
 	rotation.y = RotationWXYZ[2];
 	rotation.z = RotationWXYZ[3];
-	
-	znzin->scene.input_scene_obb2(center, rotation, xLength, yLength, zLength); 
+
+	znzin->scene.input_scene_obb2(center, rotation, xLength, yLength, zLength);
 }
 
 ZZ_DLL
 void InputSceneAxis(HNODE hVisible, float Size)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hVisible);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hVisible);
 
 	if (!vis) return;
 	{
-		znzin->scene.input_scene_axis(vis,Size * ZZ_SCALE_IN);
-	} 
+		znzin->scene.input_scene_axis(vis, Size * ZZ_SCALE_IN);
+	}
 }
 
 
 ZZ_DLL
 void ResetSceneSphere()
 {
-	 znzin->scene.reset_scene_sphere();
+	znzin->scene.reset_scene_sphere();
 }
 
 ZZ_DLL
@@ -9564,13 +9570,13 @@ void ResetSceneAABB()
 ZZ_DLL
 void ResetSceneCylinder()
 {
-	znzin->scene.reset_scene_cylinder(); 
+	znzin->scene.reset_scene_cylinder();
 }
 
 ZZ_DLL
 void ResetSceneLine()
 {
-	znzin->scene.reset_scene_line(); 
+	znzin->scene.reset_scene_line();
 }
 
 ZZ_DLL
@@ -9580,91 +9586,91 @@ void ResetSceneAxis()
 }
 
 ZZ_DLL
-void DrawAnimatableMovingPath( HNODE hNODE )
+void DrawAnimatableMovingPath(HNODE hNODE)
 {
-	zz_visible * vis = reinterpret_cast<zz_visible*>(hNODE);
-	zz_renderer_d3d *r =(zz_renderer_d3d*)(znzin->renderer);
+	zz_visible* vis = reinterpret_cast<zz_visible*>(hNODE);
+	zz_renderer_d3d* r = (zz_renderer_d3d*)(znzin->renderer);
 
-	
-	if(!vis->is_a(ZZ_RUNTIME_TYPE(zz_animatable)))
+
+	if (!vis->is_a(ZZ_RUNTIME_TYPE(zz_animatable)))
 		return;
 
-	zz_animatable *ani = reinterpret_cast<zz_animatable*>(hNODE);
-	
-	
-	if( ani != NULL)
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hNODE);
+
+
+	if (ani != NULL)
 	{
-		zz_motion *motion = ani->get_motion();
+		zz_motion* motion = ani->get_motion();
 		uint32 channel_type;
 		int position_channel;
-		
-		if(motion != NULL)
+
+		if (motion != NULL)
 		{
 			mat4 parentTM = ani->get_worldTM();
-			
+
 			int num_channels = motion->get_num_channels();
-			
-			if(num_channels == 0)
+
+			if (num_channels == 0)
 				return;
-			
+
 			int  num_frames = motion->get_num_frames();
 
-			if(num_frames == 0 )
+			if (num_frames == 0)
 				return;
 
 			position_channel = -1;
-			for(int channel_index = 0; channel_index < num_channels; channel_index++)
+			for (int channel_index = 0; channel_index < num_channels; channel_index++)
 			{
 				channel_type = motion->get_channel_type(channel_index);
-				if(channel_type == ZZ_CTYPE_POSITION)
+				if (channel_type == ZZ_CTYPE_POSITION)
 					position_channel = channel_index;
 			}
 
-			if(position_channel == -1)
+			if (position_channel == -1)
 				return;
-		
-			for(int channel_index = 0; channel_index < num_channels; channel_index++ )
+
+			for (int channel_index = 0; channel_index < num_channels; channel_index++)
 			{
 				channel_type = motion->get_channel_type(channel_index);
-   
 
-				if(channel_type == ZZ_CTYPE_POSITION)
+
+				if (channel_type == ZZ_CTYPE_POSITION)
 				{
 					vec3 position1(0.0f, 0.0f, 0.0f), position2(0.0f, 0.0f, 0.0f);
 					quat rotation(0.0f, 0.0f, 0.0f, 1.0f);
-							
-					
-					for(int frame_index = 0; frame_index < (num_frames - 1); frame_index ++)
+
+
+					for (int frame_index = 0; frame_index < (num_frames - 1); frame_index++)
 					{
-						motion->get_channel_data(channel_index, frame_index, (void *)&position1);
-						motion->get_channel_data(channel_index, frame_index + 1, (void *)&position2);
-						
+						motion->get_channel_data(channel_index, frame_index, (void*)&position1);
+						motion->get_channel_data(channel_index, frame_index + 1, (void*)&position2);
+
 						position1.x += 5200.0f;	position2.x += 5200.0f;
 						position1.y += 5200.0f;	position2.y += 5200.0f;
 						r->draw_line(position1, position2, vec3(0.0f, 0.5f, 1.0f));
-					
-						
+
+
 					}
 
 				}
-				else if(channel_type == ZZ_CTYPE_ROTATION)
-				{			
-				/*	vec3 position(0.0f, 0.0f, 0.0f);
-					quat rotation(0.0f, 0.0f, 0.0f, 1.0f);
-					mat4 mat;
-			
-					
-					for(int frame_index = 0; frame_index < num_frames ; frame_index ++)
-					{
-						motion->get_channel_data(channel_index, frame_index, (void *)&rotation);
-						motion->get_channel_data(position_channel, frame_index, (void *)&position);
-						
-						position.x += 5200.0f;	position.y += 5200.0f;	
-			
-						mat.set(position, rotation);
-						r->draw_axis_object(mat, 10.0f);
-					}
-				*/	
+				else if (channel_type == ZZ_CTYPE_ROTATION)
+				{
+					/*	vec3 position(0.0f, 0.0f, 0.0f);
+						quat rotation(0.0f, 0.0f, 0.0f, 1.0f);
+						mat4 mat;
+
+
+						for(int frame_index = 0; frame_index < num_frames ; frame_index ++)
+						{
+							motion->get_channel_data(channel_index, frame_index, (void *)&rotation);
+							motion->get_channel_data(position_channel, frame_index, (void *)&position);
+
+							position.x += 5200.0f;	position.y += 5200.0f;
+
+							mat.set(position, rotation);
+							r->draw_axis_object(mat, 10.0f);
+						}
+					*/
 				}
 
 
@@ -9677,68 +9683,68 @@ void DrawAnimatableMovingPath( HNODE hNODE )
 }
 
 ZZ_DLL
-void DrawCameraMovingPath( HNODE hMotion, float vPosition[3] , float OutPosition[3], float OutRotation[4])
+void DrawCameraMovingPath(HNODE hMotion, float vPosition[3], float OutPosition[3], float OutRotation[4])
 {
-	zz_motion *motion = reinterpret_cast<zz_motion *>(hMotion);
-	zz_renderer_d3d *r =(zz_renderer_d3d*)(znzin->renderer);
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hMotion);
+	zz_renderer_d3d* r = (zz_renderer_d3d*)(znzin->renderer);
 
 	vec3 position1, position2, position;
-	
+
 	position.x = vPosition[0] * 0.01f;
 	position.y = vPosition[1] * 0.01f;
 	position.z = vPosition[2] * 0.01f;
 
-	if(!motion)
+	if (!motion)
 	{
 		ZZ_LOG("interface: DrawCameraMovingPath() failed\n");
 		return;
 	}
-	
+
 	int num_channels = motion->get_num_channels();
-	if(num_channels == 0)
-		return;
-	
-	int	num_frames = motion->get_num_frames();
-	if(num_frames == 0 )
+	if (num_channels == 0)
 		return;
 
-	for(int frame_index = 0; frame_index < (num_frames - 1) ; frame_index += 1)
+	int	num_frames = motion->get_num_frames();
+	if (num_frames == 0)
+		return;
+
+	for (int frame_index = 0; frame_index < (num_frames - 1); frame_index += 1)
 	{
-		motion->get_channel_data(0, frame_index, (void *)&position1);
-		motion->get_channel_data(0, frame_index + 1, (void *)&position2);
+		motion->get_channel_data(0, frame_index, (void*)&position1);
+		motion->get_channel_data(0, frame_index + 1, (void*)&position2);
 
 		position1 += position;
 		position2 += position;
 
 		r->draw_line(position1, position2, vec3(0.0f, 0.5f, 1.0f));
-	
-	
-	   if(frame_index == 0 )
-	   {
-		   r->draw_wire_sphere(position1.x, position1.y, position1.z, 0.2f);
-	   }
 
-	   if(frame_index ==  (num_frames - 2))
-	   {
+
+		if (frame_index == 0)
+		{
+			r->draw_wire_sphere(position1.x, position1.y, position1.z, 0.2f);
+		}
+
+		if (frame_index == (num_frames - 2))
+		{
 			r->draw_wire_sphere(position2.x, position2.y, position2.z, 0.2f);
-	   }
-	
+		}
+
 	}
 
 	static zz_time current_time = 0;
-	zz_time total_time = (4800 *(motion->get_num_frames() - 1))/(motion->get_fps()); 
+	zz_time total_time = (4800 * (motion->get_num_frames() - 1)) / (motion->get_fps());
 	int fps = motion->get_fps();
 	vec3 eye, center, up;
 	vec3 direction, right;
-	mat4 mat;	
-	
-	motion->get_channel_data(0, current_time, (void *)&eye, fps);
-	motion->get_channel_data(1, current_time, (void *)&center, fps);
-	motion->get_channel_data(2, current_time, (void *)&up, fps);
-	
+	mat4 mat;
+
+	motion->get_channel_data(0, current_time, (void*)&eye, fps);
+	motion->get_channel_data(1, current_time, (void*)&center, fps);
+	motion->get_channel_data(2, current_time, (void*)&up, fps);
+
 	direction = center - eye;
 	normalize(direction);
-	
+
 	cross(right, direction, up);
 	normalize(right);
 
@@ -9752,15 +9758,15 @@ void DrawCameraMovingPath( HNODE hMotion, float vPosition[3] , float OutPosition
 
 	r->draw_camera_ex(mat);
 	current_time += znzin->get_diff_time();
-	
-	if(current_time > total_time)
+
+	if (current_time > total_time)
 	{
 		current_time -= total_time;
 	}
 
 	vec3 buffer_position;
 	quat buffer_rotation;
-	
+
 	buffer_position = mat.get_position();
 	buffer_rotation = mat.get_rotation();
 
@@ -9771,71 +9777,71 @@ void DrawCameraMovingPath( HNODE hMotion, float vPosition[3] , float OutPosition
 
 
 ZZ_DLL
-void DrawCameraMovingPathOnly( HNODE hMotion, float vPosition[3])
+void DrawCameraMovingPathOnly(HNODE hMotion, float vPosition[3])
 {
-	zz_motion *motion = reinterpret_cast<zz_motion *>(hMotion);
-	zz_renderer_d3d *r =(zz_renderer_d3d*)(znzin->renderer);
+	zz_motion* motion = reinterpret_cast<zz_motion*>(hMotion);
+	zz_renderer_d3d* r = (zz_renderer_d3d*)(znzin->renderer);
 
 	vec3 position1, position2, position;
-	
+
 	position.x = vPosition[0] * 0.01f;
 	position.y = vPosition[1] * 0.01f;
 	position.z = vPosition[2] * 0.01f;
 
-	if(!motion)
+	if (!motion)
 	{
 		ZZ_LOG("interface: DrawCameraMovingPath() failed\n");
 		return;
 	}
-	
+
 	int num_channels = motion->get_num_channels();
-	if(num_channels == 0)
-		return;
-	
-	int	num_frames = motion->get_num_frames();
-	if(num_frames == 0 )
+	if (num_channels == 0)
 		return;
 
-	for(int frame_index = 0; frame_index < (num_frames - 1) ; frame_index += 1)
+	int	num_frames = motion->get_num_frames();
+	if (num_frames == 0)
+		return;
+
+	for (int frame_index = 0; frame_index < (num_frames - 1); frame_index += 1)
 	{
-		motion->get_channel_data(0, frame_index, (void *)&position1);
-		motion->get_channel_data(0, frame_index + 1, (void *)&position2);
+		motion->get_channel_data(0, frame_index, (void*)&position1);
+		motion->get_channel_data(0, frame_index + 1, (void*)&position2);
 
 		position1 += position;
 		position2 += position;
 
 		r->draw_line(position1, position2, vec3(0.5f, 0.0f, 1.0f));
-	
-	
-	   if(frame_index == 0 )
-	   {
-		   r->draw_wire_sphere(position1.x, position1.y, position1.z, 0.2f);
-	   }
 
-	   if(frame_index ==  (num_frames - 2))
-	   {
+
+		if (frame_index == 0)
+		{
+			r->draw_wire_sphere(position1.x, position1.y, position1.z, 0.2f);
+		}
+
+		if (frame_index == (num_frames - 2))
+		{
 			r->draw_wire_sphere(position2.x, position2.y, position2.z, 0.2f);
-	   }
-	
+		}
+
 	}
 
 }
 
 ZZ_SCRIPT
-void setRendererMinFilter ( int iFilter )
+void setRendererMinFilter(int iFilter)
 {
 	zz_assert(znzin);
-	zz_renderer * r = znzin->renderer;
+	zz_renderer* r = znzin->renderer;
 	zz_assert(r);
 
 	r->set_sampler_state(0, ZZ_SAMP_MINFILTER, zz_render_state::zz_texture_filter_type(iFilter));
 }
 
 ZZ_SCRIPT
-void setRendererMagFilter ( int iFilter )
+void setRendererMagFilter(int iFilter)
 {
 	zz_assert(znzin);
-	zz_renderer * r = znzin->renderer;
+	zz_renderer* r = znzin->renderer;
 	zz_assert(r);
 
 	r->set_sampler_state(0, ZZ_SAMP_MAGFILTER, zz_render_state::zz_texture_filter_type(iFilter));
@@ -9845,8 +9851,8 @@ ZZ_DLL
 void drawSpriteSFX()
 {
 	zz_assert(znzin);
-	if(znzin->sfx_onoff)
-	znzin->sfxs->render_sfx();
+	if (znzin->sfx_onoff)
+		znzin->sfxs->render_sfx();
 }
 
 ZZ_DLL
@@ -9925,25 +9931,25 @@ void updateAvatarSelectionCameraHeight(float step)
 ZZ_DLL
 void RenderSelectedAvatar(HNODE hModel)
 {
-	zz_renderer_d3d *r =(zz_renderer_d3d*)(znzin->renderer) ;
-	zz_model * model = reinterpret_cast<zz_model *>(hModel);
-	
+	zz_renderer_d3d* r = (zz_renderer_d3d*)(znzin->renderer);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
+
 	zz_assert(model);
 	if (!model) {
-		return ;
+		return;
 	}
-	
+
 	vec3 pos1, pos2, pos3;
 	quat quat1, quat2;
-	
-	pos2.x = pos2.y = 0.0f; pos2.z = -1.4f; 
-	quat2.x = quat2.y = quat2.z =0.0f; quat2.w = 1.0f;
+
+	pos2.x = pos2.y = 0.0f; pos2.z = -1.4f;
+	quat2.x = quat2.y = quat2.z = 0.0f; quat2.w = 1.0f;
 
 	pos1 = model->get_position();
 	quat1 = model->get_rotation();
-	
+
 	if (false/*znzin->sky*/) {
-		
+
 		pos3 = znzin->sky->get_position();
 		znzin->sky->set_position(pos2);
 		znzin->sky->invalidate_transform();
@@ -9952,12 +9958,12 @@ void RenderSelectedAvatar(HNODE hModel)
 		znzin->sky->set_position(pos3);
 		znzin->sky->invalidate_transform();
 	}
-	
-//	znzin->avatar_selection_sfx.draw_background();
-	
+
+	//	znzin->avatar_selection_sfx.draw_background();
+
 	zz_time diff_time = znzin->get_diff_time();
-	
-	
+
+
 	model->invalidate_transform();
 	model->set_position(pos2);
 	model->set_rotation_local(quat2);
@@ -9977,10 +9983,10 @@ void LoadSelectedAvatarBackGroundTexture(ZSTRING pTexFileName)
 }
 
 ZZ_DLL
-void InputForcedMovingCameraElement(float *vPosition, float *vRotation, float time)
+void InputForcedMovingCameraElement(float* vPosition, float* vRotation, float time)
 {
-	zz_camera * cam = znzin->get_camera();
-	
+	zz_camera* cam = znzin->get_camera();
+
 	vec3 position;
 	quat rotation;
 
@@ -9998,10 +10004,10 @@ void InputForcedMovingCameraElement(float *vPosition, float *vRotation, float ti
 }
 
 ZZ_DLL
-void setForcedMoveCamera(float *vPosition, float *vRotation)
+void setForcedMoveCamera(float* vPosition, float* vRotation)
 {
-	zz_camera * cam = znzin->get_camera();
-	
+	zz_camera* cam = znzin->get_camera();
+
 	vec3 position;
 	quat rotation;
 
@@ -10021,10 +10027,10 @@ void setForcedMoveCamera(float *vPosition, float *vRotation)
 
 
 ZZ_DLL
-void InputForcedMovingCameraSystemElement(float *vPosition, float *vRotation, float *vElement, float time)
+void InputForcedMovingCameraSystemElement(float* vPosition, float* vRotation, float* vElement, float time)
 {
-	zz_camera * cam = znzin->get_camera();
-	
+	zz_camera* cam = znzin->get_camera();
+
 	vec3 position;
 	quat rotation;
 
@@ -10045,46 +10051,46 @@ void InputForcedMovingCameraSystemElement(float *vPosition, float *vRotation, fl
 ZZ_DLL
 bool IsForcedMovingCameraState()
 {
-	zz_camera * cam = znzin->get_camera();
-	
+	zz_camera* cam = znzin->get_camera();
+
 	return cam->forced_transformation;
 }
 
 ZZ_DLL
 void CulledModelAnimationRevision(HNODE hModel)
 {
-	zz_model * model = reinterpret_cast<zz_model *>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	zz_time diff_time = znzin->get_diff_time();
-	
-	if(!model->get_infrustum())
+
+	if (!model->get_infrustum())
 	{
 		model->set_infrustum(true);
 		model->update_animation(true, diff_time);
 		model->set_infrustum(false);
 	}
-	
+
 }
 
 ZZ_DLL
-bool GetMotionInterpolation ()
+bool GetMotionInterpolation()
 {
 	return znzin->get_use_motion_interpolation();
 }
 
 ZZ_DLL
-void getAnimatableMotionTime ( HNODE hAnimatable, float *currentTime, float *totalTime )
+void getAnimatableMotionTime(HNODE hAnimatable, float* currentTime, float* totalTime)
 {
 	CHECK_INTERFACE(getAnimatableState);
-	zz_animatable * ani = reinterpret_cast<zz_animatable*>(hAnimatable);
-	zz_motion *motion;
-	
-	
+	zz_animatable* ani = reinterpret_cast<zz_animatable*>(hAnimatable);
+	zz_motion* motion;
+
+
 	*currentTime = 0.0f;
 	*totalTime = -1.0f;
 
-	if(ani->get_motion_state() == 0)
+	if (ani->get_motion_state() == 0)
 		return;
-	
+
 	motion = ani->get_motion();
 
 	*totalTime = motion->get_total_time() / 4800.0f;
@@ -10098,27 +10104,27 @@ void SetFogOffMode(bool fogState)
 }
 
 ZZ_DLL
-int getLight (HNODE hLight, ZSTRING pProperty, float *fValue )
-{	
-	zz_light * light = reinterpret_cast<zz_light *>(hLight);
+int getLight(HNODE hLight, ZSTRING pProperty, float* fValue)
+{
+	zz_light* light = reinterpret_cast<zz_light*>(hLight);
 
 	zz_assert(light);
 	if (!light) return 0;
 
 	if (strcmp("ambient", pProperty) == 0) {
-		
+
 		fValue[0] = light->ambient.r;
 		fValue[1] = light->ambient.g;
 		fValue[2] = light->ambient.b;
 	}
 	else if (strcmp("diffuse", pProperty) == 0) {
-		
+
 		fValue[0] = light->diffuse.r;
 		fValue[1] = light->diffuse.g;
 		fValue[2] = light->diffuse.b;
 	}
 	else if (strcmp("specular", pProperty) == 0) {
-		
+
 		fValue[0] = light->specular.r;
 		fValue[1] = light->specular.g;
 		fValue[2] = light->specular.b;
@@ -10129,16 +10135,16 @@ int getLight (HNODE hLight, ZSTRING pProperty, float *fValue )
 			return 0;
 		}
 
-		zz_light_direct * directional_light = static_cast<zz_light_direct*>(light);
+		zz_light_direct* directional_light = static_cast<zz_light_direct*>(light);
 
 		fValue[0] = directional_light->direction.x;
 		fValue[1] = directional_light->direction.y;
 		fValue[2] = directional_light->direction.z;
-		
-			}
+
+	}
 	else if (strcmp("position", pProperty) == 0) {
-		
-		
+
+
 		fValue[0] = light->position.x * ZZ_SCALE_OUT;
 		fValue[1] = light->position.y * ZZ_SCALE_OUT;
 		fValue[2] = light->position.z * ZZ_SCALE_OUT;
@@ -10148,7 +10154,7 @@ int getLight (HNODE hLight, ZSTRING pProperty, float *fValue )
 			ZZ_LOG("interface: setLight(%s:attenuation) failed. It is not a point light.\n", light->get_name());
 			return 0;
 		}
-		
+
 	}
 
 	return 1;
@@ -10156,7 +10162,7 @@ int getLight (HNODE hLight, ZSTRING pProperty, float *fValue )
 }
 
 ZZ_DLL
-void GetObserverCameraPosXY(float *xPos, float *yPos)
+void GetObserverCameraPosXY(float* xPos, float* yPos)
 {
 	znzin->camera_sfx.update_time(xPos, yPos);
 	*xPos *= ZZ_SCALE_OUT;
@@ -10205,14 +10211,14 @@ void SetObserverCameraHeightSpeed(float fSpeed)
 ZZ_DLL
 void SetModelCameraCollisionOnOff(HNODE hModel, bool bCollisionOnOff)
 {
-	zz_model * model = reinterpret_cast<zz_model *>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	model->camera_collision_onoff = bCollisionOnOff;
 }
 
 ZZ_DLL
 void SetForcedMotionMixOff(HNODE hModel, bool bOnOff)
 {
-	zz_model * model = reinterpret_cast<zz_model *>(hModel);
+	zz_model* model = reinterpret_cast<zz_model*>(hModel);
 	model->fored_motion_blend0ff = bOnOff;
 }
 

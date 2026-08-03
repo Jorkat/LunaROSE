@@ -23,24 +23,24 @@
 const	int	MAX_DROP_MONEY	= 100000;///돈을 바닥에 버릴경우 최대 10만까지
 
 const POINT c_ptEquipedSlotOffsets[] = {	
-	{  19, 67 },	///Face
-	{  69, 67 },	///Helmet
-	{  69,113 },	///Armor
-	{ 119, 67 },	///Knapsack
-	{  19,159 },	///Gauntlet
-	{  69,159 },	///boots
-	{  19,113 },	///Weapon_R
-	{ 119,113 },	///Weapon_L
-	{  69,205 },	///Necklace
-	{  19,205 },	///Ring
-	{ 119,205 }		///Earring
+	{  65, 64 },	///Face
+	{  113, 64 },	///Helmet
+	{  113,110 },	///Armor
+	{ 161, 64 },	///Knapsack
+	{  65,156 },	///Gauntlet
+	{  113,156 },	///boots
+	{  65,110 },	///Weapon_R
+	{ 161,110 },	///Weapon_L
+	{  17,110 },	///Necklace
+	{  17,64 },		///Ring
+	{  17,156 }		///Earring
 };
 
 const POINT c_ptBulletEquipSlots[]=
 {
-	{ 169,67 },
-	{ 169,113},
-	{ 169,159}
+	{ 209,64 },		///Arrow
+	{ 209,110},		///Bullet
+	{ 209,156}		///Shell
 };
 
 
@@ -57,10 +57,11 @@ const POINT c_ptBulletEquipSlots[]=
 #else
 	const POINT c_ptPatEquipSlots[] = 
 	{
-		{ 19,  68},
-		{ 19, 114},
-		{ 19, 160},
-		{ 19, 206}
+		{ 57,  65},		//Body
+		{ 57, 119},		//Engine
+		{ 57, 111},		//Wheel
+		{ 57, 165},		//Ability
+		{ 170, 65}
 	};
 #endif
 
@@ -110,6 +111,9 @@ CItemDlg::CItemDlg(int iType)
 
 	pCmd = new CTCmdDragTakeinItem2UpgradeDlg;
 	m_pInvenDragItem->AddTarget( DLG_TYPE_UPGRADE, pCmd );
+
+	pCmd = new CTCmdDragItemFromInvenToPetDlg;
+	m_pInvenDragItem->AddTarget( DLG_TYPE_PET, pCmd );
 
 
 	///분리/분해창으로 이동
@@ -186,8 +190,8 @@ CItemDlg::CItemDlg(int iType)
 	{
 		for( iSlot = 0; iSlot < INVENTORY_PAGE_SIZE; ++iSlot )
 		{
-			ptOffset.x = 13  +  (iSlot%5) * ( m_ItemSlots[iItemType][iSlot].GetWidth() + 1);
-			ptOffset.y = 284 +  (iSlot/5) * ( m_ItemSlots[iItemType][iSlot].GetHeight() + 1);
+			ptOffset.x = 12  +  (iSlot%6) * ( m_ItemSlots[iItemType][iSlot].GetWidth() + 1);
+			ptOffset.y = 236 +  (iSlot/6) * ( m_ItemSlots[iItemType][iSlot].GetHeight() + 1);
 			m_ItemSlots[iItemType][iSlot].SetParent( iType );
 			m_ItemSlots[iItemType][iSlot].SetOffset( ptOffset );
 			m_ItemSlots[iItemType][iSlot].SetDragAvailable();
@@ -259,7 +263,7 @@ void CItemDlg::Draw()
 
 	::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL ],true,  40,0,D3DCOLOR_XRGB( 255, 240, 0 ), "%s", money_buffer );
 	///무게
-	::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL ],true, 145,0,D3DCOLOR_XRGB( 0, 210, 255 ),  "%d/%d", g_pAVATAR->GetCur_WEIGHT(), g_pAVATAR->GetCur_MaxWEIGHT() );
+	::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL ],true, 185,0,D3DCOLOR_XRGB( 0, 210, 255 ),  "%d/%d", g_pAVATAR->GetCur_WEIGHT(), g_pAVATAR->GetCur_MaxWEIGHT() );
 }
 
 void CItemDlg::OnLButtonUp( unsigned uiProcID, WPARAM wParam, LPARAM lParam )
@@ -378,6 +382,19 @@ void CItemDlg::OnLButtonDown( unsigned uiProcID, WPARAM wParam, LPARAM lParam )
 			m_ItemSlots[m_iInventoryTab][iSlot].MoveWindow( m_sPosition );
 
 		break;
+	case IID_BTN_INVEN_PET:
+	{
+		if (g_itMGR.IsDlgOpened(DLG_TYPE_PET))
+		{
+			g_itMGR.CloseDialog(DLG_TYPE_PET);
+		}
+		else
+		{
+			g_itMGR.OpenDialog(DLG_TYPE_PET);
+		}
+
+		break;
+	}
 
 	default:
 		break;
@@ -703,8 +720,8 @@ void CItemDlg::Minimize()
 	{
 		for( int iSlot = 0; iSlot < INVENTORY_PAGE_SIZE; ++iSlot )
 		{
-			ptOffset.x = 13  +  (iSlot%5) * ( m_ItemSlots[iItemType][iSlot].GetWidth() + 1);
-			ptOffset.y = 84  +  (iSlot/5) * ( m_ItemSlots[iItemType][iSlot].GetHeight() + 1);
+			ptOffset.x = 13  +  (iSlot%6) * ( m_ItemSlots[iItemType][iSlot].GetWidth() + 1);
+			ptOffset.y = 84  +  (iSlot/6) * ( m_ItemSlots[iItemType][iSlot].GetHeight() + 1);
 			m_ItemSlots[iItemType][iSlot].SetOffset( ptOffset );
 		}
 	}
@@ -736,8 +753,8 @@ void CItemDlg::Maximize()
 	{
 		for( int iSlot = 0; iSlot < INVENTORY_PAGE_SIZE; ++iSlot )
 		{
-			ptOffset.x = 13  +  (iSlot%5) * ( m_ItemSlots[iItemType][iSlot].GetWidth() + 1);
-			ptOffset.y = 284 +  (iSlot/5) * ( m_ItemSlots[iItemType][iSlot].GetHeight() + 1);
+			ptOffset.x = 13  +  (iSlot%6) * ( m_ItemSlots[iItemType][iSlot].GetWidth() + 1);
+			ptOffset.y = 284 +  (iSlot/6) * ( m_ItemSlots[iItemType][iSlot].GetHeight() + 1);
 
 			m_ItemSlots[iItemType][iSlot].SetOffset( ptOffset );
 		}

@@ -2,6 +2,7 @@
 #define _CGAMEDATACREATEAVATAR_
 #include <map>
 #include <vector>
+#include <algorithm>
 #include "../../TGameCtrl/TContainerItem.h"
 
 class CJustModelAVT;
@@ -25,6 +26,7 @@ public:
 	///모델관련
 	void	AddCreateAvatar( CJustModelAVT* pAvatar );
 	void	RemoveCreateAvatar( const char* pszName );
+	void	SelectHighestLevelAvatar();
 
 	HNODE	GetModelNode( const char* pszName );
 
@@ -39,6 +41,8 @@ public:
 	void					SelectAvatar( int iIndex );
 	void					Update();
 	int						GetAvatarCount();
+
+	void GetAvatarList(std::vector<CJustModelAVT*>& avatarList);
 private:
 	std::string m_strSelectedAvatarName;///선택되어져 있는 아바타의 이름
 

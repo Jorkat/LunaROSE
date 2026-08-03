@@ -19,6 +19,21 @@ protected:
 
 	virtual void DisconnectFromServer (short ) = 0{ *(int*)0 = 10; };
 
+private:
+	bool HandleCustomSystemWhisper(
+		const char* pszAccount,
+		const char* pszMessage
+	);
+
+	void AppendCustomSystemMessage(
+		const char* pszMessage,
+		DWORD dwColor
+	);
+
+	void HandleTitleSystemMessage(
+		const char* pszMessage
+	);
+
 public   :
 
 	bool Recv_tag_ADD_CHAR (short nCliObjIDX, tag_ADD_CHAR* tagAddChar );
@@ -296,6 +311,7 @@ public   :
 	// Updates a player name
 	void Recv_gsv_UPDATE_NAME();
 } ;
+
 
 //-------------------------------------------------------------------------------------------------
 #endif

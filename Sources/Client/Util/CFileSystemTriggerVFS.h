@@ -3,6 +3,7 @@
 
 #include "CFileSystem.h"
 #include "TriggerVFS.h"
+#include <stdio.h>
 
 
 class CFileSystemTriggerVFS : public CFileSystem
@@ -10,6 +11,10 @@ class CFileSystemTriggerVFS : public CFileSystem
 private:
 	VFileHandle*			m_pFileHandle;
 	VHANDLE					m_hVFile;
+
+	// Loose-file override.
+	FILE* m_pNormalFile;
+	bool					m_bUseNormalFile;
 
 	std::string				m_strFileName;
 	unsigned char*			m_pData;

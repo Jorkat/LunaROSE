@@ -132,6 +132,17 @@ public:
 	void SetVideoPerformance( int iValue ){ m_VideoOption.iPerformance = iValue; }
 	void SetUseRoughMap( UINT iUseRoughMap ){ m_VideoOption.iUseRoughMap = iUseRoughMap; }
 	UINT GetUseRoughMap(){ return m_VideoOption.iUseRoughMap; }
+
+	void SetBackgroundRendering(bool bEnable)
+	{
+		m_bBackgroundRendering = bEnable;
+	}
+
+	bool IsBackgroundRenderingEnabled() const
+	{
+		return m_bBackgroundRendering;
+	}
+
 	///*********************************************************************/
 	///Sound
 	void SetSoundOption( t_OptionSound& option );
@@ -220,6 +231,7 @@ protected:
 	t_OptionKeyboard m_KeyboardOption;
 
 	bool			m_bShowPartyMemberHpGuage;
+	bool			m_bBackgroundRendering;
 	int				m_iQuickBarDlgType;     /// Vertical, Horizontal
 	int				m_iChatDlgType;			/// Small, Big
 	int				m_iJapanRoute;

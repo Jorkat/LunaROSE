@@ -10,13 +10,17 @@
 
 #include "../Country.h"
 
-const float c_AvatarPositions[5][3] = {
-										{ 520500, 520500, 100 },
-										{ 520270, 520653, 100 },
-										{ 520000, 520707, 100 },
-										{ 519730, 520653, 100 },
-										{ 519500, 520500, 100 }
-									};
+const float c_SelectedAvatarPosition[3] = {
+	520000.0f,
+	520707.0f,
+	100.0f
+};
+
+const float c_HiddenAvatarPosition[3] = {
+	500000.0f,
+	500000.0f,
+	-10000.0f
+};
 
 CGameDataCreateAvatar::CGameDataCreateAvatar(void)
 {
@@ -59,40 +63,34 @@ void CGameDataCreateAvatar::Clear()
 	ClearSelectedAvatar();
 }
 
-void CGameDataCreateAvatar::AddCreateAvatar( CJustModelAVT* pAvatar )
+void CGameDataCreateAvatar::AddCreateAvatar(CJustModelAVT* pAvatar)
 {
-	assert( pAvatar );
+	assert(pAvatar);
 
-	std::multimap< int , CJustModelAVT* >::reverse_iterator riter;
-	int count = 0;
-	if( pAvatar->IsPlatinum() )
+	pAvatar->SetIndex(
+		(int)m_avatars_platinum.size() +
+		(int)m_avatars_premium.size()
+	);
+
+	if (pAvatar->IsPlatinum())
 	{
-		pAvatar->SetIndex( m_avatars_platinum.size() + m_avatars_premium.size() );
-
-		m_avatars_platinum.insert(std::make_pair( pAvatar->GetLevel(), pAvatar ) );
-		for( riter = m_avatars_platinum.rbegin(); riter != m_avatars_platinum.rend();++riter,++count )
-		{
-			setPosition( riter->second->GetModelNode(), 
-						c_AvatarPositions[count+3][0], 
-						c_AvatarPositions[count+3][1], 
-						c_AvatarPositions[count+3][2] 
-					);
-		}
+		m_avatars_platinum.insert(
+			std::make_pair(pAvatar->GetLevel(), pAvatar)
+		);
 	}
 	else
 	{
-		pAvatar->SetIndex( m_avatars_platinum.size() + m_avatars_premium.size() );
-		
-		m_avatars_premium.insert(std::make_pair( pAvatar->GetLevel(), pAvatar ) );
-		for( riter = m_avatars_premium.rbegin(); riter != m_avatars_premium.rend();++riter,++count )
-		{
-			setPosition( riter->second->GetModelNode(), 
-						c_AvatarPositions[count][0], 
-						c_AvatarPositions[count][1], 
-						c_AvatarPositions[count][2] 
-					);
-		}
+		m_avatars_premium.insert(
+			std::make_pair(pAvatar->GetLevel(), pAvatar)
+		);
 	}
+
+	setPosition(
+		pAvatar->GetModelNode(),
+		c_HiddenAvatarPosition[0],
+		c_HiddenAvatarPosition[1],
+		c_HiddenAvatarPosition[2]
+	);
 }
 
 void CGameDataCreateAvatar::RemoveCreateAvatar( const char* pszName )
@@ -237,13 +235,81 @@ const char* CGameDataCreateAvatar::Pick_AVATAR( long x, long y )
 	return NULL;
 }
 
-void CGameDataCreateAvatar::SelectAvatar( const char* pszName )
+void CGameDataCreateAvatar::SelectAvatar(const char* pszName)
 {
-	assert( pszName );
-	if( FindAvatar( pszName ))
-		m_strSelectedAvatarName = pszName;
-	else
-		_RPT1(_CRT_WARN,"Not Found Avatar(%s) @CGameDataCreateAvatar::SelectAvatar\n", pszName );
+	assert(pszName);
+
+	CJustModelAVT* pNewAvatar = FindAvatar(pszName);
+
+	if (pNewAvatar == NULL)
+	{
+		_RPT1(
+			_CRT_WARN,
+			"Not Found Avatar(%s) @CGameDataCreateAvatar::SelectAvatar\n",
+			pszName
+		);
+
+		return;
+	}
+
+	HNODE hNewModel = pNewAvatar->GetModelNode();
+
+	if (hNewModel == 0)
+		return;
+
+	// Verberg altijd eerst ALLE gewone characters.
+	std::multimap<int, CJustModelAVT*>::iterator iter;
+
+	for (iter = m_avatars_premium.begin();
+		iter != m_avatars_premium.end();
+		++iter)
+	{
+		HNODE hModel = iter->second->GetModelNode();
+
+		if (hModel)
+		{
+			setPosition(
+				hModel,
+				c_HiddenAvatarPosition[0],
+				c_HiddenAvatarPosition[1],
+				c_HiddenAvatarPosition[2]
+			);
+		}
+	}
+
+	// Verberg altijd eerst ALLE platinum characters.
+	for (iter = m_avatars_platinum.begin();
+		iter != m_avatars_platinum.end();
+		++iter)
+	{
+		HNODE hModel = iter->second->GetModelNode();
+
+		if (hModel)
+		{
+			setPosition(
+				hModel,
+				c_HiddenAvatarPosition[0],
+				c_HiddenAvatarPosition[1],
+				c_HiddenAvatarPosition[2]
+			);
+		}
+	}
+
+	m_strSelectedAvatarName = pszName;
+
+	// Alleen het gekozen character komt centraal.
+	setPosition(
+		hNewModel,
+		c_SelectedAvatarPosition[0],
+		c_SelectedAvatarPosition[1],
+		c_SelectedAvatarPosition[2]
+	);
+
+	setModelDirection(
+		hNewModel,
+		180.0f,
+		false
+	);
 }
 
 void CGameDataCreateAvatar::SelectAvatar( int iIndex )
@@ -270,6 +336,125 @@ void CGameDataCreateAvatar::SelectAvatar( int iIndex )
 		}
 	}
 
+}
+
+void CGameDataCreateAvatar::SelectHighestLevelAvatar()
+{
+	CJustModelAVT* pHighestActiveAvatar = NULL;
+	CJustModelAVT* pHighestAvatar = NULL;
+
+	std::multimap<int, CJustModelAVT*>::iterator iter;
+
+	// Controleer alle gewone characters.
+	for (iter = m_avatars_premium.begin();
+		iter != m_avatars_premium.end();
+		++iter)
+	{
+		CJustModelAVT* pAvatar = iter->second;
+
+		if (pAvatar == NULL)
+			continue;
+
+		// Hoogste character ongeacht delete-status,
+		// als fallback wanneer alles op delete staat.
+		if (pHighestAvatar == NULL ||
+			pAvatar->GetLevel() > pHighestAvatar->GetLevel())
+		{
+			pHighestAvatar = pAvatar;
+		}
+
+		// Geef voorkeur aan characters die niet op delete staan.
+		if (pAvatar->GetDeleteRemainSEC() == 0)
+		{
+			if (pHighestActiveAvatar == NULL ||
+				pAvatar->GetLevel() > pHighestActiveAvatar->GetLevel())
+			{
+				pHighestActiveAvatar = pAvatar;
+			}
+		}
+	}
+
+	// Controleer alle platinum characters.
+	for (iter = m_avatars_platinum.begin();
+		iter != m_avatars_platinum.end();
+		++iter)
+	{
+		CJustModelAVT* pAvatar = iter->second;
+
+		if (pAvatar == NULL)
+			continue;
+
+		if (pHighestAvatar == NULL ||
+			pAvatar->GetLevel() > pHighestAvatar->GetLevel())
+		{
+			pHighestAvatar = pAvatar;
+		}
+
+		if (pAvatar->GetDeleteRemainSEC() == 0)
+		{
+			if (pHighestActiveAvatar == NULL ||
+				pAvatar->GetLevel() > pHighestActiveAvatar->GetLevel())
+			{
+				pHighestActiveAvatar = pAvatar;
+			}
+		}
+	}
+
+	if (pHighestActiveAvatar)
+	{
+		SelectAvatar(
+			pHighestActiveAvatar->GetName().c_str()
+		);
+	}
+	else if (pHighestAvatar)
+	{
+		SelectAvatar(
+			pHighestAvatar->GetName().c_str()
+		);
+	}
+}
+
+static bool CompareAvatarLevel(
+	CJustModelAVT* pLeft,
+	CJustModelAVT* pRight)
+{
+	if (pLeft == NULL)
+		return false;
+
+	if (pRight == NULL)
+		return true;
+
+	return pLeft->GetLevel() > pRight->GetLevel();
+}
+
+void CGameDataCreateAvatar::GetAvatarList(
+	std::vector<CJustModelAVT*>& avatarList)
+{
+	avatarList.clear();
+
+	std::multimap<int, CJustModelAVT*>::iterator iter;
+
+	for (iter = m_avatars_premium.begin();
+		iter != m_avatars_premium.end();
+		++iter)
+	{
+		if (iter->second)
+			avatarList.push_back(iter->second);
+	}
+
+	for (iter = m_avatars_platinum.begin();
+		iter != m_avatars_platinum.end();
+		++iter)
+	{
+		if (iter->second)
+			avatarList.push_back(iter->second);
+	}
+
+	std::sort(
+		avatarList.begin(),
+		avatarList.end(),
+		CompareAvatarLevel
+	);
 }
 
 void CGameDataCreateAvatar::ClearSelectedAvatar()
@@ -327,65 +512,39 @@ CJustModelAVT* CGameDataCreateAvatar::GetSelectedAvatar()
 
 void CGameDataCreateAvatar::Update()
 {
-	std::multimap< int, CJustModelAVT* >::iterator iter;
+	std::multimap<int, CJustModelAVT*>::iterator iter;
 
-	for( iter =	m_avatars_premium.begin(); iter != m_avatars_premium.end(); ++iter )
-		iter->second->Update();
-
-	for( iter =	m_avatars_platinum.begin(); iter != m_avatars_platinum.end(); ++iter )
-		iter->second->Update();
-
-	if( m_strSelectedAvatarName.empty() )
-		return;
-	
-	if( CJustModelAVT* pAVT = FindAvatar( m_strSelectedAvatarName.c_str() ) )
+	for (iter = m_avatars_premium.begin();
+		iter != m_avatars_premium.end();
+		++iter)
 	{
-		float fPositionXYZ[3];
-		float fScreenXYZ[3];
-		if( getPosition ( pAVT->GetModelNode(),  fPositionXYZ ) )
-		{
-			::worldToScreen( fPositionXYZ[0], fPositionXYZ[1], fPositionXYZ[2] , &fScreenXYZ[0], &fScreenXYZ[1], &fScreenXYZ[2] );
-			
-			
-			CInfo Info;
-			Info.Clear();
-			POINT pt = { fScreenXYZ[0] - 40, fScreenXYZ[1] - 250};
-			
-			Info.AddString( pAVT->GetName().c_str() ,g_dwYELLOW, g_GameDATA.m_hFONT[ FONT_NORMAL ], DT_CENTER );
-			Info.AddString( CStr::Printf( "%s: %d",CStringManager::GetSingleton().GetAbility( AT_LEVEL ), pAVT->GetLevel() ));
-			Info.AddString( CStr::Printf( "%s: %s",CStringManager::GetSingleton().GetAbility( AT_CLASS ), CStringManager::GetSingleton().GetJobName( pAVT->GetJob() )));
-			
-		
-			if( pAVT->GetDeleteRemainSEC() )
-				Info.AddString( CStr::Printf( "%s: %3.1f%s",
-				STR_REMAIN_REMOVE_WAITTIME,
-				pAVT->GetDeleteRemainSEC() / 3600.f, STR_HOUR ), g_dwWHITE );
+		iter->second->Update();
+	}
 
-			if( pAVT->IsPlatinum() )
-			{
-				if(CCountry::GetSingleton().IsJapan() || CCountry::GetSingleton().IsPhilipplines() )
-				{
-					
-				}
-				else
-				{
-					Info.AddString( STR_PLATINUM, g_dwYELLOW );
-				}				
-			}
+	for (iter = m_avatars_platinum.begin();
+		iter != m_avatars_platinum.end();
+		++iter)
+	{
+		iter->second->Update();
+	}
 
-			Info.SetPosition( pt );
-			CToolTipMgr::GetInstance().RegistInfo( Info );
-			CToolTipMgr::GetInstance().Draw();
-		}
-		
-		if( getAnimatableState( pAVT->GetModelNode() ) == 0 )
-		{
-			CSystemProcScript::GetSingleton().CallLuaFunction( "OnSelectAvatarMotionEnd", 
-				ZZ_PARAM_STRING, m_strSelectedAvatarName.c_str(),
-				ZZ_PARAM_END );
-		}
-		
-		
+	if (m_strSelectedAvatarName.empty())
+		return;
+
+	CJustModelAVT* pAVT =
+		FindAvatar(m_strSelectedAvatarName.c_str());
+
+	if (pAVT == NULL)
+		return;
+
+	if (getAnimatableState(pAVT->GetModelNode()) == 0)
+	{
+		CSystemProcScript::GetSingleton().CallLuaFunction(
+			"OnSelectAvatarMotionEnd",
+			ZZ_PARAM_STRING,
+			m_strSelectedAvatarName.c_str(),
+			ZZ_PARAM_END
+		);
 	}
 }
 int	CGameDataCreateAvatar::GetAvatarCount()

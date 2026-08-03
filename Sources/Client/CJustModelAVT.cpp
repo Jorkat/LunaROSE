@@ -7,6 +7,7 @@ CJustModelAVT::CJustModelAVT(void)
 {
 	m_btRace				= 0;
 	m_bIsFemale				= 0;
+	m_nZoneNO				= 0;
 
 	m_hNodeMODEL			= NULL;
 

@@ -117,3 +117,15 @@ Players can link items directly in chat, allowing other players to view the item
 Item links are supported in normal chat, party chat, shouts, item pickup messages, purchase messages, and personal shop sold messages.
 
 ![Item Linking](images/item-link.png)
+
+
+---
+
+
+### 12. [BUG FIX] Object colissions
+
+**Fixed:** Incorrect collision detection around map objects.
+
+Players could previously be blocked by large invisible collision areas surrounding certain .ZMS objects, preventing them from approaching or moving normally around the visible model.
+
+The incorrect mesh-to-sphere collision check has been disabled, allowing players to move closer to objects while preserving the map’s existing object collision boundaries.

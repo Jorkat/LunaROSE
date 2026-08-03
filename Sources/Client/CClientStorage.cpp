@@ -24,6 +24,7 @@ CClientStorage::CClientStorage(void)
 	m_VideoOption.iUseRoughMap = 1;
 
 	m_bShowPartyMemberHpGuage = true;
+	m_bBackgroundRendering	= false;
 	m_bHasSavedDialogPos	= false;
 	m_iQuickBarDlgType		= CQuickBAR::TYPE_HORIZONTAL;
 //	m_iChatDlgType			= CChatDLG::LIST_TYPE_SMALL;
@@ -94,6 +95,7 @@ void CClientStorage::Load()
 	m_VideoOption.iPerformance	= GetPrivateProfileInt("VIDEO","PERFORMANCE",g_iDefaultPerfromance,g_szIniFileName );
 	m_VideoOption.iFullScreen	= GetPrivateProfileInt("VIDEO","FULLSCREEN",g_iDefaultFullScreen,g_szIniFileName );
 	m_VideoOption.iAntiAlising	= GetPrivateProfileInt("VIDEO","ANTIALISING",g_iDefaultAntiAlising,g_szIniFileName );
+	m_bBackgroundRendering		= GetPrivateProfileInt("VIDEO","BACKGROUND_RENDERING",0,g_szIniFileName) != 0;
 
 
 	m_SoundOption.iBgmVolume = GetPrivateProfileInt("SOUND","BGMVOLUME",DEFAULT_BGM_VOLUME,g_szIniFileName );
@@ -179,6 +181,8 @@ void CClientStorage::Save()
 	itoa( m_VideoOption.iAntiAlising, szTemp, 10 );
 	WritePrivateProfileString("VIDEO","ANTIALISING", szTemp,g_szIniFileName );
 	// </AntiAlising>
+
+	WritePrivateProfileString("VIDEO","BACKGROUND_RENDERING", m_bBackgroundRendering ? "1" : "0", g_szIniFileName );
 
 	itoa( m_SoundOption.iBgmVolume, szTemp, 10 );
 	WritePrivateProfileString("SOUND","BGMVOLUME", szTemp,g_szIniFileName );

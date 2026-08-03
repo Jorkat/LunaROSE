@@ -1815,7 +1815,16 @@ void CItem::AddItemPrice(tagITEM& sItem, DWORD dwDlgType, DWORD dwType, CInfo& I
 		break;
 	}
 
-	Info.AddString( pszBuf, color );
+	if (pszBuf != NULL)
+	{
+		Info.AddString(
+			pszBuf,
+			color,
+			g_GameDATA.m_hFONT[FONT_NORMAL],
+			DT_LEFT,
+			false
+		);
+	}
 }
 
 void CItem::AddItemLifeDuration(

@@ -785,7 +785,7 @@ void CObjCHAR::Unlink_EFFECT (void)
 		// 아이템이 바뀌면서 이펙트가 먼저 생성된다.
 		// set part model이 호출되기전에 pCharPART가 바뀐 아이템으로
 		// 설정되지 않아 뻑~
-		for (short nI=0; nI<m_nEffectPointCNT[ nI ]; nI++) 
+		for (short nI=0; nI<m_nEffectPointCNT[ nP ]; nI++) 
 		{
 			if ( NULL != m_pppEFFECT[ nP ][ nI ] )
 				m_pppEFFECT[ nP ][ nI ]->UnlinkNODE ();
@@ -4831,21 +4831,45 @@ CObjAVT::~CObjAVT ()
 /// @brief  : 파트 조각 세팅( 세팅만 )
 //--------------------------------------------------------------------------------
 
-void CObjAVT::SetPartITEM (short nPartIdx, short nItemNo)
+void CObjAVT::SetPartITEM(short nPartIdx, short nItemNo)
 {
-	this->New_EFFECT( nPartIdx, nItemNo, false );
-
-	m_sPartItemIDX[ nPartIdx ].m_nItemNo = nItemNo;
-
-	/// 아이템이 비워지는거라면 모든 데이터 클리어.
-	if( nItemNo == 0 )	
+	// Alleen echte zichtbare bodyparts mogen in m_sPartItemIDX.
+	if (nPartIdx < 0 || nPartIdx >= MAX_BODY_PART)
 	{
-		m_sPartItemIDX[ nPartIdx ].m_bHasSocket = false;
-		m_sPartItemIDX[ nPartIdx ].m_cGrade = 0;
-		m_sPartItemIDX[ nPartIdx ].m_nGEM_OP = 0;
+		LogString(
+			LOG_NORMAL,
+			"CObjAVT::SetPartITEM - Invalid body part index: %d "
+			"(item: %d, MAX_BODY_PART: %d)\n",
+			nPartIdx,
+			nItemNo,
+			MAX_BODY_PART
+		);
+
+		return;
 	}
 
-	//g_pSoundLIST->IDX_PlaySound( SOUND_EQUIP_ITEM  );
+	this->New_EFFECT(
+		nPartIdx,
+		nItemNo,
+		false
+	);
+
+	m_sPartItemIDX[nPartIdx].m_nItemNo =
+		nItemNo;
+
+	// Wanneer het bodypart wordt leeggemaakt,
+	// ook socket-, grade- en gemdata wissen.
+	if (nItemNo == 0)
+	{
+		m_sPartItemIDX[nPartIdx].m_bHasSocket =
+			false;
+
+		m_sPartItemIDX[nPartIdx].m_cGrade =
+			0;
+
+		m_sPartItemIDX[nPartIdx].m_nGEM_OP =
+			0;
+	}
 }
 
 

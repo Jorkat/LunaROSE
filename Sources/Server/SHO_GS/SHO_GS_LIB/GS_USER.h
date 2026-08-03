@@ -427,6 +427,9 @@ public:
 
 	bool Send_gsv_SET_MONEYONLY(WORD wType);
 	bool Send_BulltCOUNT();
+	bool AutoReloadShotITEM();
+	bool IsValidShotITEM(tagITEM* pITEM, BYTE btShotTYPE);
+
 	bool Send_gsv_SET_ITEM_LIFE(short nInvIDX, short nLife);
 	bool Send_gsv_SPEED_CHANGED(bool bUpdateSpeed = true);
 	bool Do_QuestTRIGGER(t_HASHKEY HashTRIGGER, short nSelectReward = -1);
@@ -919,29 +922,46 @@ public:
 		return true;
 	}
 
-	bool	Dec_ShotITEM(BYTE btShotCnt)
+	bool Dec_ShotITEM(BYTE btShotCnt)
 	{
-		if (this->GetCur_MOVE_MODE() <= MOVE_MODE_RUN && this->m_pShotITEM) {
-			if (this->m_pShotITEM->GetQuantity() < btShotCnt) {
-				// 총알이 모자르다..
+		if (this->GetCur_MOVE_MODE() <= MOVE_MODE_RUN &&
+			this->m_pShotITEM)
+		{
+			if (this->m_pShotITEM->GetQuantity() < btShotCnt)
+			{
+				// Niet genoeg ammo.
 				return false;
 			}
 
-			m_pShotITEM->m_uiQuantity -= btShotCnt;
-			if (m_pShotITEM->GetQuantity() <= 0) {
-				// 아이템 삭제...
-				m_pShotITEM->m_uiQuantity = 0;
-				m_pShotITEM->Clear();
+			this->m_pShotITEM->m_uiQuantity -= btShotCnt;
 
-				// 총알 없다...공격력 재계산.
+			if (this->m_pShotITEM->GetQuantity() <= 0)
+			{
+				// Huidige ammo volledig opgebruikt.
+				this->m_pShotITEM->m_uiQuantity = 0;
+				this->m_pShotITEM->Clear();
+
+				// Probeer automatisch nieuwe ammo uit de inventory te laden.
+				if (this->AutoReloadShotITEM())
+				{
+					return true;
+				}
+
+				// Geen reserve-ammo gevonden.
 				this->Cal_ATTACK();
 
-				return this->Send_gsv_SET_BULLET(this->m_btShotTYPE);
+				return this->Send_gsv_SET_BULLET(
+					this->m_btShotTYPE
+				);
 			}
-			else
-				if (0 == (m_pShotITEM->GetQuantity() & 0x0f)) {
-					this->Send_BulltCOUNT();
-				}
+			else if (
+				0 ==
+				(this->m_pShotITEM->GetQuantity() & 0x0f)
+				)
+			{
+				// Om de 16 schoten het resterende aantal synchroniseren.
+				this->Send_BulltCOUNT();
+			}
 		}
 
 		return true;

@@ -1190,6 +1190,12 @@
     <ClCompile Include="Interface\DLGs\SubClass\CBagPreviewListItem.cpp">
       <Filter>Source Files\Interface\DLGs\SubClass</Filter>
     </ClCompile>
+    <ClCompile Include="Interface\DLGs\CTargetMonsterDlg.cpp">
+      <Filter>Source Files\Interface\DLGs</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\DLGs\CPetDLG.cpp">
+      <Filter>Source Files\Interface\DLGs</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CCamera.h">
@@ -2343,6 +2349,12 @@
     </ClInclude>
     <ClInclude Include="Interface\CItemLink.h">
       <Filter>Source Files\Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\DLGs\CTargetMonsterDlg.h">
+      <Filter>Source Files\Interface\DLGs</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\DLGs\CPetDLG.h">
+      <Filter>Source Files\Interface\DLGs</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -132,7 +132,7 @@ void CNetwork::Proc_WorldPacket ()
 								break;
 						}
 
-						g_pCApp->SetCaption ( "LunaROSE" );
+						
 					#ifdef	__VIRTUAL_SERVER
 						g_pCApp->ErrorBOX( "가상 서버가 설정되어 있음..", "ERROR !!!", MB_OK);
 					#endif

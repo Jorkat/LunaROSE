@@ -968,91 +968,360 @@ int CCal::Get_CriSuccessRATE( CObjCHAR *pATK )
 
 //-------------------------------------------------------------------------------------------------
 // 일반 물리 데미지 계산식...
-WORD CCal::Get_BasicDAMAGE (CObjCHAR *pATK, CObjCHAR *pDEF, WORD wHitCNT, int iSuc)
+WORD CCal::Get_BasicDAMAGE(
+	CObjCHAR* pATK,
+	CObjCHAR* pDEF,
+	WORD wHitCNT,
+	int iSuc)
 {
-	int iDamage, iCriSuc;
+	int iDamage = 0;
+	int iCriSuc = Get_CriSuccessRATE(pATK);
 
-	iCriSuc = Get_CriSuccessRATE( pATK );
+	const bool bPvP =
+		pATK->IsUSER() &&
+		pDEF->IsUSER();
 
-	// 맞는 동작 확률.
-	int iHitActRATE  = ( 28 - iCriSuc ) * ( pATK->Get_ATK()+20 ) / ( pDEF->Get_DEF()+5 );
+	const bool bPlayerVsMonster =
+		pATK->IsUSER() &&
+		!pDEF->IsUSER();
 
-	if ( iCriSuc < 20 ) {
-		// Critical damage !!!
-		if ( pATK->IsUSER() && pDEF->IsUSER() ) {
-			// PVP :: 크리티컬 물리 데미지 
-			if ( IsTAIWAN() ) {
-				iDamage = (int)( pATK->Get_ATK() * ((float)pDEF->Get_LEVEL()/pATK->Get_LEVEL()) * ( iSuc*0.05f+29)*(2.4f * pATK->Get_ATK() - pDEF->Get_DEF() + 180 ) / (1.1f * pDEF->Get_DEF() + pDEF->Get_AVOID() * 0.3f + 50 ) / 85.f );
-			} else {
-				iDamage = (int)( pATK->Get_ATK() * ( iSuc*0.05f + 35 ) * ( pATK->Get_ATK() - pDEF->Get_DEF() + 430 ) / ( ( pDEF->Get_DEF()+pDEF->Get_AVOID()*0.4f+10)*300 ) + 25 );
+	// Kans dat de verdediger de hit-animatie uitvoert.
+	int iHitActRATE =
+		(28 - iCriSuc) *
+		(pATK->Get_ATK() + 20) /
+		(pDEF->Get_DEF() + 5);
+
+	// =========================================================
+	// CRITICAL DAMAGE
+	// =========================================================
+
+	if (iCriSuc < 20)
+	{
+		if (bPvP)
+		{
+			// -------------------------------------------------
+			// PVP CRITICAL PHYSICAL DAMAGE
+			// -------------------------------------------------
+
+			if (IsTAIWAN())
+			{
+				iDamage =
+					(int)(
+						pATK->Get_ATK() *
+						(
+							(float)pDEF->Get_LEVEL() /
+							pATK->Get_LEVEL()
+							) *
+						(iSuc * 0.05f + 29) *
+						(
+							2.4f * pATK->Get_ATK() -
+							pDEF->Get_DEF() +
+							180
+							) /
+						(
+							1.1f * pDEF->Get_DEF() +
+							pDEF->Get_AVOID() * 0.3f +
+							50
+							) /
+						85.f
+						);
 			}
-		} else {
-			// 몬스터 :: 크리티컬 물리 데미지
-			if ( IsTAIWAN() ) {
-				iDamage = (int)( pATK->Get_ATK() * ( iSuc*0.05f + 29 ) * ( 2.4f * pATK->Get_ATK() - pDEF->Get_DEF() + 180 ) / ( 1.1f * pDEF->Get_DEF() + pDEF->Get_AVOID() * 0.3f + 50 )/ 85.f );
-			} else {
-				iDamage = (int)( pATK->Get_ATK() * ( iSuc*0.05f + 29 ) * ( pATK->Get_ATK() - pDEF->Get_DEF() + 230 ) / ( ( pDEF->Get_DEF()+pDEF->Get_AVOID()*0.3f+5 )*100 ) );
+			else
+			{
+				iDamage =
+					(int)(
+						pATK->Get_ATK() *
+						(iSuc * 0.05f + 35) *
+						(
+							pATK->Get_ATK() -
+							pDEF->Get_DEF() +
+							430
+							) /
+						(
+							(
+								pDEF->Get_DEF() +
+								pDEF->Get_AVOID() * 0.4f +
+								10
+								) *
+							300
+							) +
+						25
+						);
 			}
 		}
-		// 추가 데미지 스킬 ...
-		if ( FLAG_ING_DUMMY_DAMAGE & pATK->GetIngDurationStateFLAG() ) {
-			iDamage += (int)( iDamage * SKILL_POWER( pATK->GetIngDurationStateSKILL( ING_DUMMY_DAMAGE ) ) / 100.f );
-			// iDamage |= DMG_BIT_DUMMY;
+		else
+		{
+			// -------------------------------------------------
+			// PVE CRITICAL PHYSICAL DAMAGE
+			// -------------------------------------------------
+
+			if (IsTAIWAN())
+			{
+				/*
+					Originele deler: 85.f
+
+					Alleen speler -> monster krijgt een lagere
+					deler. Monster -> speler behoudt de
+					originele formule.
+				*/
+				const float fDamageDivisor =
+					bPlayerVsMonster
+					? 45.f
+					: 85.f;
+
+				iDamage =
+					(int)(
+						pATK->Get_ATK() *
+						(iSuc * 0.05f + 29) *
+						(
+							2.4f * pATK->Get_ATK() -
+							pDEF->Get_DEF() +
+							180
+							) /
+						(
+							1.1f * pDEF->Get_DEF() +
+							pDEF->Get_AVOID() * 0.3f +
+							50
+							) /
+						fDamageDivisor
+						);
+			}
+			else
+			{
+				iDamage =
+					(int)(
+						pATK->Get_ATK() *
+						(iSuc * 0.05f + 29) *
+						(
+							pATK->Get_ATK() -
+							pDEF->Get_DEF() +
+							230
+							) /
+						(
+							(
+								pDEF->Get_DEF() +
+								pDEF->Get_AVOID() * 0.3f +
+								5
+								) *
+							100
+							)
+						);
+			}
 		}
 
+		// Extra damage-buff.
+		if (
+			FLAG_ING_DUMMY_DAMAGE &
+			pATK->GetIngDurationStateFLAG())
+		{
+			iDamage +=
+				(int)(
+					iDamage *
+					SKILL_POWER(
+						pATK->GetIngDurationStateSKILL(
+							ING_DUMMY_DAMAGE
+						)
+					) /
+					100.f
+					);
+		}
 
 		iDamage *= wHitCNT;
 
-		if ( iDamage < 10 ) iDamage = 10;
-		else {
-			if ( pATK->IsUSER() && pDEF->IsUSER() ) {
-				int iMaxDmg = (int)( pDEF->Get_MaxHP()*0.35f );
-				if ( iDamage > iMaxDmg ) iDamage = iMaxDmg;
-			} else
-				if ( iDamage > MAX_DAMAGE )	iDamage = MAX_DAMAGE;
+		if (iDamage < 10)
+		{
+			iDamage = 10;
+		}
+		else
+		{
+			if (bPvP)
+			{
+				int iMaxDmg =
+					(int)(
+						pDEF->Get_MaxHP() *
+						0.35f
+						);
+
+				if (iDamage > iMaxDmg)
+					iDamage = iMaxDmg;
+			}
+			else if (iDamage > MAX_DAMAGE)
+			{
+				iDamage = MAX_DAMAGE;
+			}
 		}
 
 		iDamage |= DMG_BIT_CRITICAL;
-	} else {
-		// Normal damage
-		if ( pATK->IsUSER() && pDEF->IsUSER() ) {
-			// PVP :: 일반 물리 데미지
-			if ( IsTAIWAN() ) {
-				iDamage = (int)( pATK->Get_ATK() * ( (float)pDEF->Get_LEVEL()/pATK->Get_LEVEL() ) * ( iSuc*0.03f + 26 ) * ( 1.8f * pATK->Get_ATK() - pDEF->Get_DEF() +150 ) / 
-								(1.1f * pDEF->Get_DEF() + pDEF->Get_AVOID() * 0.4f + 50 ) / 126.f);
-			} else {
-				iDamage = (int)( pATK->Get_ATK() * ( iSuc*0.05f + 25 ) * ( pATK->Get_ATK() - pDEF->Get_DEF() + 400 ) / ( ( pDEF->Get_DEF()+pDEF->Get_AVOID()*0.4f+5 )*420 ) + 20 );
+	}
+
+	// =========================================================
+	// NORMAL DAMAGE
+	// =========================================================
+
+	else
+	{
+		if (bPvP)
+		{
+			// -------------------------------------------------
+			// PVP NORMAL PHYSICAL DAMAGE
+			// -------------------------------------------------
+
+			if (IsTAIWAN())
+			{
+				iDamage =
+					(int)(
+						pATK->Get_ATK() *
+						(
+							(float)pDEF->Get_LEVEL() /
+							pATK->Get_LEVEL()
+							) *
+						(iSuc * 0.03f + 26) *
+						(
+							1.8f * pATK->Get_ATK() -
+							pDEF->Get_DEF() +
+							150
+							) /
+						(
+							1.1f * pDEF->Get_DEF() +
+							pDEF->Get_AVOID() * 0.4f +
+							50
+							) /
+						126.f
+						);
 			}
-		} else {
-			// 몬스터 :: 일반 물리 데미지
-			if ( IsTAIWAN() ) {
-				// [일반 데미지 계산식] * DMG = A_ATT * (SUC*0.03 + 26) * (A_ATT - D_DEF + 300) / (D_DEF+ D_AVO *0.3+30) /180 
-				// DMG = A_ATT * ( SUC*0.03+26)*(1.8* A_ATT - D_DEF +150) / (1.1* D_DEF + D_AVO *0.4+50)/145  (대만 2005.06.01)
-				iDamage = (int)( pATK->Get_ATK() * ( iSuc*0.03f+26)*(1.8f* pATK->Get_ATK() - pDEF->Get_DEF() +150) / (1.1f* pDEF->Get_DEF() + pDEF->Get_AVOID() * 0.4f+50)/145.f );
-			} else {
-				iDamage = (int)( pATK->Get_ATK() * ( iSuc*0.03f + 26 ) * ( pATK->Get_ATK() - pDEF->Get_DEF() + 250 ) / ( ( pDEF->Get_DEF()+pDEF->Get_AVOID()*0.4f+5 )*145 ) );
+			else
+			{
+				iDamage =
+					(int)(
+						pATK->Get_ATK() *
+						(iSuc * 0.05f + 25) *
+						(
+							pATK->Get_ATK() -
+							pDEF->Get_DEF() +
+							400
+							) /
+						(
+							(
+								pDEF->Get_DEF() +
+								pDEF->Get_AVOID() * 0.4f +
+								5
+								) *
+							420
+							) +
+						20
+						);
 			}
 		}
-		// 추가 데미지 스킬 ...
-		if ( FLAG_ING_DUMMY_DAMAGE & pATK->GetIngDurationStateFLAG() ) {
-			iDamage += (int)( iDamage * SKILL_POWER( pATK->GetIngDurationStateSKILL( ING_DUMMY_DAMAGE ) ) / 100.f );
-			// iDamage |= DMG_BIT_DUMMY;
+		else
+		{
+			// -------------------------------------------------
+			// PVE NORMAL PHYSICAL DAMAGE
+			// -------------------------------------------------
+
+			if (IsTAIWAN())
+			{
+				/*
+					Originele deler: 145.f
+
+					Speler -> monster:
+					45.f voor sterkere PvE-damage.
+
+					Monster -> speler:
+					145.f, zodat monsters niet onbedoeld
+					veel sterker worden.
+				*/
+				const float fDamageDivisor =
+					bPlayerVsMonster
+					? 45.f
+					: 145.f;
+
+				iDamage =
+					(int)(
+						pATK->Get_ATK() *
+						(iSuc * 0.03f + 26) *
+						(
+							1.8f * pATK->Get_ATK() -
+							pDEF->Get_DEF() +
+							150
+							) /
+						(
+							1.1f * pDEF->Get_DEF() +
+							pDEF->Get_AVOID() * 0.4f +
+							50
+							) /
+						fDamageDivisor
+						);
+			}
+			else
+			{
+				iDamage =
+					(int)(
+						pATK->Get_ATK() *
+						(iSuc * 0.03f + 26) *
+						(
+							pATK->Get_ATK() -
+							pDEF->Get_DEF() +
+							250
+							) /
+						(
+							(
+								pDEF->Get_DEF() +
+								pDEF->Get_AVOID() * 0.4f +
+								5
+								) *
+							145
+							)
+						);
+			}
+		}
+
+		// Extra damage-buff.
+		if (
+			FLAG_ING_DUMMY_DAMAGE &
+			pATK->GetIngDurationStateFLAG())
+		{
+			iDamage +=
+				(int)(
+					iDamage *
+					SKILL_POWER(
+						pATK->GetIngDurationStateSKILL(
+							ING_DUMMY_DAMAGE
+						)
+					) /
+					100.f
+					);
 		}
 
 		iDamage *= wHitCNT;
 
-		if ( iDamage < 5 ) iDamage = 5;
-		else {
-			if ( pATK->IsUSER() && pDEF->IsUSER() ) {
-				int iMaxDmg = (int)( pDEF->Get_MaxHP()*0.25f );
-				if ( iDamage > iMaxDmg )
+		if (iDamage < 5)
+		{
+			iDamage = 5;
+		}
+		else
+		{
+			if (bPvP)
+			{
+				int iMaxDmg =
+					(int)(
+						pDEF->Get_MaxHP() *
+						0.25f
+						);
+
+				if (iDamage > iMaxDmg)
 					iDamage = iMaxDmg;
-			} else
-				if ( iDamage > MAX_DAMAGE ) iDamage = MAX_DAMAGE;
+			}
+			else if (iDamage > MAX_DAMAGE)
+			{
+				iDamage = MAX_DAMAGE;
+			}
 		}
 	}
 
-	return ( iHitActRATE >= 10 ) ? ( DMG_BIT_HITTED | iDamage ) : iDamage;
+	return
+		(iHitActRATE >= 10)
+		? (DMG_BIT_HITTED | iDamage)
+		: iDamage;
 }
 
 

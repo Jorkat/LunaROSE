@@ -4,55 +4,152 @@
 
 
 
-CFileSystemTriggerVFS::CFileSystemTriggerVFS(void) : m_pFileHandle( NULL ), m_hVFile( NULL )
-{
-	m_pData = NULL;
-	m_iSize = 0;
-};
-
-CFileSystemTriggerVFS::~CFileSystemTriggerVFS(void)
+CFileSystemTriggerVFS::CFileSystemTriggerVFS(void)
+	: m_pFileHandle(NULL),
+	m_hVFile(NULL),
+	m_pNormalFile(NULL),
+	m_bUseNormalFile(false),
+	m_pData(NULL),
+	m_iSize(0)
 {
 }
 
-
-bool CFileSystemTriggerVFS::OpenFile( const char* fname, int iMode )
+CFileSystemTriggerVFS::~CFileSystemTriggerVFS(void)
 {
-	if( m_hVFile == NULL )
+	CloseFile();
+	ReleaseData();
+}
+
+
+bool CFileSystemTriggerVFS::OpenFile(
+	const char* fname,
+	int iMode
+)
+{
+	if (!fname || !fname[0])
 		return false;
 
-	VFileHandle* pFileHandle = ::VOpenFile( fname, m_hVFile );
-	
-	/// File open error
-	if( pFileHandle == NULL )
-	{
-		m_strFileName = std::string( "" );
-		return false;
-	}
-
-	SetVFSHandle( pFileHandle );
-
-	m_strFileName = std::string( fname );	
-
-	if( m_pData != NULL )
-	{
-		delete m_pData;
-		m_pData = NULL;
-	}
+	// Sluit een eventueel eerder geopend bestand.
+	CloseFile();
+	ReleaseData();
 
 	m_iSize = 0;
+	m_strFileName.clear();
+	m_bUseNormalFile = false;
+
+	/*
+		Developer loose-file override.
+
+		Voorbeeld:
+		3DDATA\\STB\\LIST_NPC.STB
+
+		Als dat fysieke bestand naast de client bestaat,
+		krijgt het voorrang op de VFS-versie.
+	*/
+	const char* pMode = NULL;
+
+	switch (iMode)
+	{
+	case OPEN_CREATE_BIN:
+		pMode = "wb";
+		break;
+
+	case OPEN_READ_BIN:
+		pMode = "rb";
+		break;
+
+	case OPEN_APPEND_BIN:
+		pMode = "ab";
+		break;
+
+	case OPEN_CREATE_TEXT:
+		pMode = "wt";
+		break;
+
+	case OPEN_READ_TEXT:
+		pMode = "rt";
+		break;
+
+	case OPEN_APPEND_TEXT:
+		pMode = "at";
+		break;
+
+	default:
+		return false;
+	}
+
+	/*
+		Alleen bestaande loose files overschrijven de VFS
+		bij leesoperaties.
+
+		Bij schrijfoperaties gebruikt hij eveneens het normale
+		filesysteem, omdat schrijven naar de VFS hier niet wordt
+		ondersteund.
+	*/
+	if (iMode == OPEN_READ_BIN ||
+		iMode == OPEN_READ_TEXT)
+	{
+		m_pNormalFile = fopen(fname, pMode);
+
+		if (m_pNormalFile)
+		{
+			m_bUseNormalFile = true;
+			m_strFileName = fname;
+			return true;
+		}
+	}
+	else
+	{
+		m_pNormalFile = fopen(fname, pMode);
+
+		if (m_pNormalFile)
+		{
+			m_bUseNormalFile = true;
+			m_strFileName = fname;
+			return true;
+		}
+
+		return false;
+	}
+
+	// Loose bestand bestaat niet: terugvallen op VFS.
+	if (m_hVFile == NULL)
+		return false;
+
+	VFileHandle* pFileHandle =
+		::VOpenFile(fname, m_hVFile);
+
+	if (pFileHandle == NULL)
+	{
+		m_strFileName.clear();
+		return false;
+	}
+
+	SetVFSHandle(pFileHandle);
+
+	m_bUseNormalFile = false;
+	m_strFileName = fname;
 
 	return true;
 }
 
 void CFileSystemTriggerVFS::CloseFile()
 {
-	if( m_pFileHandle )
+	if (m_pNormalFile)
 	{
-		::VCloseFile( m_pFileHandle );
+		fclose(m_pNormalFile);
+		m_pNormalFile = NULL;
+	}
+
+	if (m_pFileHandle)
+	{
+		::VCloseFile(m_pFileHandle);
 		m_pFileHandle = NULL;
 	}
 
-	m_strFileName = std::string( "" );
+	m_bUseNormalFile = false;
+	m_strFileName.clear();
+	m_iSize = 0;
 }
 
 void CFileSystemTriggerVFS::ReleaseData()
@@ -66,61 +163,146 @@ void CFileSystemTriggerVFS::ReleaseData()
 
 ////////////////////////////////////////////////////////////
 // Overload function
-int CFileSystemTriggerVFS::Read( void *lpBuf, unsigned int nCount )
+int CFileSystemTriggerVFS::Read(
+	void* lpBuf,
+	unsigned int nCount
+)
 {
-	assert( lpBuf && "Read failed from FileStream, output buffer is null" );
-	assert( m_pFileHandle && "Read failed from FileStream, file description is null" );
-	if( m_pFileHandle == NULL || lpBuf == NULL )
-	{				
-		return 0;	
-	}
+	assert(
+		lpBuf &&
+		"Read failed from FileStream, output buffer is null"
+	);
 
-	memset( lpBuf, 0, sizeof( char ) * nCount );
+	if (!lpBuf)
+		return 0;
 
-	return ::vfread( lpBuf, 1, nCount, m_pFileHandle );
-}
+	memset(
+		lpBuf,
+		0,
+		sizeof(char) * nCount
+	);
 
-void CFileSystemTriggerVFS::Write( const void *lpBuf, unsigned int nCount )
-{
-	return;
-	/*
-	assert( lpBuf && "Write failed from FileStream, input buffer is null" );
-	assert( m_pFileHandle && "Write failed from FileStream, file description is null" );
-
-	if( m_pFileHandle != NULL && lpBuf != NULL )
-		::vfwrite( lpBuf, 1, nCount, m_pFileHandle );
-	*/
-}
-
-bool CFileSystemTriggerVFS::Seek( long lOff, unsigned int nFrom )
-{
-	assert( m_pFileHandle && "Seek failed from FileStream, file description is null" );
-	if( m_pFileHandle == NULL )
-		return false;
-
-	int iResult = 1;
-
-	switch( nFrom )
+	if (m_bUseNormalFile)
 	{
-		case FILE_POS_SET: iResult = ::vfseek( m_pFileHandle, lOff, SEEK_SET ); break;
-		case FILE_POS_CUR: iResult = ::vfseek( m_pFileHandle, lOff, SEEK_CUR ); break;
-		case FILE_POS_END: iResult = ::vfseek( m_pFileHandle, lOff, SEEK_END ); break;
+		if (!m_pNormalFile)
+			return 0;
+
+		return (int)fread(
+			lpBuf,
+			1,
+			nCount,
+			m_pNormalFile
+		);
 	}
 
-	if( iResult )
+	if (!m_pFileHandle)
+		return 0;
+
+	return ::vfread(
+		lpBuf,
+		1,
+		nCount,
+		m_pFileHandle
+	);
+}
+
+void CFileSystemTriggerVFS::Write(
+	const void* lpBuf,
+	unsigned int nCount
+)
+{
+	if (!lpBuf || nCount == 0)
+		return;
+
+	// Alleen losse bestanden kunnen worden geschreven.
+	if (m_bUseNormalFile && m_pNormalFile)
+	{
+		fwrite(
+			lpBuf,
+			1,
+			nCount,
+			m_pNormalFile
+		);
+	}
+}
+
+bool CFileSystemTriggerVFS::Seek(
+	long lOff,
+	unsigned int nFrom
+)
+{
+	int iOrigin;
+
+	switch (nFrom)
+	{
+	case FILE_POS_SET:
+		iOrigin = SEEK_SET;
+		break;
+
+	case FILE_POS_CUR:
+		iOrigin = SEEK_CUR;
+		break;
+
+	case FILE_POS_END:
+		iOrigin = SEEK_END;
+		break;
+
+	default:
+		return false;
+	}
+
+	if (m_bUseNormalFile)
+	{
+		if (!m_pNormalFile)
+			return false;
+
+		return fseek(
+			m_pNormalFile,
+			lOff,
+			iOrigin
+		) == 0;
+	}
+
+	if (!m_pFileHandle)
 		return false;
 
-	return true;
+	return ::vfseek(
+		m_pFileHandle,
+		lOff,
+		iOrigin
+	) == 0;
 }
 
 long CFileSystemTriggerVFS::Tell()
 {
-	return vftell( m_pFileHandle );
+	if (m_bUseNormalFile)
+	{
+		if (!m_pNormalFile)
+			return -1;
+
+		return ftell(m_pNormalFile);
+	}
+
+	if (!m_pFileHandle)
+		return -1;
+
+	return vftell(m_pFileHandle);
 }
 
 bool CFileSystemTriggerVFS::IsEOF()
 {
-	return vfeof( m_pFileHandle );
+	if (m_bUseNormalFile)
+	{
+		if (!m_pNormalFile)
+			return true;
+
+		return feof(m_pNormalFile) != 0;
+	}
+
+	if (!m_pFileHandle)
+		return true;
+
+	return vfeof(m_pFileHandle) != 0;
 }
 
 
@@ -286,44 +468,127 @@ void CFileSystemTriggerVFS::WritePascalString( const char* pStr )
 
 ////////////////////////////////////////////////////////////
 
-bool CFileSystemTriggerVFS::ReadToMemory( )
-{		
-	if( m_pFileHandle == NULL )
+bool CFileSystemTriggerVFS::ReadToMemory()
+{
+	if (m_bUseNormalFile)
 	{
-		m_strFileName = std::string( "" );
-		return false;
+		if (!m_pNormalFile)
+		{
+			m_strFileName.clear();
+			return false;
+		}
+	}
+	else
+	{
+		if (!m_pFileHandle)
+		{
+			m_strFileName.clear();
+			return false;
+		}
 	}
 
 	ReleaseData();
 
 	m_iSize = GetSize();
-	if( m_iSize == 0 )
+
+	if (m_iSize <= 0)
 	{
 		CloseFile();
 		return false;
 	}
 
-	m_pData = new unsigned char[ m_iSize + 1 ];		// so 0 size file will be saved
-	memset( m_pData, 0, m_iSize + 1 );
-	Read( m_pData, m_iSize );
-	
+	m_pData =
+		new unsigned char[m_iSize + 1];
+
+	memset(
+		m_pData,
+		0,
+		m_iSize + 1
+	);
+
+	Seek(0, FILE_POS_SET);
+	Read(m_pData, m_iSize);
+
 	return true;
 }
 
 int CFileSystemTriggerVFS::GetSize()
 {
-	if( m_pFileHandle == NULL || m_strFileName.empty() )
+	if (m_strFileName.empty())
 		return 0;
 
-	if( m_iSize )
+	if (m_iSize > 0)
 		return m_iSize;
 
-	return ::vfgetsize( m_pFileHandle );
+	if (m_bUseNormalFile)
+	{
+		if (!m_pNormalFile)
+			return 0;
+
+		const long lCurrentPosition =
+			ftell(m_pNormalFile);
+
+		if (lCurrentPosition < 0)
+			return 0;
+
+		if (fseek(
+			m_pNormalFile,
+			0,
+			SEEK_END
+		) != 0)
+		{
+			return 0;
+		}
+
+		const long lSize =
+			ftell(m_pNormalFile);
+
+		fseek(
+			m_pNormalFile,
+			lCurrentPosition,
+			SEEK_SET
+		);
+
+		if (lSize < 0)
+			return 0;
+
+		m_iSize = (int)lSize;
+		return m_iSize;
+	}
+
+	if (!m_pFileHandle)
+		return 0;
+
+	m_iSize =
+		::vfgetsize(m_pFileHandle);
+
+	return m_iSize;
 }
 
-bool CFileSystemTriggerVFS::IsExist( const char* pFileName )
+bool CFileSystemTriggerVFS::IsExist(
+	const char* pFileName
+)
 {
-	return ::VFileExists( m_hVFile, pFileName );		
+	if (!pFileName || !pFileName[0])
+		return false;
+
+	// Los bestand krijgt voorrang.
+	FILE* pFile =
+		fopen(pFileName, "rb");
+
+	if (pFile)
+	{
+		fclose(pFile);
+		return true;
+	}
+
+	if (m_hVFile == NULL)
+		return false;
+
+	return ::VFileExists(
+		m_hVFile,
+		pFileName
+	);
 }
 
 

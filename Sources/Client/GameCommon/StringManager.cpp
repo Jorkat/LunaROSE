@@ -955,18 +955,25 @@ const char* CStringManager::GetClassName( int iIndex )
 //-----------------------------------------------------------------------------------------------
 /// Zone String
 //-----------------------------------------------------------------------------------------------
-stItemTypeTable* CStringManager::GetZoneStringData( int iZoneNO )
+stItemTypeTable* CStringManager::GetZoneStringData(int iZoneNO)
 {
-	if( ZONE_STRING_ID( iZoneNO ) == NULL )
+	if (iZoneNO <= 0)
 		return NULL;
 
-	std::string strKey( ZONE_STRING_ID( iZoneNO ) );
+	const char* pszZoneStringID = ZONE_STRING_ID(iZoneNO);
 
-	stItemTypeTable* pItemTypeTable = m_ItemTypeTables[ LIST_ZONE_S_TB ].GetObjectByName( strKey.c_str() );
-	if( pItemTypeTable == NULL )
-	{
+	if (pszZoneStringID == NULL || pszZoneStringID[0] == '\0')
 		return NULL;
-	}
+
+	std::string strKey(pszZoneStringID);
+
+	stItemTypeTable* pItemTypeTable =
+		m_ItemTypeTables[LIST_ZONE_S_TB].GetObjectByName(
+			strKey.c_str()
+		);
+
+	if (pItemTypeTable == NULL)
+		return NULL;
 
 	return pItemTypeTable;
 }

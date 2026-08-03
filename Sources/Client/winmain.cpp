@@ -281,7 +281,7 @@ int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmd
 	UINT iFullScreen = g_ClientStorage.GetVideoFullScreen();
 
 	g_pCApp->SetFullscreenMode( iFullScreen );
-	g_pCApp->CreateWND ("classCLIENT", "RoseOnline", Resolution.iWidth, Resolution.iHeight,Resolution.iDepth, hInstance);
+	g_pCApp->CreateWND ("classCLIENT", "LunaROSE", Resolution.iWidth, Resolution.iHeight,Resolution.iDepth, hInstance);
 
 
 

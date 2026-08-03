@@ -50,6 +50,8 @@
 #include "Dlgs/CPrivateChatDlg.h"
 #include "Dlgs/CCommDlg.h"
 
+#include "DLGs/CPetDLG.h"
+
 #include "Dlgs/CAvatarStoreDlg.h"
 #include "Dlgs/CQuestDlg.h"
 #include "Dlgs/CPrivateStoreDlg.h"
@@ -80,6 +82,7 @@
 #include "Dlgs/CPatDlg.h"
 #include "Dlgs/CPrivateChatDlg.h"
 #include "Dlgs/CSeparateDlg.h"
+#include "CNameBox.h"
 
 #include "Dlgs/CMonsterDatabaseDlg.h"
 
@@ -569,6 +572,10 @@ void IT_MGR::InitDLG()
 		pBagPreviewDlg->GetControlID()
 	);
 
+	CPetDLG* pPetDlg = new CPetDLG(DLG_TYPE_PET);
+	pPetDlg->Create("DlgPet");
+	AppendDlg( DLG_TYPE_PET, pPetDlg, pPetDlg->GetControlID() );
+
 
 	//스킬창 
 	CSkillDLG* pSkillDLG = new CSkillDLG( DLG_TYPE_SKILL );
@@ -753,6 +760,8 @@ void IT_MGR::DrawDLGs( POINT ptMouse )
 	}
 
 	g_pAVATAR->m_EndurancePack.Draw();
+
+	CNameBox::DrawCurrentTargetMonsterInfo();
 
 	CToolTipMgr::GetInstance().Draw();
 
@@ -1166,10 +1175,8 @@ void IT_MGR::AppendChatMsg( const char* pszMsg, int iType ,DWORD forceapply_colo
 			dwColor = c_dwChatColorNotice;
 
 		iFilterType = CChatDLG::FILTER_SYSTEM;
-#ifdef FRAROSE
 		pChatDlg->AppendMsg2( pszMsg, dwColor, iFilterType );
 		return;
-#endif
 		break;
 	case CHAT_TYPE_SYSTEM:
 		if( forceapply_color )
@@ -1178,10 +1185,8 @@ void IT_MGR::AppendChatMsg( const char* pszMsg, int iType ,DWORD forceapply_colo
 			dwColor = c_dwChatColorSystem;
 
 		iFilterType = CChatDLG::FILTER_SYSTEM;
-#ifdef FRAROSE
 		pChatDlg->AppendMsg2( pszMsg, dwColor, iFilterType );
 		return;
-#endif
 		break;
 	case CHAT_TYPE_QUEST:
 		if( forceapply_color )
@@ -1190,10 +1195,8 @@ void IT_MGR::AppendChatMsg( const char* pszMsg, int iType ,DWORD forceapply_colo
 			dwColor = c_dwChatColorQuest;
 		
 		iFilterType = CChatDLG::FILTER_SYSTEM;
-#ifdef FRAROSE
 		pChatDlg->AppendMsg2( pszMsg, dwColor, iFilterType );
 		return;
-#endif
 		break;
 	case CHAT_TYPE_QUESTREWARD:
 		if( forceapply_color )
@@ -1202,10 +1205,8 @@ void IT_MGR::AppendChatMsg( const char* pszMsg, int iType ,DWORD forceapply_colo
 			dwColor = c_dwChatColorQuestReward;
 
 		iFilterType = CChatDLG::FILTER_SYSTEM;
-#ifdef FRAROSE
 		pChatDlg->AppendMsg2( pszMsg, dwColor, iFilterType );
 		return;
-#endif
 		break;
 	case CHAT_TYPE_TRADE:
 		if( forceapply_color )

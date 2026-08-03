@@ -9,6 +9,39 @@
 #include "CObjCHAR.h"
 #include "OBJECT.h"
 
+#ifdef __SERVER
+#include <stdarg.h>
+
+//-------------------------------------------------------------------------------------------------
+// LunaROSE player movement diagnostics for CObjAI.
+// This file is shared by client and server, so all file logging is server-only.
+//-------------------------------------------------------------------------------------------------
+static void LunaAIMoveLog(const char* szFormat, ...)
+{
+	if (szFormat == NULL)
+		return;
+
+	char szBuffer[2048];
+
+	va_list args;
+	va_start(args, szFormat);
+	_vsnprintf(szBuffer, sizeof(szBuffer) - 1, szFormat, args);
+	va_end(args);
+
+	szBuffer[sizeof(szBuffer) - 1] = 0;
+
+	FILE* fpLog = fopen("SERVER_AI_MOVE_DEBUG.log", "a+t");
+
+	if (fpLog)
+	{
+		fprintf(fpLog, "%s", szBuffer);
+		fflush(fpLog);
+		fclose(fpLog);
+	}
+}
+#endif
+
+
 #include <cstdio>
 #include <new>
 #include <Psapi.h>
@@ -304,17 +337,44 @@ void CObjAI::Reset_MoveVEC()
 #else
 	DirVEC = m_PosGOTO - m_PosCUR;
 #endif
+
 	float fLength = DirVEC.Length() * 1000.f;
+
 	if (m_fCurMoveSpeed > 0 && fLength != 0.0f)
 	{
-		m_MoveVEC = (DirVEC * m_fCurMoveSpeed) / fLength; // Normalized dirvec * move speed
+		m_MoveVEC = (DirVEC * m_fCurMoveSpeed) / fLength;
 		assert(m_MoveVEC.x != 0 || m_MoveVEC.y != 0);
 	}
-	else {
-		// 이동할 필요가 없는데...
+	else
+	{
 		m_MoveVEC.x = 0;
 		m_MoveVEC.y = 0;
 	}
+
+#ifdef __SERVER
+	if (this->IsUSER())
+	{
+		LunaAIMoveLog(
+			"[AI RESET MOVEVEC] Name=%s "
+			"State=0x%04X Command=%d "
+			"Cur=(%.3f,%.3f) Goto=(%.3f,%.3f) "
+			"Dir=(%.3f,%.3f) Length=%.3f "
+			"Speed=%.3f MoveVEC=(%.9f,%.9f)\n",
+			this->Get_NAME() ? this->Get_NAME() : "(null)",
+			this->Get_STATE(),
+			this->Get_COMMAND(),
+			this->m_PosCUR.x,
+			this->m_PosCUR.y,
+			this->m_PosGOTO.x,
+			this->m_PosGOTO.y,
+			DirVEC.x,
+			DirVEC.y,
+			fLength,
+			m_fCurMoveSpeed,
+			m_MoveVEC.x,
+			m_MoveVEC.y);
+	}
+#endif
 }
 
 ///
@@ -323,6 +383,26 @@ void CObjAI::Reset_MoveVEC()
 /// 이동중이 아니라면 모션 세팅
 void CObjAI::Start_MOVE(float fSpeed)
 {
+#ifdef __SERVER
+	if (this->IsUSER())
+	{
+		LunaAIMoveLog(
+			"[AI START MOVE BEFORE] Name=%s "
+			"State=0x%04X Command=%d "
+			"RequestedSpeed=%.3f GetMoveSpeed=%.3f "
+			"Cur=(%.3f,%.3f) Goto=(%.3f,%.3f)\n",
+			this->Get_NAME() ? this->Get_NAME() : "(null)",
+			this->Get_STATE(),
+			this->Get_COMMAND(),
+			fSpeed,
+			this->Get_MoveSPEED(),
+			this->m_PosCUR.x,
+			this->m_PosCUR.y,
+			this->m_PosGOTO.x,
+			this->m_PosGOTO.y);
+	}
+#endif
+
 	m_fCurMoveSpeed = fSpeed;
 	m_PosMoveSTART = m_PosCUR;
 
@@ -351,16 +431,48 @@ void CObjAI::Start_MOVE(float fSpeed)
 		{
 			LogMoveBadAllocation(this, "Start_MOVE Set_MOTION std::bad_alloc", fSpeed);
 
-			// Stop this object cleanly instead of allowing the exception
-			// to terminate the complete zone thread or game server.
 			m_wCommand = CMD_STOP;
 			m_wState = CS_STOP;
 			m_fCurMoveSpeed = 0.0f;
 			m_MoveVEC.x = 0.0f;
 			m_MoveVEC.y = 0.0f;
+
+#ifdef __SERVER
+			if (this->IsUSER())
+			{
+				LunaAIMoveLog(
+					"[AI START MOVE BAD_ALLOC] Name=%s\n",
+					this->Get_NAME() ? this->Get_NAME() : "(null)");
+			}
+#endif
 			return;
 		}
 	}
+
+#ifdef __SERVER
+	if (this->IsUSER())
+	{
+		LunaAIMoveLog(
+			"[AI START MOVE AFTER] Name=%s "
+			"State=0x%04X Command=%d "
+			"Speed=%.3f MoveDistance=%d "
+			"MoveVEC=(%.9f,%.9f) "
+			"Start=(%.3f,%.3f) Cur=(%.3f,%.3f) Goto=(%.3f,%.3f)\n",
+			this->Get_NAME() ? this->Get_NAME() : "(null)",
+			this->Get_STATE(),
+			this->Get_COMMAND(),
+			m_fCurMoveSpeed,
+			m_iMoveDistance,
+			m_MoveVEC.x,
+			m_MoveVEC.y,
+			m_PosMoveSTART.x,
+			m_PosMoveSTART.y,
+			m_PosCUR.x,
+			m_PosCUR.y,
+			m_PosGOTO.x,
+			m_PosGOTO.y);
+	}
+#endif
 }
 
 /// Restart move
@@ -466,44 +578,108 @@ bool CObjAI::SetCMD_MOVE2D(float fPosX, float fPosY, BYTE btRunMODE)
 bool CObjAI::SetCMD_MOVE(tPOINTF& PosFROM, tPOINTF& PosTO, int iServerTarget)
 {
 #ifdef	__BLOCK_WHEN_SKILL
-	if (m_nActiveSkillIDX) {
+	if (m_nActiveSkillIDX)
+	{
+#ifdef __SERVER
+		if (this->IsUSER())
+		{
+			LunaAIMoveLog(
+				"[AI SETCMD MOVE BLOCKED SKILL] Name=%s ActiveSkill=%d\n",
+				this->Get_NAME() ? this->Get_NAME() : "(null)",
+				m_nActiveSkillIDX);
+		}
+#endif
 		return false;
 	}
 #endif
-	//if ( this->Get_WeightRATE() >= WEIGHT_RATE_STOP ) {
-	//	// 무겁다.. 명령 불가...
-	//	return false;
-	//}
+
+#ifdef __SERVER
+	if (this->IsUSER())
+	{
+		LunaAIMoveLog(
+			"[AI SETCMD MOVE INPUT] Name=%s "
+			"State=0x%04X Command=%d "
+			"PosFROM=(%.3f,%.3f) PosTO=(%.3f,%.3f) "
+			"ServerCur=(%.3f,%.3f) Target=%d MoveSpeed=%.3f\n",
+			this->Get_NAME() ? this->Get_NAME() : "(null)",
+			this->Get_STATE(),
+			this->Get_COMMAND(),
+			PosFROM.x,
+			PosFROM.y,
+			PosTO.x,
+			PosTO.y,
+			this->m_PosCUR.x,
+			this->m_PosCUR.y,
+			iServerTarget,
+			this->Get_MoveSPEED());
+	}
+#endif
 
 	m_wCommand = CMD_MOVE;
 
 	CGameOBJ* pDestOBJ = g_pObjMGR->Get_ClientOBJECT(iServerTarget);
-	/// 타겟 오브젝트가 있다면. 타겟 오브젝트로 이동.
+
 	if (pDestOBJ)
 	{
-		/// 대상이 아이템이라면 CMD_PICK_ITEM 명령.
 		if (pDestOBJ->Get_TYPE() == OBJ_ITEM)
 			m_wCommand = CMD_PICK_ITEM;
 
 		m_PosGOTO = pDestOBJ->m_PosCUR;
 		this->Set_TargetIDX(iServerTarget);
 	}
-	else {
-		// m_pRecvPacket->m_gsv_MOUSECMD.m_PosCUR;
+	else
+	{
 		m_PosGOTO.x = PosTO.x;
 		m_PosGOTO.y = PosTO.y;
 		this->Set_TargetIDX(0);
 	}
 
-	if (CS_BIT_INT & this->Get_STATE()) {
+	if (CS_BIT_INT & this->Get_STATE())
+	{
 		if ((CS_BIT_MOV | CS_BIT_MOV2) & this->Get_STATE())
 			m_wState = CS_NEXT_STOP | CS_BIT_MOV2;
 		else
 			m_wState = CS_NEXT_STOP;
+
+#ifdef __SERVER
+		if (this->IsUSER())
+		{
+			LunaAIMoveLog(
+				"[AI SETCMD MOVE DEFERRED] Name=%s "
+				"State=0x%04X Command=%d "
+				"CS_BIT_INT active, movement waits for current motion.\n",
+				this->Get_NAME() ? this->Get_NAME() : "(null)",
+				this->Get_STATE(),
+				this->Get_COMMAND());
+		}
+#endif
 	}
-	else {
+	else
+	{
 		this->Start_MOVE(this->Get_MoveSPEED());
 	}
+
+#ifdef __SERVER
+	if (this->IsUSER())
+	{
+		LunaAIMoveLog(
+			"[AI SETCMD MOVE RESULT] Name=%s "
+			"State=0x%04X Command=%d "
+			"Cur=(%.3f,%.3f) Goto=(%.3f,%.3f) "
+			"Speed=%.3f MoveVEC=(%.9f,%.9f)\n",
+			this->Get_NAME() ? this->Get_NAME() : "(null)",
+			this->Get_STATE(),
+			this->Get_COMMAND(),
+			this->m_PosCUR.x,
+			this->m_PosCUR.y,
+			this->m_PosGOTO.x,
+			this->m_PosGOTO.y,
+			m_fCurMoveSpeed,
+			m_MoveVEC.x,
+			m_MoveVEC.y);
+	}
+#endif
+
 	return true;
 }
 
@@ -786,38 +962,60 @@ bool CObjAI::Goto_POSITION(int iRange)
 {
 	if (!(Get_STATE() & CS_BIT_MOV))
 	{
-		// 이동중이 아니면 이동 시작...
+#ifdef __SERVER
+		if (this->IsUSER())
+		{
+			LunaAIMoveLog(
+				"[AI GOTO POSITION RESTART] Name=%s "
+				"State=0x%04X has no CS_BIT_MOV. "
+				"MoveSpeed=%.3f\n",
+				this->Get_NAME() ? this->Get_NAME() : "(null)",
+				this->Get_STATE(),
+				this->Get_MoveSPEED());
+		}
+#endif
 		this->Start_MOVE(this->Get_MoveSPEED());
 	}
 
-	int iDistance = distance((int)m_PosCUR.x, (int)m_PosCUR.y, (int)m_PosMoveSTART.x, (int)m_PosMoveSTART.y);
+	int iDistance = distance(
+		(int)m_PosCUR.x,
+		(int)m_PosCUR.y,
+		(int)m_PosMoveSTART.x,
+		(int)m_PosMoveSTART.y);
 
-	/*
-	#ifdef	__INC_WORLD
-		if ( this->IsUSER() ) {
-			int iDist2 = distance ((int)m_PosMoveSTART.x, (int)m_PosMoveSTART.y, (int)m_PosGOTO.x, (int)m_PosGOTO.y);
+	const bool bCompleted =
+		(iDistance + iRange >= m_iMoveDistance);
 
-			LogString( 0xffff, ">>Goto_POSITION( %s ): Dist:(%d+%d)%d / %d, Start( %.0f,%.0f ), Cur( %.0f,%.0f ), GoTo( %.0f,%.0f ),,, Start->Goto:%d\n",
-				this->Get_NAME(),
-				iDistance, iRange, iDistance + iRange, m_iMoveDistance,
-				this->m_PosMoveSTART.x, this->m_PosMoveSTART.y,
-				this->m_PosCUR.x, this->m_PosCUR.y,
-				this->m_PosGOTO.x, this->m_PosGOTO.y,
-				iDist2 );
-		}
-	#endif
-	*/
-
-	if (iDistance + iRange >= m_iMoveDistance) {
-#ifdef	__INC_WORLD
-		if (this->IsUSER()) {
-			int iTemp = 0;
-		}
-#endif
-		/// 도착 
-		/// this->Move_COMPLETED ();  iRange값에 의해 정지 될경우 호출되어 좌표 오류가 발생했었다...
-		return true;
+#ifdef __SERVER
+	if (this->IsUSER())
+	{
+		LunaAIMoveLog(
+			"[AI GOTO POSITION] Name=%s "
+			"State=0x%04X Command=%d "
+			"Cur=(%.3f,%.3f) Start=(%.3f,%.3f) Goto=(%.3f,%.3f) "
+			"Travelled=%d Range=%d Required=%d Completed=%d "
+			"Speed=%.3f MoveVEC=(%.9f,%.9f)\n",
+			this->Get_NAME() ? this->Get_NAME() : "(null)",
+			this->Get_STATE(),
+			this->Get_COMMAND(),
+			this->m_PosCUR.x,
+			this->m_PosCUR.y,
+			this->m_PosMoveSTART.x,
+			this->m_PosMoveSTART.y,
+			this->m_PosGOTO.x,
+			this->m_PosGOTO.y,
+			iDistance,
+			iRange,
+			m_iMoveDistance,
+			bCompleted ? 1 : 0,
+			m_fCurMoveSpeed,
+			m_MoveVEC.x,
+			m_MoveVEC.y);
 	}
+#endif
+
+	if (bCompleted)
+		return true;
 
 	return false;
 }
@@ -854,9 +1052,25 @@ int CObjAI::ProcCMD_MOVE()
 {
 	CObjCHAR* pTarget = (CObjCHAR*)this->Get_TARGET();
 
-#ifdef	__INC_WORLD
-	if (this->IsUSER()) {
-		int i = 0;
+#ifdef __SERVER
+	if (this->IsUSER())
+	{
+		LunaAIMoveLog(
+			"[AI PROC MOVE BEGIN] Name=%s "
+			"State=0x%04X Command=%d "
+			"Cur=(%.3f,%.3f) Goto=(%.3f,%.3f) "
+			"Speed=%.3f MoveVEC=(%.9f,%.9f) Target=%p\n",
+			this->Get_NAME() ? this->Get_NAME() : "(null)",
+			this->Get_STATE(),
+			this->Get_COMMAND(),
+			this->m_PosCUR.x,
+			this->m_PosCUR.y,
+			this->m_PosGOTO.x,
+			this->m_PosGOTO.y,
+			m_fCurMoveSpeed,
+			m_MoveVEC.x,
+			m_MoveVEC.y,
+			pTarget);
 	}
 #endif
 
@@ -864,31 +1078,52 @@ int CObjAI::ProcCMD_MOVE()
 	{
 		if (pTarget->Is_AVATAR())
 		{
-			/// 대상이 사용자라면
 			if (Goto_TARGET(pTarget, AVT_CLICK_EVENT_RANGE))
+				CObjAI::SetCMD_STOP();
+
+			return 1;
+		}
+		else if (pTarget->IsA(OBJ_NPC))
+		{
+			if (Goto_TARGET(pTarget, NPC_CLICK_EVENT_RANGE))
 			{
+				pTarget->Check_EVENT(this);
 				CObjAI::SetCMD_STOP();
 			}
 
 			return 1;
 		}
-		else
-			if (pTarget->IsA(OBJ_NPC))
-			{
-				/// 대상이 NPC라면
-				if (Goto_TARGET(pTarget, NPC_CLICK_EVENT_RANGE))
-				{
-					// 도착했다... 대화 !
-					pTarget->Check_EVENT(this);
-					CObjAI::SetCMD_STOP();
-				}
-
-				return 1;
-			}
 	}
 
-	/// m_PosGOTO로 이동..
-	if (this->Goto_POSITION()) {
+	const bool bCompleted =
+		this->Goto_POSITION();
+
+#ifdef __SERVER
+	if (this->IsUSER())
+	{
+		LunaAIMoveLog(
+			"[AI PROC MOVE GOTO RESULT] Name=%s Completed=%d "
+			"State=0x%04X Cur=(%.3f,%.3f) Goto=(%.3f,%.3f)\n",
+			this->Get_NAME() ? this->Get_NAME() : "(null)",
+			bCompleted ? 1 : 0,
+			this->Get_STATE(),
+			this->m_PosCUR.x,
+			this->m_PosCUR.y,
+			this->m_PosGOTO.x,
+			this->m_PosGOTO.y);
+	}
+#endif
+
+	if (bCompleted)
+	{
+#ifdef __SERVER
+		if (this->IsUSER())
+		{
+			LunaAIMoveLog(
+				"[AI PROC MOVE STOPPING] Name=%s destination considered completed.\n",
+				this->Get_NAME() ? this->Get_NAME() : "(null)");
+		}
+#endif
 		CObjAI::SetCMD_STOP();
 	}
 

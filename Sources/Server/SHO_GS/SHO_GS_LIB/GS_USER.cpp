@@ -4629,14 +4629,131 @@ bool classUSER::Recv_cli_SET_HOTICON(t_PACKET* pPacket)
 	return false;
 }
 
+bool classUSER::AutoReloadShotITEM()
+{
+	if (this->m_btShotTYPE >= MAX_SHOT_TYPE)
+		return false;
+
+	tagITEM* pShotITEM =
+		&this->m_Inventory.m_ItemSHOT[this->m_btShotTYPE];
+
+	// Alleen herladen wanneer de huidige stack op is.
+	if (pShotITEM->GetQuantity() > 0)
+		return false;
+
+	short nReloadInvIDX = 0;
+
+	for (short nInvIDX = INVENTORY_ETC_ITEM0;
+		nInvIDX < INVENTORY_SHOT_ITEM0;
+		++nInvIDX)
+	{
+		tagITEM* pInvITEM =
+			&this->m_Inventory.m_ItemLIST[nInvIDX];
+
+		if (!this->IsValidShotITEM(
+			pInvITEM,
+			this->m_btShotTYPE))
+		{
+			continue;
+		}
+
+		nReloadInvIDX = nInvIDX;
+		break;
+	}
+
+	if (nReloadInvIDX <= 0)
+		return false;
+
+	tagITEM* pReloadITEM =
+		&this->m_Inventory.m_ItemLIST[nReloadInvIDX];
+
+	// Lege shotstack vervangen door gevonden reservestack.
+	*pShotITEM = *pReloadITEM;
+	this->ClearITEM(nReloadInvIDX);
+
+	this->Send_gsv_SET_INV_ONLY(
+		INVENTORY_SHOT_ITEM0 + this->m_btShotTYPE,
+		pShotITEM
+	);
+
+	this->Send_gsv_SET_INV_ONLY(
+		nReloadInvIDX,
+		&this->m_Inventory.m_ItemLIST[nReloadInvIDX]
+	);
+
+	this->Set_ShotITEM(
+		(t_eSHOT)this->m_btShotTYPE
+	);
+
+	this->Send_gsv_SET_BULLET(
+		this->m_btShotTYPE
+	);
+
+	return true;
+}
+
+bool classUSER::IsValidShotITEM(
+	tagITEM* pITEM,
+	BYTE btShotTYPE
+)
+{
+	if (!pITEM)
+		return false;
+
+	if (pITEM->GetHEADER() == 0)
+		return false;
+
+	if (pITEM->GetQuantity() <= 0)
+		return false;
+
+	if (!pITEM->IsEtcITEM())
+		return false;
+
+	const int iItemType =
+		ITEM_TYPE(
+			pITEM->GetTYPE(),
+			pITEM->GetItemNO()
+		);
+
+	switch (btShotTYPE)
+	{
+	case SHOT_TYPE_ARROW:
+		return iItemType == 431;
+
+	case SHOT_TYPE_BULLET:
+		return iItemType == 432;
+
+	case SHOT_TYPE_THROW:
+		switch (iItemType)
+		{
+		case 421:
+		case 422:
+		case 423:
+		case 433:
+			return true;
+
+		default:
+			return false;
+		}
+	}
+
+	return false;
+}
+
 //-------------------------------------------------------------------------------------------------
 /// 클라이언트와의 동기화를 맞추기 위해 현재 설정된 남은 총알의 갯수 전송
 bool classUSER::Send_BulltCOUNT()
 {
-	tagITEM* pShotITEM = &this->m_Inventory.m_ItemSHOT[this->m_btShotTYPE];
-	BYTE btInvIDX = INVENTORY_SHOT_ITEM0 + this->m_btShotTYPE;
+	tagITEM* pShotITEM =
+		&this->m_Inventory.m_ItemSHOT[this->m_btShotTYPE];
 
-	return this->Send_gsv_SET_INV_ONLY(btInvIDX, pShotITEM);
+	BYTE btInvIDX =
+		INVENTORY_SHOT_ITEM0 + this->m_btShotTYPE;
+
+	return this->Send_gsv_SET_INV_ONLY(
+		btInvIDX,
+		pShotITEM
+	);
 }
 
 /// 총알 타입 변경 전송

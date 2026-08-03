@@ -563,6 +563,17 @@ void COptionDlg::ChangeVideoOption()
 			}
 		}
 
+		pCtrl = pContainer->Find(IID_CHECKBOX_BACKGROUND_RENDERING);
+
+		if (pCtrl && pCtrl->GetControlType() == CTRL_CHECKBOX)
+		{
+			CTCheckBox* pCheckBox = (CTCheckBox*)pCtrl;
+
+			g_ClientStorage.SetBackgroundRendering(
+				pCheckBox->IsCheck()
+			);
+		}
+
 		pCtrl = pContainer->Find( IID_LIST_ANTIALSING );
 		assert( pCtrl );
 		if( pCtrl && pCtrl->GetControlType() == CTRL_COMBOBOX )
@@ -670,27 +681,11 @@ void COptionDlg::ChangePlayOption()
 }
 void COptionDlg::ChangeOption()
 {
-
-	switch( m_iTab )
-	{
-	case IID_TABVIDEO:
-		ChangeVideoOption();
-		break;
-	case IID_TABAUDIO:
-		ChangeAudioOption();
-		break;
-	case IID_TABPLAY:
-		ChangePlayOption();
-		break;
-	case IID_TABCOMMUNITY:
-		ChangeCommunityOption();
-		break;
-	case IID_TABKEYBOARD:
-		ChangeKeyboardOption();
-		break;
-	default:
-		break;
-	}
+	ChangeVideoOption();
+	ChangeAudioOption();
+	ChangePlayOption();
+	ChangeCommunityOption();
+	ChangeKeyboardOption();
 }
 
 void COptionDlg::InitOption()
@@ -901,6 +896,18 @@ void COptionDlg::GetCurrentOption()
 
 			}
 			pComboBox->SetSelectedItem( iSelectIndex );
+		}
+
+		pCtrl = pContainer->Find(IID_CHECKBOX_BACKGROUND_RENDERING);
+
+		if (pCtrl && pCtrl->GetControlType() == CTRL_CHECKBOX)
+		{
+			CTCheckBox* pCheckBox = (CTCheckBox*)pCtrl;
+
+			if (g_ClientStorage.IsBackgroundRenderingEnabled())
+				pCheckBox->SetCheck();
+			else
+				pCheckBox->SetUncheck();
 		}
 
 

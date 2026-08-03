@@ -888,6 +888,7 @@ struct tagCHARINFO {
 	BYTE	m_btCharRACE;
 	short	m_nLEVEL;
 	short	m_nJOB;
+	short	m_nZoneNO;
 	DWORD	m_dwRemainSEC;		// 0이 아닐경우 삭제될때까지 남은 시간(초단위)
 #ifdef	__INC_PLATINUM
 	BYTE	m_btIsPlatinumCHAR;	// 0이 아닌경우는 플레티넘일 경우만 선택 가능한 케릭이다.

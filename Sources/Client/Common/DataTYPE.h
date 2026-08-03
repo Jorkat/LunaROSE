@@ -167,6 +167,8 @@
 */
 
 
+#include <../Util/CVector.h>
+#include <stdint.h>
 #ifndef	__DATATYPE_H
 #define	__DATATYPE_H
 //-------------------------------------------------------------------------------------------------
@@ -394,7 +396,7 @@ enum t_InvTYPE
 */
 
 
-#define	INVENTORY_PAGE_SIZE		( 5 * 6 )
+#define	INVENTORY_PAGE_SIZE		( 6 * 5 )
 #define	INVENTORY_TOTAL_SIZE	( MAX_EQUIP_IDX + MAX_SHOT_TYPE + MAX_INV_TYPE*INVENTORY_PAGE_SIZE + MAX_RIDING_PART )
 #define	INVENTORY_USE_ITEM0		( MAX_EQUIP_IDX + INVENTORY_PAGE_SIZE )				/// 소모 아이템 시작 인벤 번호
 #define INVENTORY_ETC_ITEM0		( INVENTORY_USE_ITEM0  + INVENTORY_PAGE_SIZE )		/// 기타 이이템 시작 인벤 번호
@@ -839,8 +841,8 @@ enum eING_TYPE {
 
 //*************************************************************************************************
 /// eING_TYPE의 지속 상태로 상태 플레그 값 뽑는 테이블..
-#ifndef	__ADTOOLS
-const DWORD c_dwIngFLAG[] = {
+#ifndef __ADTOOLS
+const uint32_t c_dwIngFLAG[] = {
 	0						,    //	ING_NULL,			
 	FLAG_ING_HP				,    //	ING_INC_HP,			
 	FLAG_ING_MP				,    //	ING_INC_MP,			
@@ -881,7 +883,7 @@ const DWORD c_dwIngFLAG[] = {
 
 	FLAG_ING_TAUNT,				// ING_TAUNT				유지 : 타운트
 	FLAG_ING_REVIVE,			// ING_REVIVE
-} ;
+};
 #endif
 
 //*************************************************************************************************

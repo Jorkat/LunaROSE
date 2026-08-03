@@ -660,6 +660,52 @@ void CRecvPACKET::Recv_gsv_JOIN_ZONE ()
 	//------------------------------------------------------------------------------------
 	goddessMgr.SetProcess(goddessMgr.IsAvataState(),m_pRecvPacket->m_gsv_JOIN_ZONE.m_wServerObjectIndex,TRUE);
 
+	if (g_pAVATAR != NULL &&
+		g_pTerrain != NULL)
+	{
+		const char* pszCharacterName =
+			g_pAVATAR->Get_NAME();
+
+		short nZoneNO =
+			g_pTerrain->GetZoneNO();
+
+		const char* pszZoneName =
+			ZONE_NAME(nZoneNO);
+
+		char szCaption[256];
+
+		if (
+			pszCharacterName != NULL &&
+			pszZoneName != NULL
+			)
+		{
+			sprintf(
+				szCaption,
+				"%s - %s - LunaROSE",
+				pszCharacterName,
+				pszZoneName
+			);
+		}
+		else if (pszCharacterName != NULL)
+		{
+			sprintf(
+				szCaption,
+				"%s - LunaROSE",
+				pszCharacterName
+			);
+		}
+		else
+		{
+			sprintf(
+				szCaption,
+				"LunaROSE"
+			);
+		}
+
+		g_pCApp->SetCaption(
+			szCaption
+		);
+	}
 }
 
 
@@ -1218,6 +1264,76 @@ void CRecvPACKET::Recv_gsv_PARTY_CHAT()
 	_RPT1( _CRT_WARN,"Recv_gsv_PARTY_CHAT_2(%d)\n" ,g_GameDATA.GetGameTime() );
 }
 
+void CRecvPACKET::AppendCustomSystemMessage(
+	const char* pszMessage,
+	DWORD dwColor
+)
+{
+	if (pszMessage == NULL ||
+		pszMessage[0] == '\0')
+	{
+		return;
+	}
+
+	CChatDLG* pChatDlg =
+		g_itMGR.GetChatDLG();
+
+	if (pChatDlg == NULL)
+		return;
+
+	pChatDlg->AppendSystemMessage(
+		pszMessage,
+		dwColor
+	);
+}
+
+void CRecvPACKET::HandleTitleSystemMessage(
+	const char* pszMessage
+)
+{
+	if (pszMessage == NULL ||
+		pszMessage[0] == '\0')
+	{
+		return;
+	}
+
+	const DWORD dwTitleColor =
+		D3DCOLOR_ARGB(
+			255,
+			255,
+			220,
+			0
+		);
+
+	AppendCustomSystemMessage(
+		pszMessage,
+		dwTitleColor
+	);
+}
+
+bool CRecvPACKET::HandleCustomSystemWhisper(
+	const char* pszAccount,
+	const char* pszMessage
+)
+{
+	if (pszAccount == NULL ||
+		pszMessage == NULL)
+	{
+		return false;
+	}
+
+	if (strcmpi(pszAccount, "TITLE") == 0)
+	{
+		HandleTitleSystemMessage(
+			pszMessage
+		);
+
+		return true;
+	}
+
+	return false;
+}
+
 void CRecvPACKET::Recv_gsv_WHISPER()
 {
 	short nOffset = sizeof(gsv_WHISPER);
@@ -1231,6 +1347,14 @@ void CRecvPACKET::Recv_gsv_WHISPER()
 	if (!szAccount || !szMsg)
 		return;
 
+	if (HandleCustomSystemWhisper(
+		szAccount,
+		szMsg
+	))
+	{
+		return;
+	}
+
 	if (szMsg[0] == '/')
 		return;
 
@@ -1238,66 +1362,7 @@ void CRecvPACKET::Recv_gsv_WHISPER()
 
 	if (szMsg[0])
 	{
-		// Custom vending chat message
-		if (strcmpi(szAccount, "VENDOR") == 0)
-		{
-			const DWORD dwVendingColor =
-				D3DCOLOR_ARGB(255, 255, 220, 0);
-
-			if (strncmp(szMsg, "Sold ", 5) == 0)
-			{
-				sprintf(
-					buffer,
-					"[SOLD] %s",
-					szMsg
-				);
-			}
-			else if (strncmp(szMsg, "Bought ", 7) == 0)
-			{
-				sprintf(
-					buffer,
-					"[BOUGHT] %s",
-					szMsg
-				);
-			}
-			else
-			{
-				sprintf(
-					buffer,
-					"[VENDING] %s",
-					szMsg
-				);
-			}
-
-			g_itMGR.AppendChatMsg(
-				buffer,
-				IT_MGR::CHAT_TYPE_SYSTEM,
-				dwVendingColor
-			);
-
-			return;
-		}
-
-		// Custom player title unlock message
-		if (strcmpi(szAccount, "TITLE") == 0)
-		{
-			const DWORD dwTitleColor =
-				D3DCOLOR_ARGB(255, 255, 220, 0);
-
-			sprintf(
-				buffer,
-				"%s",
-				szMsg
-			);
-
-			g_itMGR.AppendChatMsg(
-				buffer,
-				IT_MGR::CHAT_TYPE_SYSTEM,
-				dwTitleColor
-			);
-
-			return;
-		}
+		
 
 		if (g_GameDATA.m_bTranslate)
 		{
@@ -2322,24 +2387,60 @@ void CRecvPACKET::Recv_gsv_DAMAGE ()
 	}
 
 
-	CObjCHAR *pAtkOBJ, *pDefOBJ;
+	CObjCHAR* pAtkOBJ;
+	CObjCHAR* pDefOBJ;
 
-	pDefOBJ = g_pObjMGR->Get_ClientCharOBJ( m_pRecvPacket->m_gsv_DAMAGE.m_wDefObjIDX, true );
-	pAtkOBJ = g_pObjMGR->Get_ClientCharOBJ( m_pRecvPacket->m_gsv_DAMAGE.m_wAtkObjIDX, false );
+	pDefOBJ =
+		g_pObjMGR->Get_ClientCharOBJ(
+			m_pRecvPacket
+			->m_gsv_DAMAGE
+			.m_wDefObjIDX,
+			true
+		);
 
+	pAtkOBJ =
+		g_pObjMGR->Get_ClientCharOBJ(
+			m_pRecvPacket
+			->m_gsv_DAMAGE
+			.m_wAtkObjIDX,
+			false
+		);
 
-	/////<-2004 / 2/ 11 : 수정 - Object List에는 없지만 다른존에 있는 Member의 Damage가 올수 있다.( 파티 ) - nAvy
-	//CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_PARTY );
-	//if( pDlg && pDlg->IsVision() )
-	//{
-	//	CPartyDlg* pPartyDlg = (CPartyDlg*)pDlg;
-	//	if ( m_pRecvPacket->m_gsv_DAMAGE.m_Damage.m_wDamage & DMG_BIT_DEAD ) 
-	//		pPartyDlg->MemberDead( m_pRecvPacket->m_gsv_DAMAGE.m_wDefObjIDX );
-	//	else
-	//		pPartyDlg->MemberDamaged( m_pRecvPacket->m_gsv_DAMAGE.m_wDefObjIDX,m_pRecvPacket->m_gsv_DAMAGE.m_Damage.m_wDamage );
-	//}
+	/*
+		Partydata bijwerken voordat we controleren of het
+		character-object lokaal aanwezig is.
+	*/
+	if (CParty::GetInstance().HasParty())
+	{
+		if (
+			m_pRecvPacket
+			->m_gsv_DAMAGE
+			.m_Damage
+			.m_wDamage &
+			DMG_BIT_DEAD
+			)
+		{
+			CParty::GetInstance().MemberDead(
+				m_pRecvPacket
+				->m_gsv_DAMAGE
+				.m_wDefObjIDX
+			);
+		}
+		else
+		{
+			CParty::GetInstance().MemberDamaged(
+				m_pRecvPacket
+				->m_gsv_DAMAGE
+				.m_wDefObjIDX,
+				m_pRecvPacket
+				->m_gsv_DAMAGE
+				.m_Damage
+				.m_wVALUE
+			);
+		}
+	}
 
-	if ( NULL == pDefOBJ ) 
+	if (pDefOBJ == NULL)
 		return;
 
 
@@ -3054,7 +3155,7 @@ void CRecvPACKET::Recv_gsv_ITEM_LINK_MESSAGE()
 	case ITEM_LINK_MSG_BOUGHT:
 		sprintf(
 			szPrefix,
-			"BOUGHT: %u ",
+			"Bought: %u ",
 			uiQuantity
 		);
 		break;
@@ -3062,7 +3163,7 @@ void CRecvPACKET::Recv_gsv_ITEM_LINK_MESSAGE()
 	case ITEM_LINK_MSG_SOLD:
 		sprintf(
 			szPrefix,
-			"SOLD: %u ",
+			"Sold: %u ",
 			uiQuantity
 		);
 		break;
@@ -3085,7 +3186,7 @@ void CRecvPACKET::Recv_gsv_ITEM_LINK_MESSAGE()
 	const DWORD dwVendorColor =
 		D3DCOLOR_ARGB(255, 255, 255, 0);
 
-	pChatDlg->AppendItemLinkMessage(
+	pChatDlg->AppendSystemItemLinkMessage(
 		szPrefix,
 		item,
 		szSuffix,
@@ -3294,7 +3395,7 @@ void CRecvPACKET::Recv_gsv_GET_FIELDITEM_REPLY ()
 						229
 					);
 
-				pChatDlg->AppendItemLinkMessage(
+				pChatDlg->AppendSystemItemLinkMessage(
 					szPrefix,
 					item,
 					szSuffix,

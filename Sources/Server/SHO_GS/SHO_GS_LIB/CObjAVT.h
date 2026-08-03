@@ -392,7 +392,7 @@ public :
 	tagITEM	Get_EquipITEM (short nEquipIDX)			    {	return m_Inventory.m_ItemEQUIP[ nEquipIDX ];}
     
 	short	GetPartITEM (short nPartIdx)                {	return m_PartITEM[ nPartIdx ].m_nItemNo;	}
-//  void    SetPartITEM (short nPartIdx, short nItemNo) {   m_nPartItemIDX[ nPartIdx ] = nItemNo;		}
+	//void    SetPartITEM (short nPartIdx, short nItemNo) {   m_nPartItemIDX[ nPartIdx ] = nItemNo;		}
     void    SetPartITEM (short nPartIdx, tagITEM&sITEM) 
 	{   
 		this->m_PartITEM[ nPartIdx ].m_nItemNo	 = sITEM.GetItemNO();

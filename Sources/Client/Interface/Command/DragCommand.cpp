@@ -7,6 +7,7 @@
 #include "../dlgs/CItemDlg.h"
 #include "../dlgs/CGoodsDlg.h"
 #include "../dlgs/CPrivateStoreDlg.h"
+#include "../dlgs/CPetDLG.h"
 #include "../Icon/CIconItem.h"
 #include "../Icon/CIconSkill.h"
 #include "../Icon/CIconQuick.h"
@@ -17,6 +18,7 @@
 #include "uicommand.h"
 #include "../../GameData/CPrivateStore.h"
 #include "../../GameData/CSeparate.h"
+
 
 bool CTCmdDragInven2QuickBar::Exec( CTObject* pObj )
 {
@@ -544,3 +546,103 @@ bool CTCmdDragTakeinItem2UpgradeDlg::Exec( CTObject* pObj )
 	return true;
 }
 
+
+
+bool CTCmdDragItemFromInvenToPetDlg::Exec(
+	CTObject* pObj
+)
+{
+	if (pObj == NULL)
+		return true;
+
+	if (strcmp(pObj->toString(), "CIcon"))
+		return true;
+
+	CTDialog* pDlg =
+		g_itMGR.FindDlg(DLG_TYPE_PET);
+
+	if (pDlg == NULL)
+		return true;
+
+	CPetDLG* pPetDlg =
+		(CPetDLG*)pDlg;
+
+	POINT ptMouse;
+
+	CGame::GetInstance().Get_MousePos(
+		ptMouse
+	);
+
+	int iPetSlot =
+		pPetDlg->GetPetSlotFromPoint(
+			ptMouse
+		);
+
+	if (iPetSlot < 0)
+		return true;
+
+	CIconItem* pItemIcon =
+		(CIconItem*)pObj;
+
+	pPetDlg->SetItem(
+		iPetSlot,
+		pItemIcon
+	);
+
+	return true;
+}
+
+bool CTCmdDragItemFromPetDlg::Exec(CTObject* pObj)
+{
+	if (pObj == NULL)
+		return true;
+
+	if (strcmp(pObj->toString(), "CIcon"))
+		return true;
+
+	CTDialog* pItemDialog =
+		g_itMGR.FindDlg(DLG_TYPE_ITEM);
+
+	if (pItemDialog == NULL)
+		return true;
+
+	CTDialog* pPetDialog =
+		g_itMGR.FindDlg(DLG_TYPE_PET);
+
+	if (pPetDialog == NULL)
+		return true;
+
+	CItemDlg* pItemDlg =
+		(CItemDlg*)pItemDialog;
+
+	CPetDLG* pPetDlg =
+		(CPetDLG*)pPetDialog;
+
+	POINT ptMouse;
+
+	CGame::GetInstance().Get_MousePos(
+		ptMouse
+	);
+
+	// Geen IsInsideInven() gebruiken.
+	// GetInvenSlot controleert rechtstreeks de echte slots.
+	CSlot* pTargetSlot =
+		pItemDlg->GetInvenSlot(ptMouse);
+
+	if (pTargetSlot == NULL)
+		return true;
+
+	// Voorlopig alleen naar een leeg inventoryslot.
+	if (pTargetSlot->GetIcon() != NULL)
+		return true;
+
+	CIconItem* pItemIcon =
+		(CIconItem*)pObj;
+
+	pPetDlg->MoveItemToInventory(
+		pItemIcon,
+		pTargetSlot
+	);
+
+	return true;
+}

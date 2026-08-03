@@ -366,6 +366,105 @@ bool CParty::ChangeMemberInfoByUserTag( tag_PARTY_MEMBER& MemberInfo )
 	assert( 0 && "Not Found Party Member @CParty::ChangeMemberInfoByUserTag" );
 	return false;
 }
+
+bool CParty::MemberDamaged(
+	WORD wObjSvrIdx,
+	WORD wDamage
+)
+{
+	std::list<PartyMember>::iterator iter;
+
+	for (
+		iter = m_Members.begin();
+		iter != m_Members.end();
+		++iter
+		)
+	{
+		if (
+			iter->m_Info.m_wObjectIDX ==
+			wObjSvrIdx
+			)
+		{
+			int iDamage =
+				(int)(wDamage & MAX_DAMAGE);
+
+			if (iDamage <= 0)
+				return true;
+
+			iter->m_Info.m_nHP -= iDamage;
+
+			if (iter->m_Info.m_nHP < 0)
+				iter->m_Info.m_nHP = 0;
+
+			/*
+				We gebruiken het bestaande change-event om
+				de party-observers opnieuw te laten verversen.
+			*/
+			m_Event.SetID(
+				CTEventParty::
+				EID_CHANGE_OBJECT_SERVERINDEX
+			);
+
+			m_Event.SetObjSvrIdx(
+				iter->m_Info.m_wObjectIDX
+			);
+
+			m_Event.SetObjectTag(
+				iter->m_Info.m_dwUserTAG
+			);
+
+			SetChanged();
+			NotifyObservers(&m_Event);
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool CParty::MemberDead(
+	WORD wObjSvrIdx
+)
+{
+	std::list<PartyMember>::iterator iter;
+
+	for (
+		iter = m_Members.begin();
+		iter != m_Members.end();
+		++iter
+		)
+	{
+		if (
+			iter->m_Info.m_wObjectIDX ==
+			wObjSvrIdx
+			)
+		{
+			iter->m_Info.m_nHP = 0;
+
+			m_Event.SetID(
+				CTEventParty::
+				EID_CHANGE_OBJECT_SERVERINDEX
+			);
+
+			m_Event.SetObjSvrIdx(
+				iter->m_Info.m_wObjectIDX
+			);
+
+			m_Event.SetObjectTag(
+				iter->m_Info.m_dwUserTAG
+			);
+
+			SetChanged();
+			NotifyObservers(&m_Event);
+
+			return true;
+		}
+	}
+
+	return false;
+}
+
 void CParty::SetLevel( int iLevel )
 {
 	m_iLevel = iLevel;

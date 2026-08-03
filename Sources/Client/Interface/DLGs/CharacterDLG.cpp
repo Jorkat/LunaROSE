@@ -22,6 +22,8 @@
 #include "JContainer.h"
 #include "ResourceMgr.h"
 
+const int MAX_BASIC_STAT = 300;
+
 CCharacterDLG::CCharacterDLG( int iType )
 {
 	m_iGuageBlueGID = 0;
@@ -153,72 +155,75 @@ bool CCharacterDLG::On_LButtonUP( unsigned iProcID, WPARAM wParam, LPARAM lParam
 	return false;
 }
 
-bool CCharacterDLG::On_LButtonDN( unsigned iProcID, WPARAM wParam, LPARAM lParam )
+bool CCharacterDLG::On_LButtonDN(
+	unsigned iProcID,
+	WPARAM wParam,
+	LPARAM lParam
+)
 {
-	
-	short nNeedPoint = 0;	
-	switch( iProcID )
+	short nAbility = -1;
+
+	switch (iProcID)
 	{
 	case IID_TAB_BASICINFO_BTN:
 		m_iTab = BASIC_INFO;
 		break;
+
 	case IID_TAB_ABILITY_BTN:
 		m_iTab = ABILITY_INFO;
 		break;
+
 	case IID_TAB_UNION_BTN:
 		m_iTab = UNION_INFO;
 		break;
+
 	case IID_BTN_UP_STR:
-		nNeedPoint = g_pAVATAR->Get_NeedPoint2AbilityUP( BA_STR );
-		if( ( g_pAVATAR->Get_BonusPOINT() - nNeedPoint ) >= 0 )
-		{
-//			g_pAVATAR->Set_BonusPOINT( g_pAVATAR->Get_BonusPOINT() - nNeedPoint );
-			g_pNet->Send_cli_USE_BPOINT_REQ( BA_STR );
-		}			
+		nAbility = BA_STR;
 		break;
+
 	case IID_BTN_UP_DEX:
-		nNeedPoint = g_pAVATAR->Get_NeedPoint2AbilityUP( BA_DEX );
-		if( ( g_pAVATAR->Get_BonusPOINT() - nNeedPoint ) >= 0 )
-		{
-//			g_pAVATAR->Set_BonusPOINT( g_pAVATAR->Get_BonusPOINT() - nNeedPoint );
-			g_pNet->Send_cli_USE_BPOINT_REQ( BA_DEX );
-		}
+		nAbility = BA_DEX;
 		break;
+
 	case IID_BTN_UP_INT:
-		nNeedPoint = g_pAVATAR->Get_NeedPoint2AbilityUP( BA_INT );
-		if( ( g_pAVATAR->Get_BonusPOINT() - nNeedPoint ) >= 0 )
-		{
-//			g_pAVATAR->Set_BonusPOINT( g_pAVATAR->Get_BonusPOINT() - nNeedPoint );
-			g_pNet->Send_cli_USE_BPOINT_REQ( BA_INT );
-		}
+		nAbility = BA_INT;
 		break;
+
 	case IID_BTN_UP_CON:
-		nNeedPoint = g_pAVATAR->Get_NeedPoint2AbilityUP( BA_CON );
-		if( ( g_pAVATAR->Get_BonusPOINT() - nNeedPoint ) >= 0 )
-		{
-//			g_pAVATAR->Set_BonusPOINT( g_pAVATAR->Get_BonusPOINT() - nNeedPoint );
-			g_pNet->Send_cli_USE_BPOINT_REQ( BA_CON );
-		}
+		nAbility = BA_CON;
 		break;
+
 	case IID_BTN_UP_CHARM:
-		nNeedPoint = g_pAVATAR->Get_NeedPoint2AbilityUP( BA_CHARM );
-		if( ( g_pAVATAR->Get_BonusPOINT() - nNeedPoint ) >= 0 )
-		{
-//			g_pAVATAR->Set_BonusPOINT( g_pAVATAR->Get_BonusPOINT() - nNeedPoint );
-			g_pNet->Send_cli_USE_BPOINT_REQ( BA_CHARM );
-		}
+		nAbility = BA_CHARM;
 		break;
+
 	case IID_BTN_UP_SENSE:
-		nNeedPoint = g_pAVATAR->Get_NeedPoint2AbilityUP( BA_SENSE );
-		if( ( g_pAVATAR->Get_BonusPOINT() - nNeedPoint ) >= 0 )
-		{
-//			g_pAVATAR->Set_BonusPOINT( g_pAVATAR->Get_BonusPOINT() - nNeedPoint );
-			g_pNet->Send_cli_USE_BPOINT_REQ( BA_SENSE );
-		}
+		nAbility = BA_SENSE;
 		break;
+
 	default:
 		break;
 	}
+
+	// Er werd op een statknop geklikt.
+	if (nAbility >= 0)
+	{
+		const int iIncreaseCount =
+			(wParam & MK_SHIFT) ? 10 : 1;
+
+		// Eerst controleren of minstens de volgende verhoging betaalbaar is.
+		const short nNeedPoint =
+			g_pAVATAR->Get_NeedPoint2AbilityUP(nAbility);
+
+		if (g_pAVATAR->Get_BonusPOINT() >= nNeedPoint)
+		{
+			for (int i = 0; i < iIncreaseCount; ++i)
+			{
+				g_pNet->Send_cli_USE_BPOINT_REQ(nAbility);
+			}
+		}
+	}
+
 	return false;
 }
 
@@ -229,6 +234,8 @@ void CCharacterDLG::Update( POINT ptMouse )
 	if( !IsVision() ) return;
 
 	CTDialog::Update( ptMouse );
+
+
 	
 	//std::map<int, CSlot>::iterator iterSlots;
 	//for( iterSlots = m_Slots.begin(); iterSlots != m_Slots.end(); ++iterSlots )

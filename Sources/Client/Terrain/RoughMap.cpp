@@ -6,28 +6,32 @@
 
 CRoughMap::CRoughMap(void)
 {
-	m_hTerrainBlock		= NULL;
-	
-	/// 높이맵 정보
-	iWidth				= 0;
-	iHeight				= 0;
+	m_hTerrainBlock = NULL;
 
-	m_pHeight			= NULL;
+	// Hoogtemapinformatie
+	iWidth = 0;
+	iHeight = 0;
 
-	m_iDetailLevel		= 4;
+	m_pHeight = NULL;
+
+	m_iDetailLevel = 4;
+
+	m_fWorldOffsetX = 0.0f;
+	m_fWorldOffsetY = 0.0f;
 }
 
 CRoughMap::~CRoughMap(void)
 {
+	Free();
 }
 
-void CRoughMap::SetWorldOffset( float fX, float fY )
+void CRoughMap::SetWorldOffset(float fX, float fY)
 {
 	m_fWorldOffsetX = fX;
 	m_fWorldOffsetY = fY;
 }
 
-void CRoughMap::SetDetailLevel( int iLevel )
+void CRoughMap::SetDetailLevel(int iLevel)
 {
 	m_iDetailLevel = iLevel;
 }
@@ -35,176 +39,257 @@ void CRoughMap::SetDetailLevel( int iLevel )
 
 //----------------------------------------------------------------------------------------------------
 /// @param
-/// @brief 높이맵과 매핑 텍스쳐 로드
+/// @brief Hoogtemap en mapping-textuur laden
 //----------------------------------------------------------------------------------------------------
 
-bool CRoughMap::Load( char* szMapName, int iZoneMapX, int iZoneMapY )
+bool CRoughMap::Load(char* szMapName, int iZoneMapX, int iZoneMapY)
 {
-	m_fWorldOffsetX = iZoneMapX * nGRID_SIZE * GRID_COUNT_PER_MAP_AXIS;
-	m_fWorldOffsetY = iZoneMapY * nGRID_SIZE * GRID_COUNT_PER_MAP_AXIS;
-
-	///////////////////////////////////////////////////////////////////////////////
-	/// HeightsMap info file
-	///////////////////////////////////////////////////////////////////////////////
-	char *szFullPathName = CStr::Printf ("%s.HIM", szMapName);
-
-	/// Load file
-	CFileSystem* pFileSystem = (CVFSManager::GetSingleton()).GetFileSystem();
-	if( pFileSystem->OpenFile( szFullPathName ) == false )	
-	{	
-		/// 원래 없을 수도 있다.
-		//char *szStr = CStr::Printf ("File [%s] open error ", szFullPathName );
-		//g_pCApp->ErrorBOX(szStr, "ERROR", MB_OK);
+	if (szMapName == NULL)
 		return false;
-	}	
 
+	// Ruim eventueel eerder geladen data eerst op.
+	Free();
 
-	int iWidth = 0, iHeight = 0;
-	pFileSystem->ReadInt32( &iWidth );	// iWidth = patch cnt * 4 + 1
-	pFileSystem->ReadInt32( &iHeight );
+	m_fWorldOffsetX =
+		iZoneMapX * nGRID_SIZE * GRID_COUNT_PER_MAP_AXIS;
 
-	// appended 03. 07. 25
+	m_fWorldOffsetY =
+		iZoneMapY * nGRID_SIZE * GRID_COUNT_PER_MAP_AXIS;
+
+	///////////////////////////////////////////////////////////////////////////////
+	/// Height-map information file
+	///////////////////////////////////////////////////////////////////////////////
+
+	char* szFullPathName = CStr::Printf("%s.HIM", szMapName);
+
+	if (szFullPathName == NULL)
+		return false;
+
+	CFileSystem* pFileSystem =
+		CVFSManager::GetSingleton().GetFileSystem();
+
+	if (pFileSystem == NULL)
+		return false;
+
+	if (pFileSystem->OpenFile(szFullPathName) == false)
+	{
+		CVFSManager::GetSingleton().ReturnToManager(pFileSystem);
+		return false;
+	}
+
+	int fileWidth = 0;
+	int fileHeight = 0;
+
+	pFileSystem->ReadInt32(&fileWidth);
+	pFileSystem->ReadInt32(&fileHeight);
+
+	// Appended 03.07.25
 	int iPatchGridCnt = 0;
-	float fOnePatchSize = 0;
-	pFileSystem->ReadInt32( &iPatchGridCnt );
-	pFileSystem->ReadFloat( &fOnePatchSize );
-	
+	float fOnePatchSize = 0.0f;
 
-	int iW, iH;
-	float fHeight;
-	
-	/////
-	if( iWidth != VERTEX_COUNT_PER_MAP_AXIS )
+	pFileSystem->ReadInt32(&iPatchGridCnt);
+	pFileSystem->ReadFloat(&fOnePatchSize);
+
+	if (fileWidth != VERTEX_COUNT_PER_MAP_AXIS ||
+		fileHeight != VERTEX_COUNT_PER_MAP_AXIS)
 	{
-		iWidth = VERTEX_COUNT_PER_MAP_AXIS;
-		g_itMGR.OpenMsgBox( "유효하지 않은 맵 데이터" );
+		pFileSystem->CloseFile();
+		CVFSManager::GetSingleton().ReturnToManager(pFileSystem);
+
+		g_itMGR.OpenMsgBox("Invalid HIM map data.");
+		return false;
 	}
 
-	if( iHeight != VERTEX_COUNT_PER_MAP_AXIS )
+	iWidth = fileWidth;
+	iHeight = fileHeight;
+
+	const int heightCount =
+		VERTEX_COUNT_PER_MAP_AXIS *
+		VERTEX_COUNT_PER_MAP_AXIS;
+
+	m_pHeight = new float[heightCount];
+
+	if (m_pHeight == NULL)
 	{
-		iHeight = VERTEX_COUNT_PER_MAP_AXIS;
-		g_itMGR.OpenMsgBox( "유효하지 않은 맵 데이터" );
+		pFileSystem->CloseFile();
+		CVFSManager::GetSingleton().ReturnToManager(pFileSystem);
+		return false;
 	}
 
-	m_pHeight = new float [ VERTEX_COUNT_PER_MAP_AXIS * VERTEX_COUNT_PER_MAP_AXIS ];
-	for (iH=0; iH<iHeight; iH++) 
-	{			
-		for (iW=0; iW<iWidth; iW++) 
+	for (int iH = 0; iH < iHeight; ++iH)
+	{
+		for (int iW = 0; iW < iWidth; ++iW)
 		{
-			pFileSystem->ReadFloat( &fHeight );
-			m_pHeight[ iH * VERTEX_COUNT_PER_MAP_AXIS + iW ] = fHeight;// * 0.01f * nGRID_SIZE;
+			float fHeight = 0.0f;
+			pFileSystem->ReadFloat(&fHeight);
+
+			m_pHeight[
+				iH * VERTEX_COUNT_PER_MAP_AXIS + iW
+			] = fHeight;
 		}
 	}
 
 	pFileSystem->CloseFile();
-	(CVFSManager::GetSingleton()).ReturnToManager( pFileSystem );
+	CVFSManager::GetSingleton().ReturnToManager(pFileSystem);
 
+	if (LoadEngineObject(
+		szMapName,
+		iZoneMapX,
+		iZoneMapY) == false)
+	{
+		SAFE_DELETE_ARRAY(m_pHeight);
 
-	if( LoadEngineObject( szMapName, iZoneMapX, iZoneMapY ) == false )
+		iWidth = 0;
+		iHeight = 0;
+
 		return false;
+	}
 
 	InsertToEngine();
 
 	return true;
 }
 
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief 맵 프리
-//----------------------------------------------------------------------------------------------------
-
-void CRoughMap::Free( )
-{
-	RemoveFromEngine ();
-	ReleaseEngineObject();	
-
-	if ( m_pHeight ) 
-	{		
-		SAFE_DELETE_ARRAY( m_pHeight );
-	}
-}
 
 //----------------------------------------------------------------------------------------------------
 /// @param
-/// @brief
+/// @brief Map vrijgeven
 //----------------------------------------------------------------------------------------------------
 
-bool CRoughMap::LoadEngineObject( char* szMapName, int iZoneMapX, int iZoneMapY )
+void CRoughMap::Free()
 {
-	char *szFullPathName = CStr::Printf ("%sPlanMap.dds", szMapName );	
-	
-	/// Load file
-	CFileSystem* pFileSystem = (CVFSManager::GetSingleton()).GetFileSystem();
-	if( pFileSystem->IsExist( szFullPathName ) == false )	
+	RemoveFromEngine();
+	ReleaseEngineObject();
+
+	if (m_pHeight)
 	{
-		szFullPathName = "3DData\\Terrain\\default_light.dds";
+		SAFE_DELETE_ARRAY(m_pHeight);
 	}
 
-/*ZZ_DLL
-HNODE loadTerrainBlockRough (
-	ZSTRING pTerrainBlockName,
-	float fMinMax[2][3],
-	int iWidth,
-	float * pHeightList,
-	ZSTRING pTexturePath,
-	HNODE hRoughTerrainShader,
-	HNODE hLight
-);	*/	
-	
-	char* pBlockName = CStr::Printf ("%s_Terrain_Block", szMapName );
-	if( pBlockName == NULL )
-		return false;
-
-	float fMapSize = PATCH_COUNT_PER_MAP_AXIS*fPATCH_SIZE;
-	float fMinMax[2][3] = { { m_fWorldOffsetX, m_fWorldOffsetY, -10000.0f },
-							{ m_fWorldOffsetX + fMapSize, m_fWorldOffsetY + fMapSize, 10000.0f } };
-
-	m_hTerrainBlock = ::loadTerrainBlockRough( pBlockName,
-											fMinMax,										
-											VERTEX_COUNT_PER_MAP_AXIS,
-											m_pHeight,
-											szFullPathName,											
-											g_GameDATA.m_hShader_terrain_Rough,
-											g_GameDATA.m_hLight );
-	if( m_hTerrainBlock == NULL )
-	{
-		g_pCApp->ErrorBOX( "loadTerrainBlockExt Error", "ERROR" );
-		return false;
-	}	
+	iWidth = 0;
+	iHeight = 0;
 }
+
 
 //----------------------------------------------------------------------------------------------------
 /// @param
-/// @brief
+/// @brief Engine-object laden
 //----------------------------------------------------------------------------------------------------
 
-void CRoughMap::ReleaseEngineObject( )
+bool CRoughMap::LoadEngineObject(
+	char* szMapName,
+	int iZoneMapX,
+	int iZoneMapY)
 {
-	if( m_hTerrainBlock )
+	if (szMapName == NULL ||
+		m_pHeight == NULL)
 	{
-		::unloadTerrainBlock ( m_hTerrainBlock );
+		return false;
+	}
+
+	char* szFullPathName =
+		CStr::Printf("%sPlanMap.dds", szMapName);
+
+	if (szFullPathName == NULL)
+		return false;
+
+	CFileSystem* pFileSystem =
+		CVFSManager::GetSingleton().GetFileSystem();
+
+	if (pFileSystem == NULL)
+		return false;
+
+	if (pFileSystem->IsExist(szFullPathName) == false)
+	{
+		szFullPathName =
+			"3DData\\Terrain\\default_light.dds";
+	}
+
+	CVFSManager::GetSingleton().ReturnToManager(pFileSystem);
+
+	char* pBlockName =
+		CStr::Printf("%s_Terrain_Block", szMapName);
+
+	if (pBlockName == NULL)
+		return false;
+
+	float fMapSize =
+		PATCH_COUNT_PER_MAP_AXIS * fPATCH_SIZE;
+
+	float fMinMax[2][3] =
+	{
+		{
+			m_fWorldOffsetX,
+			m_fWorldOffsetY,
+			-10000.0f
+		},
+		{
+			m_fWorldOffsetX + fMapSize,
+			m_fWorldOffsetY + fMapSize,
+			10000.0f
+		}
+	};
+
+	m_hTerrainBlock = ::loadTerrainBlockRough(
+		pBlockName,
+		fMinMax,
+		VERTEX_COUNT_PER_MAP_AXIS,
+		m_pHeight,
+		szFullPathName,
+		g_GameDATA.m_hShader_terrain_Rough,
+		g_GameDATA.m_hLight);
+
+	if (m_hTerrainBlock == NULL)
+	{
+		g_pCApp->ErrorBOX(
+			"loadTerrainBlockRough Error",
+			"ERROR");
+
+		return false;
+	}
+
+	return true;
+}
+
+
+//----------------------------------------------------------------------------------------------------
+/// @param
+/// @brief Engine-object vrijgeven
+//----------------------------------------------------------------------------------------------------
+
+void CRoughMap::ReleaseEngineObject()
+{
+	if (m_hTerrainBlock)
+	{
+		::unloadTerrainBlock(m_hTerrainBlock);
 		m_hTerrainBlock = NULL;
-	}	
+	}
 }
+
 
 //----------------------------------------------------------------------------------------------------
 /// @param
-/// @brief
+/// @brief Engine-object aan scene toevoegen
 //----------------------------------------------------------------------------------------------------
 
 void CRoughMap::InsertToEngine()
 {
-	if( m_hTerrainBlock )
-		::insertToScene( m_hTerrainBlock );
+	if (m_hTerrainBlock)
+	{
+		::insertToScene(m_hTerrainBlock);
+	}
 }
+
 
 //----------------------------------------------------------------------------------------------------
 /// @param
-/// @brief
+/// @brief Engine-object uit scene verwijderen
 //----------------------------------------------------------------------------------------------------
 
 void CRoughMap::RemoveFromEngine()
 {
-	if( m_hTerrainBlock )
-		::removeFromScene( m_hTerrainBlock );
+	if (m_hTerrainBlock)
+	{
+		::removeFromScene(m_hTerrainBlock);
+	}
 }

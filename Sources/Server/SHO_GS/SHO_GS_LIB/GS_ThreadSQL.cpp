@@ -424,8 +424,8 @@ bool GS_CThreadSQL::Add_PlayerTitleUnlock(
 }
 
 //-------------------------------------------------------------------------------------------------
-#define	BEGINNER_ZONE_LEVEL		5
-#define	BEGINNER_ZONE_NO		20
+#define	BEGINNER_ZONE_LEVEL		1
+#define	BEGINNER_ZONE_NO		22
 bool GS_CThreadSQL::UpdateUserRECORD(classUSER* pUSER)
 {
 	// update character DB !!!
@@ -1000,6 +1000,7 @@ bool GS_CThreadSQL::Proc_cli_CHAR_LIST(tagQueryDATA* pSqlPACKET)
 					sCHAR.m_btCharRACE = pBE->m_btCharRACE;
 					sCHAR.m_nJOB = pBI->m_nClass;
 					sCHAR.m_nLEVEL = pGA->m_nLevel;
+					sCHAR.m_nZoneNO = pBE->m_nZoneNO;
 					sCHAR.m_dwRemainSEC = dwDelSEC;
 #ifdef	__INC_PLATINUM
 #ifdef __KCHS_BATTLECART__
@@ -1078,16 +1079,42 @@ bool GS_CThreadSQL::Proc_cli_SELECT_CHAR(tagQueryDATA* pSqlPACKET)
 {
 	t_PACKET* pPacket = (t_PACKET*)pSqlPACKET->m_pPacket;
 
-#define	MAX_AVATAR_NAME	20
-	short nOffset = sizeof(cli_SELECT_CHAR), nOutStrLen;
-	char* pCharName = Packet_GetStringPtr(pPacket, nOffset, nOutStrLen);
-	if (!pCharName || nOutStrLen < 4) {
-		g_LOG.CS_ODS(LOG_NORMAL, "Query ERROR:: CharName == NULL \n");
+#define MAX_AVATAR_NAME 20
+
+	short nOffset =
+		sizeof(cli_SELECT_CHAR);
+
+	short nOutStrLen = 0;
+
+	char* pCharName =
+		Packet_GetStringPtr(
+			pPacket,
+			nOffset,
+			nOutStrLen
+		);
+
+	if (
+		pCharName == NULL ||
+		nOutStrLen < 1
+		)
+	{
+		g_LOG.CS_ODS(
+			LOG_NORMAL,
+			"Proc_cli_SELECT_CHAR:: Invalid name length: %d\n",
+			nOutStrLen
+		);
+
 		return false;
 	}
 
-	if (nOutStrLen > MAX_AVATAR_NAME) {
-		g_LOG.CS_ODS(LOG_NORMAL, "Proc_cli_SELECT_CHAR:: CharName == '%s'\n", pCharName);
+	if (nOutStrLen > MAX_AVATAR_NAME)
+	{
+		g_LOG.CS_ODS(
+			LOG_NORMAL,
+			"Proc_cli_SELECT_CHAR:: Character name too long: '%s'\n",
+			pCharName
+		);
+
 		return false;
 	}
 
@@ -1503,16 +1530,12 @@ bool GS_CThreadSQL::Proc_cli_SELECT_CHAR(tagQueryDATA* pSqlPACKET)
 }
 
 
-#define	MAX_BEGINNER_POS	5
+#define	MAX_BEGINNER_POS	1
 tPOINTF	s_BeginnerPOS[MAX_BEGINNER_POS] = {
-	{	530500,	539500	},
-	{	568700,	520222	},
-	{	568000,	473400	},
-	{	512100,	469900	},
-	{	499900,	515600	}
+	{	575300,	520200	}
 };
 
-#define	BEGINNER_ZONE	20
+#define	BEGINNER_ZONE	22
 #define	ADVENTURE_ZONE	22
 //-------------------------------------------------------------------------------------------------
 bool GS_CThreadSQL::Proc_cli_CREATE_CHAR(tagQueryDATA* pSqlPACKET)

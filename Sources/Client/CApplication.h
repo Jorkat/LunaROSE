@@ -23,10 +23,12 @@ private :
 	bool		m_bExitGame;
 //	WORD		m_wStatus;
 	WORD		m_wActive;
+	bool		m_bBackgroundRendering;
 	bool		m_bFullScreenMode;
 	bool		m_bViewWireMode;
 	short		m_nScrWidth;
 	short		m_nScrHeight;
+
 
 	CStrVAR		m_Caption;
 
@@ -42,6 +44,16 @@ public  :
 	HINSTANCE	GetHINS()				{	return m_hINS;	}
 	bool		IsFullScreenMode ()		{	return m_bFullScreenMode;	}
 	WORD		IsActive ()				{	return m_wActive;			}
+
+	bool IsBackgroundRenderingEnabled() const
+	{
+		return m_bBackgroundRendering;
+	}
+
+	void SetBackgroundRenderingEnabled(bool bEnable)
+	{
+		m_bBackgroundRendering = bEnable;
+	}
 	
 	bool		IsExitGame()				{	return m_bExitGame;			}
 	void		SetExitGame();

@@ -5,6 +5,9 @@
 #include <vector>
 #include <string>
 #include "TDialog.h"
+#include "TButton.h"
+
+class CJustModelAVT;
 
 struct t_PACKET;
 
@@ -22,6 +25,8 @@ class CSelectAvata :  public CTDialog
 public:
 	CExternalUIManager*			m_pEUIManager;
 
+	std::vector<CJustModelAVT*> m_CharacterSlots;
+
 
 public:
 	CSelectAvata();
@@ -36,17 +41,41 @@ public:
 	void	SendSelectAvataReq();
 	void	RecvAvataList( t_PACKET* recvPacket );
 
-	enum{
-		IID_BTN_CREATE	= 10,
-		IID_BTN_DELETE	= 11,
-		IID_BTN_OK		= 12,
-		IID_BTN_CANCEL	= 13
+	void	RefreshCharacterSlots();
+
+	virtual void Draw();
+	void DrawCharacterSlotText();
+
+	enum
+	{
+		IID_BTN_CREATE = 10,
+		IID_BTN_DELETE = 11,
+		IID_BTN_OK = 12,
+		IID_BTN_CANCEL = 13,
+
+		IID_PANE_CHARACTER_LIST = 20,
+
+		IID_BTN_CHARACTER_TITLE = 100,
+
+		IID_BTN_CHARACTER_1 = 101,
+		IID_BTN_CHARACTER_2 = 102,
+		IID_BTN_CHARACTER_3 = 103,
+		IID_BTN_CHARACTER_4 = 104,
+		IID_BTN_CHARACTER_5 = 105
 	};
 
 	enum{
 		MSG_TYPE_NORMAL,
 		MSG_TYPE_DELETECHAR
 	};
+private:
+	CWinCtrl* FindChildInPane(unsigned uiPaneID, unsigned uiChildID);
+	int m_iCharacterPaneX;
+	int m_iCharacterPaneY;
+
+	DWORD    m_dwLastClickTime;
+	unsigned m_uiLastClickID;
+	POINT    m_ptLastClick;
 
 protected:
 	void	OnLButtonUp( unsigned iProcID );

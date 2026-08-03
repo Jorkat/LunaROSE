@@ -39,8 +39,8 @@
 
 #define ITEM_START_POS_X		8
 #define ITEM_START_POS_Y		66	
-#define ITEM_WIDTH				33
-#define ITEM_HEIGHT				33
+#define ITEM_WIDTH				40
+#define ITEM_HEIGHT				40
 
 #define WEIGHT_INFO_X			80
 #define WEIGHT_INFO_Y			172
@@ -110,8 +110,8 @@ CInventoryDLG::CInventoryDLG( int iType )
 	{
 		for( int j = 0; j < INVENTORY_PAGE_SIZE; ++j )
 		{
-			ptOffset.x = ITEM_START_POS_X + ( (j%10) * ITEM_WIDTH );
-			ptOffset.y = ITEM_START_POS_Y + ( (j/10) * ITEM_HEIGHT );
+			ptOffset.x = ITEM_START_POS_X + ( (j%6) * ITEM_WIDTH );
+			ptOffset.y = ITEM_START_POS_Y + ( (j/6) * ITEM_HEIGHT );
 			m_ItemSlots[i][j].SetOffset( ptOffset );
 			m_ItemSlots[i][j].SetParent( iType );
 			m_ItemSlots[i][j].SetDragAvailable();
@@ -159,7 +159,7 @@ void CInventoryDLG::DrawWeightANDGold()
 				WEIGHT_INFO_X + WEIGHT_INFO_WIDTH, 
 				WEIGHT_INFO_Y + WEIGHT_INFO_HEIGHT }; 
 
-	::drawFontf(g_GameDATA.m_hFONT[ FONT_NORMAL ],true, &rt,D3DCOLOR_XRGB( 0, 210, 255 ), DT_CENTER|DT_VCENTER, "%d/%d", g_pAVATAR->GetCur_WEIGHT(), g_pAVATAR->GetCur_MaxWEIGHT() );
+	::drawFontf(g_GameDATA.m_hFONT[ FONT_NORMAL ],true, &rt,D3DCOLOR_XRGB( 0, 210, 255 ), DT_CENTER|DT_VCENTER, "%d / %d", g_pAVATAR->GetCur_WEIGHT(), g_pAVATAR->GetCur_MaxWEIGHT() );
 	
 	//돈표시 
 	SetRect( &rt, GOLD_INFO_X , 

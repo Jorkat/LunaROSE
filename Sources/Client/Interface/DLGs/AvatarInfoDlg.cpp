@@ -111,7 +111,7 @@ void CAvatarInfoDlg::Draw()
 
 	// Level
 	SetRect( &rt, 180, 8, 230, 25 );
-	::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL_BOLD ], true, &rt, D3DCOLOR_XRGB( 255, 255, 255 ), DT_CENTER|DT_VCENTER, "%d", g_pAVATAR->Get_LEVEL() );
+	::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL_BOLD ], true, &rt, D3DCOLOR_XRGB( 255, 255, 0 ), DT_CENTER|DT_VCENTER, "%d", g_pAVATAR->Get_LEVEL() );
 	
 	
 #endif

@@ -164,4 +164,24 @@ public:
 	virtual ~CTCmdDragTakeinItem2UpgradeDlg(){}
 	virtual bool Exec( CTObject* pObj );
 };
+
+/// Inventory-item naar het Pet-menu slepen
+class CTCmdDragItemFromInvenToPetDlg : public CTCommand
+{
+public:
+	CTCmdDragItemFromInvenToPetDlg() {}
+	virtual ~CTCmdDragItemFromInvenToPetDlg() {}
+
+	virtual bool Exec(CTObject* pObj);
+};
+
+/// Item vanuit het Pet-menu terug naar de inventory slepen
+class CTCmdDragItemFromPetDlg : public CTCommand
+{
+public:
+	CTCmdDragItemFromPetDlg() {}
+	virtual ~CTCmdDragItemFromPetDlg() {}
+
+	virtual bool Exec(CTObject* pObj);
+};
 #endif

@@ -36,7 +36,9 @@ public:
 
 	void				Draw( float x, float y, float z );
 	void				Draw( CObjCHAR* pCharOBJ, float x, float y, float z );
-	DWORD				GetTargetMobNameColor( int iAvatarLv, int iMobLv );
+	
+	static void			DrawCurrentTargetMonsterInfo();
+	static DWORD				GetTargetMobNameColor( int iAvatarLv, int iMobLv );
 
 	void				DrawNpcName( float x, float y, float z, CObjCHAR* pCharOBJ, bool bTargeted );
 	void				DrawMobName( float x, float y, float z, CObjCHAR* pCharOBJ, bool bTargeted );
@@ -46,6 +48,8 @@ public:
 
 private:
 	D3DVECTOR			GetClanMarkDrawPos( CObjCHAR* pChar, float x, float y, float z );
+	static void			DrawTargetMonsterInfo(CObjCHAR* pMonster);
+	static void			DrawTargetMonsterStatusIcons(CObjCHAR* pMonster, int iCenterX, int iDrawY);
 };
 
 

@@ -11,6 +11,8 @@
 #include "CClanMarkUserDefined.h"
 #include "ClanMarkManager.h"
 #include "CClanMarkView.h"
+#include "CToolTipMgr.h"
+#include "../System/CGame.h"
 
 
 
@@ -92,6 +94,7 @@ void CNameBox::Draw(float x,float y,float z)
 }
 
 #include "../IO_Terrain.h"
+#include <it_mgr.h>
 /// @bug name 가 NULL 일때는 안그리게 했다. 이건?
 void CNameBox::Draw( CObjCHAR* pCharOBJ, float x, float y, float z )
 {	
@@ -349,6 +352,546 @@ void CNameBox::DrawMobName( float x, float y, float z, CObjCHAR* pCharOBJ, bool 
 	}
 }
 
+void CNameBox::DrawCurrentTargetMonsterInfo()
+{
+	if (g_pObjMGR == NULL)
+		return;
+
+	if (g_pAVATAR == NULL)
+		return;
+
+	const int iTargetIndex =
+		g_UserInputSystem.GetCurrentTarget();
+
+	if (
+		iTargetIndex < MIN_OBJECTS ||
+		iTargetIndex >= MAX_CLIENT_OBJECTS
+		)
+	{
+		return;
+	}
+
+	CObjCHAR* pTarget =
+		g_pObjMGR->Get_CharOBJ(
+			iTargetIndex,
+			false
+		);
+
+	if (pTarget == NULL)
+		return;
+
+	// Alleen echte monsters tonen.
+	// Spelers, jezelf en NPC's krijgen dus geen centrale HP-balk.
+	if (!pTarget->IsA(OBJ_MOB))
+		return;
+
+	// Geen balk meer tonen wanneer het monster dood is.
+	if (pTarget->Get_HP() <= 0)
+		return;
+
+	DrawTargetMonsterInfo(pTarget);
+}
+
+static void FormatNumberWithDots(
+	int iValue,
+	char* pszBuffer,
+	size_t iBufferSize
+)
+{
+	if (pszBuffer == NULL || iBufferSize == 0)
+		return;
+
+	char szRaw[32];
+
+	sprintf_s(
+		szRaw,
+		sizeof(szRaw),
+		"%d",
+		iValue
+	);
+
+	std::string strNumber =
+		szRaw;
+
+	std::string strFormatted;
+
+	int iDigitCount = 0;
+
+	for (
+		int i = static_cast<int>(strNumber.length()) - 1;
+		i >= 0;
+		--i
+		)
+	{
+		strFormatted.insert(
+			strFormatted.begin(),
+			strNumber[i]
+		);
+
+		++iDigitCount;
+
+		if (
+			i > 0 &&
+			iDigitCount % 3 == 0
+			)
+		{
+			strFormatted.insert(
+				strFormatted.begin(),
+				'.'
+			);
+		}
+	}
+
+	strncpy_s(
+		pszBuffer,
+		iBufferSize,
+		strFormatted.c_str(),
+		_TRUNCATE
+	);
+}
+
+void CNameBox::DrawTargetMonsterInfo(CObjCHAR* pMonster)
+{
+	if (pMonster == NULL)
+		return;
+
+	if (g_pAVATAR == NULL)
+		return;
+
+	// Extra veiligheid: uitsluitend monsters.
+	if (!pMonster->IsA(OBJ_MOB))
+		return;
+
+	const char* pszMonsterName =
+		pMonster->Get_NAME();
+
+	if (pszMonsterName == NULL)
+		return;
+
+	int iCurrentHP =
+		pMonster->Get_HP();
+
+	int iMaximumHP =
+		pMonster->Get_MaxHP();
+
+	if (iCurrentHP < 0)
+		iCurrentHP = 0;
+
+	if (iMaximumHP <= 0)
+		return;
+
+	if (iCurrentHP > iMaximumHP)
+		iCurrentHP = iMaximumHP;
+
+	const int iBarWidth = 180;
+	const int iBarHeight = 22;
+
+	const int iScreenWidth =
+		getScreenWidth();
+
+	const int iBarX =
+		(iScreenWidth - iBarWidth) / 2;
+
+	const int iNameY = 100;
+	const int iBarY = 120;
+	const int iStatusY = iBarY + 28;
+
+	int iFilledWidth =
+		iBarWidth * iCurrentHP / iMaximumHP;
+
+	DWORD dwNameColor =
+		GetTargetMobNameColor(
+			g_pAVATAR->Get_LEVEL(),
+			pMonster->Get_LEVEL()
+		);
+
+	// Summoned monsters behouden dezelfde blauwe naamkleur.
+	if (
+		pMonster->m_EndurancePack.GetStateFlag() &
+		FLAG_ING_DEC_LIFE_TIME
+		)
+	{
+		dwNameColor =
+			D3DCOLOR_ARGB(
+				255,
+				137,
+				243,
+				255
+			);
+	}
+
+	/*
+		BELANGRIJK:
+		CNameBox gebruikt normaal een transform voor wereldposities.
+
+		Voor deze vaste interface zetten we een schermtransform op de
+		linkerbovenhoek van de centrale balk.
+	*/
+	// Teken de HP-balk met absolute schermcoördinaten.
+	g_DrawImpl.Draw(
+		static_cast<float>(iBarX),
+		static_cast<float>(iBarY),
+		0.0f,
+		IMAGE_RES_UI,
+		CResourceMgr::GetInstance()->GetImageNID(
+			IMAGE_RES_UI,
+			"UI00_GUAGE_MONSTER_BACKGROUND"
+		)
+	);
+
+	// Teken het gevulde gedeelte.
+	g_DrawImpl.Draw(
+		static_cast<float>(iBarX),
+		static_cast<float>(iBarY),
+		0.0f,
+		iFilledWidth,
+		IMAGE_RES_UI,
+		CResourceMgr::GetInstance()->GetImageNID(
+			IMAGE_RES_UI,
+			"UI00_GUAGE_MONSTER_RED"
+		)
+	);
+
+	/*
+		Na g_DrawImpl.Draw() stellen we de transform opnieuw in,
+		want de draw-helper kan zelf de sprite-transform veranderen.
+	*/
+	D3DXMATRIX matTargetInfo;
+
+	D3DXMatrixTranslation(
+		&matTargetInfo,
+		static_cast<float>(iBarX),
+		static_cast<float>(iNameY),
+		0.0f
+	);
+
+	::setTransformSprite(matTargetInfo);
+
+	// Monsternaam boven de HP-balk.
+	RECT rcName = {
+		0,
+		0,
+		iBarWidth,
+		18
+	};
+
+	::drawFont(
+		g_GameDATA.m_hFONT[FONT_OUTLINE_11_BOLD],
+		true,
+		&rcName,
+		dwNameColor,
+		DT_CENTER,
+		pszMonsterName
+	);
+
+	char szCurrentHP[32];
+	char szMaximumHP[32];
+	char szHPText[96];
+
+	FormatNumberWithDots(
+		iCurrentHP,
+		szCurrentHP,
+		sizeof(szCurrentHP)
+	);
+
+	FormatNumberWithDots(
+		iMaximumHP,
+		szMaximumHP,
+		sizeof(szMaximumHP)
+	);
+
+	sprintf_s(
+		szHPText,
+		sizeof(szHPText),
+		"%s / %s",
+		szCurrentHP,
+		szMaximumHP
+	);
+
+	const int iHPTextOffsetY = 3;
+
+	RECT rcHP = {
+		0,
+		iBarY - iNameY + iHPTextOffsetY,
+		iBarWidth,
+		iBarY - iNameY + iBarHeight + iHPTextOffsetY
+	};
+
+	::drawFont(
+		g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE],
+		true,
+		&rcHP,
+		g_dwWHITE,
+		DT_CENTER,
+		szHPText
+	);
+
+	DrawTargetMonsterStatusIcons(
+		pMonster,
+		getScreenWidth() / 2,
+		iStatusY
+	);
+}
+
+void CNameBox::DrawTargetMonsterStatusIcons(
+	CObjCHAR* pMonster,
+	int iCenterX,
+	int iDrawY
+)
+{
+	if (pMonster == NULL)
+		return;
+
+	CTDrawImpl* pDrawObj =
+		g_itMGR.GetDrawImplPtr();
+
+	if (pDrawObj == NULL)
+		return;
+
+	const int iIconWidth = 20;
+	const int iIconHeight = 20;
+	const int iIconSpacing = 2;
+
+	std::vector<CEnduranceProperty*> OrderedEntities;
+
+	// ------------------------------------------------------------
+	// Eerst alle negatieve effecten verzamelen.
+	// STATE_PRIFITS_LOSSES == 1 betekent een debuff.
+	// ------------------------------------------------------------
+	for (int i = 0; i < ING_MAX_STATUS; ++i)
+	{
+		CEnduranceProperty* pEntity =
+			pMonster->m_EndurancePack.GetEntity(i);
+
+		if (pEntity == NULL)
+			continue;
+
+		if (pEntity->IsExpired())
+			continue;
+
+		const int iStateSTBNO =
+			pEntity->GetStateSTBNO();
+
+		if (iStateSTBNO <= 0)
+			continue;
+
+		if (STATE_PRIFITS_LOSSES(iStateSTBNO) != 1)
+			continue;
+
+		if (pEntity->GetIconNO() <= 0)
+			continue;
+
+		OrderedEntities.push_back(pEntity);
+	}
+
+	// ------------------------------------------------------------
+	// Daarna alle positieve effecten verzamelen.
+	// STATE_PRIFITS_LOSSES == 0 betekent een buff.
+	// ------------------------------------------------------------
+	for (int i = 0; i < ING_MAX_STATUS; ++i)
+	{
+		CEnduranceProperty* pEntity =
+			pMonster->m_EndurancePack.GetEntity(i);
+
+		if (pEntity == NULL)
+			continue;
+
+		if (pEntity->IsExpired())
+			continue;
+
+		const int iStateSTBNO =
+			pEntity->GetStateSTBNO();
+
+		if (iStateSTBNO <= 0)
+			continue;
+
+		if (STATE_PRIFITS_LOSSES(iStateSTBNO) != 0)
+			continue;
+
+		if (pEntity->GetIconNO() <= 0)
+			continue;
+
+		OrderedEntities.push_back(pEntity);
+	}
+
+	if (OrderedEntities.empty())
+		return;
+
+	const int iTotalIconCount =
+		static_cast<int>(OrderedEntities.size());
+
+	const int iTotalWidth =
+		(iTotalIconCount * iIconWidth) +
+		((iTotalIconCount - 1) * iIconSpacing);
+
+	int iDrawX =
+		iCenterX - iTotalWidth / 2;
+
+	POINT ptMouse;
+
+	CGame::GetInstance().Get_MousePos(
+		ptMouse
+	);
+
+	for (
+		std::vector<CEnduranceProperty*>::iterator iter =
+		OrderedEntities.begin();
+
+		iter != OrderedEntities.end();
+
+		++iter
+		)
+	{
+		CEnduranceProperty* pEntity =
+			*iter;
+
+		if (pEntity == NULL)
+			continue;
+
+		const int iStateSTBNO =
+			pEntity->GetStateSTBNO();
+
+		const int iIconNO =
+			pEntity->GetIconNO();
+
+		RECT rcIcon;
+
+		rcIcon.left =
+			iDrawX;
+
+		rcIcon.top =
+			iDrawY;
+
+		rcIcon.right =
+			rcIcon.left + iIconWidth;
+
+		rcIcon.bottom =
+			rcIcon.top + iIconHeight;
+
+		// --------------------------------------------------------
+		// Resterende tijd berekenen.
+		// We gebruiken dezelfde berekening als de normale buffs.
+		// --------------------------------------------------------
+		const int iElapsedTime =
+			static_cast<int>(
+				g_GameDATA.GetGameTime() -
+				pEntity->GetStartTime()
+				);
+
+		const int iEnduranceTime =
+			pEntity->GetEnduranceTime() * 1000;
+
+		int iRemainingTime =
+			iEnduranceTime - iElapsedTime;
+
+		if (iRemainingTime < 0)
+			iRemainingTime = 0;
+
+		int iVisibility = 255;
+
+		// Laat het icoon knipperen tijdens de laatste 10 seconden.
+		if (iRemainingTime < 10000)
+		{
+			iVisibility =
+				((iRemainingTime / 200) & 1)
+				? 255
+				: 0;
+		}
+
+		pDrawObj->Draw(
+			rcIcon.left,
+			rcIcon.top,
+			IMAGE_RES_STATE_ICON,
+			iIconNO,
+			D3DCOLOR_RGBA(
+				255,
+				255,
+				255,
+				iVisibility
+			)
+		);
+
+		// --------------------------------------------------------
+		// Tooltip tonen wanneer de muis boven het icoon staat.
+		// --------------------------------------------------------
+		if (PtInRect(&rcIcon, ptMouse))
+		{
+			const int iTotalSeconds =
+				iRemainingTime / 1000;
+
+			const int iHours =
+				iTotalSeconds / 3600;
+
+			const int iMinutes =
+				(iTotalSeconds % 3600) / 60;
+
+			const int iSeconds =
+				iTotalSeconds % 60;
+
+			char szTimeRemaining[64];
+
+			if (iHours > 0)
+			{
+				sprintf(
+					szTimeRemaining,
+					"%dh %dm %ds ",
+					iHours,
+					iMinutes,
+					iSeconds
+				);
+			}
+			else
+			{
+				sprintf(
+					szTimeRemaining,
+					"%dm %ds ",
+					iMinutes,
+					iSeconds
+				);
+			}
+
+			CInfo Tooltip;
+
+			Tooltip.Clear();
+
+			Tooltip.AddString(
+				STATE_NAME(iStateSTBNO)
+			);
+
+			Tooltip.AddMultiColorString(
+				szTimeRemaining,
+				g_dwBlueToolTip,
+				"remaining.",
+				g_dwWHITE,
+				"",
+				g_dwWHITE,
+				"",
+				g_dwWHITE
+			);
+
+			POINT ptTooltip;
+
+			ptTooltip.x =
+				rcIcon.left;
+
+			ptTooltip.y =
+				rcIcon.top -
+				Tooltip.GetHeight();
+
+			Tooltip.SetPosition(
+				ptTooltip
+			);
+
+			CToolTipMgr::GetInstance().RegistInfo(
+				Tooltip
+			);
+		}
+
+		iDrawX +=
+			iIconWidth + iIconSpacing;
+	}
+}
+
 void CNameBox::DrawAvatarName( float x, float y, float z, CObjCHAR* pCharOBJ, bool bTargeted )
 {
 	DWORD dwColor = g_dwWHITE;
@@ -371,12 +914,7 @@ void CNameBox::DrawAvatarName( float x, float y, float z, CObjCHAR* pCharOBJ, bo
 	{
 		if( pName[ 0 ] == '[' && pName[ 1 ] == 'G' && pName[ 2 ] == 'M' && pName[3 ] == ']' )
 		{
-			dwColor = g_dwBLUE;
-		}
-
-		if( pName[ 0 ] == '[' && pName[ 1 ] == 'T' && pName[ 2 ] == 'M' && pName[3 ] == ']' )
-		{
-			dwColor = g_dwBLUE;
+			dwColor = D3DCOLOR_ARGB(255, 50, 130, 246);
 		}
 #ifdef FRAROSE	
 		if( pName[ 0 ] == '[' && pName[ 1 ] == 'D' && pName[ 2 ] == 'E' && pName[ 3 ] == 'V' && pName[ 4 ] == ']' )
@@ -415,6 +953,25 @@ void CNameBox::DrawAvatarName( float x, float y, float z, CObjCHAR* pCharOBJ, bo
 			);
 	}
 
+	if (pName && _stricmp(pName, "Tim") == 0)
+	{
+		const float fTime =
+			static_cast<float>(GetTickCount()) / 1000.0f;
+
+		const float fPulse =
+			(sinf(fTime * 1.5f) + 1.0f) * 0.5f;
+
+		const BYTE byGreen =
+			static_cast<BYTE>(255.0f * fPulse);
+
+		dwColor =
+			D3DCOLOR_ARGB(
+				255,
+				0,
+				byGreen,
+				0
+			);
+	}
 
 
 
@@ -614,6 +1171,25 @@ void CNameBox::DrawMyName( float x, float y, float z, const char* pName, bool bT
 				0
 			);
 	}
+	if (pName && _stricmp(pName, "Tim") == 0)
+	{
+		const float fTime =
+			static_cast<float>(GetTickCount()) / 1000.0f;
+
+		const float fPulse =
+			(sinf(fTime * 1.5f) + 1.0f) * 0.5f;
+
+		const BYTE byGreen =
+			static_cast<BYTE>(255.0f * fPulse);
+
+		dwNameColor =
+			D3DCOLOR_ARGB(
+				255,
+				0,
+				byGreen,
+				0
+			);
+	}
 
 	::drawFont(
 		g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE],
@@ -623,6 +1199,16 @@ void CNameBox::DrawMyName( float x, float y, float z, const char* pName, bool bT
 		DT_CENTER,
 		pName
 	);
+
+	DWORD dwColor = g_dwWHITE;
+
+	if (pName && strlen(pName) > 3)
+	{
+		if (pName[0] == '[' && pName[1] == 'G' && pName[2] == 'M' && pName[3] == ']')
+		{
+			dwColor = D3DCOLOR_ARGB(255,50,130,246);
+		}
+	}
 
 	short nTitleID = g_pAVATAR->GetPlayerTitleID();
 

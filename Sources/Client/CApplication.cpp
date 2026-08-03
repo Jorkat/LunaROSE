@@ -10,6 +10,7 @@
 #include "Network\CNetwork.h"
 #include "Game.h"
 #include "TGameCtrl.h"
+#include "CClientStorage.h"
 
 #include "Interface\\it_MGR.h"
 #include "System/CGame.h"
@@ -169,6 +170,7 @@ CApplication::CApplication ()
 	m_nScrHeight = 0;
 
 	m_wActive = false;
+	m_bBackgroundRendering = false;
 
 	CStr::Init ();
 }
@@ -591,29 +593,28 @@ void CApplication::DestroyWND ()
 }
 
 //-------------------------------------------------------------------------------------------------
-bool CApplication::GetMessage (void)
+bool CApplication::GetMessage(void)
 {
-	while ( ::PeekMessage (&m_Message, NULL, 0, 0, PM_REMOVE) )
-    {
-		if ( m_Message.message == WM_QUIT ) {
+	while (::PeekMessage(&m_Message, NULL, 0, 0, PM_REMOVE))
+	{
+		if (m_Message.message == WM_QUIT)
+		{
 			SetExitGame();
 			return false;
 		}
 
-		::TranslateMessage (&m_Message);
-		::DispatchMessage  (&m_Message);
-    }
+		::TranslateMessage(&m_Message);
+		::DispatchMessage(&m_Message);
+	}
 
-    if ( this->IsActive() ) {
-		//
-        // Game processing ...
-		//
+	if (this->IsActive() ||
+		g_ClientStorage.IsBackgroundRenderingEnabled())
+	{
 		#pragma message ("TODO:: restore surface ..." __FILE__)
+		return false;
+	}
 
-        return false;
-    }
-
-    return true;
+	return true;
 }
 
 void CApplication::SetExitGame()

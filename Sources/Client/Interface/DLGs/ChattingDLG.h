@@ -119,6 +119,11 @@ public:
 		int iType
 	);
 
+	void AppendSystemMessage(
+		const char* pszMsg,
+		DWORD dwColor
+	);
+
 	bool AppendItemLinkMessage(
 		const char* pszPrefix,
 		const tagITEM& item,
@@ -130,6 +135,13 @@ public:
 			255,
 			255
 		)
+	);
+
+	bool AppendSystemItemLinkMessage(
+		const char* pszPrefix,
+		const tagITEM& item,
+		const char* pszSuffix,
+		DWORD dwTextColor = D3DCOLOR_ARGB(255, 255, 255, 255)
 	);
 
 	bool AppendItemLinkMessageToListBox(

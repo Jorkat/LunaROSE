@@ -1,4 +1,4 @@
-/** 
+/**
  * @file zz_mesh_tool.cpp
  * @brief mesh tool class.
  * @author Jiho Choi (zho@korea.com)
@@ -48,11 +48,11 @@ using namespace std;
 #define DEBUG_MESHFILE
 bool error_logged = false;
 
-zz_mesh_tool::zz_mesh_tool ()
+zz_mesh_tool::zz_mesh_tool()
 {
 }
 
-zz_mesh_tool::~zz_mesh_tool ()
+zz_mesh_tool::~zz_mesh_tool()
 {
 }
 
@@ -65,38 +65,38 @@ vec2 zz_mesh_tool::get_uv_by_type(int face_width, int ix, int iy, zz_uv_type uv_
 {
 	vec2 ouv, uv; // original uv
 
-	ouv.x = float(ix)/face_width;
-	ouv.y = float(iy)/face_width;
+	ouv.x = float(ix) / face_width;
+	ouv.y = float(iy) / face_width;
 
 	switch (uv_type) {
-		case ZZ_UV_LR:
-			uv.x = 1.0f - ouv.x;
-			uv.y = ouv.y;
-			break;
-		case ZZ_UV_TB:
-			uv.x = ouv.x;
-			uv.y = 1.0f - ouv.y;
-			break;
-		case ZZ_UV_LRTB:
-			uv.x = 1.0f - ouv.x;
-			uv.y = 1.0f - ouv.y;
-			break;
-		case ZZ_UV_90CW:
-			uv.x = ouv.y;
-			uv.y = 1.0f - ouv.x;
-			break;
-		case ZZ_UV_90CCW:
-			uv.x = 1.0f - ouv.y;
-			uv.y = ouv.x;
-			break;
-		default:
-			uv = ouv;
+	case ZZ_UV_LR:
+		uv.x = 1.0f - ouv.x;
+		uv.y = ouv.y;
+		break;
+	case ZZ_UV_TB:
+		uv.x = ouv.x;
+		uv.y = 1.0f - ouv.y;
+		break;
+	case ZZ_UV_LRTB:
+		uv.x = 1.0f - ouv.x;
+		uv.y = 1.0f - ouv.y;
+		break;
+	case ZZ_UV_90CW:
+		uv.x = ouv.y;
+		uv.y = 1.0f - ouv.x;
+		break;
+	case ZZ_UV_90CCW:
+		uv.x = 1.0f - ouv.y;
+		uv.y = ouv.x;
+		break;
+	default:
+		uv = ouv;
 	}
 	return uv;
 }
 
 // read only min-max info
-bool zz_mesh_tool::load_mesh_minmax (const char * file_name, zz_mesh * mesh, bool text_mode)
+bool zz_mesh_tool::load_mesh_minmax(const char* file_name, zz_mesh* mesh, bool text_mode)
 {
 	//ZZ_LOG("mesh_tool: load_mesh_minmax(%s) begin\n", file_name);
 	char str_buf[ZZ_MAX_STRING];
@@ -104,7 +104,7 @@ bool zz_mesh_tool::load_mesh_minmax (const char * file_name, zz_mesh * mesh, boo
 	int version = 0;
 
 	zz_vfs_pkg mesh_file;
-	
+
 	if (!mesh_file.open(file_name, zz_vfs::ZZ_VFS_READ)) {
 		ZZ_LOG("mesh_tool: load_mesh_minmax(%s) failed. cannot open file\n", file_name);
 		return false;
@@ -152,18 +152,18 @@ bool zz_mesh_tool::load_mesh_minmax (const char * file_name, zz_mesh * mesh, boo
 		mesh->pmax.y = ZZ_XFORM_IN(mesh->pmax.y);
 		mesh->pmax.z = ZZ_XFORM_IN(mesh->pmax.z);
 	}
-	
+
 	//ZZ_LOG("mesh_tool: load_mesh_minmax(%s) end\n", file_name);
 	return true;
 }
 
-bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool text_mode )
+bool zz_mesh_tool::load_mesh_6(const char* file_name, zz_mesh* mesh, bool text_mode)
 {
 	if (text_mode) return false; // Currently, does not support text mode for performance.
 
 	int version = 0;
 	zz_vfs_pkg mesh_file;
-	
+
 	if (!mesh_file.open(file_name, zz_vfs::ZZ_VFS_READ)) {
 		ZZ_LOG("mesh_tool: load_mesh(%s) failed. cannot open file\n", file_name);
 		return false;
@@ -186,7 +186,7 @@ bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool te
 			str_buf, ZZ_MESH_VERSION);
 		return false;
 	}
-	
+
 	uint16 i;
 	uint32 uint32_buf;
 	uint16 num_verts(0);
@@ -204,7 +204,7 @@ bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool te
 	// [vertex_format]
 	mesh_file.read_uint32(uint32_buf);
 	mesh->set_vertex_format(uint32_buf);
-	
+
 	zz_vertex_format format = mesh->get_vertex_format();
 
 	bool force_normal = false;
@@ -241,12 +241,12 @@ bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool te
 	// [num_verts]
 	mesh_file.read_uint32(uint32_buf);
 	num_verts = uint32_buf;
-	
+
 	// [positions]
 	mesh->set_num_verts(num_verts);
 
 	for (i = 0; i < num_verts; ++i) {
-		mesh_file.read_uint32(index);		
+		mesh_file.read_uint32(index);
 		mesh_file.read_float3(xyz.vec_array);
 		xyz.x = ZZ_XFORM_IN(xyz.x);
 		xyz.y = ZZ_XFORM_IN(xyz.y);
@@ -277,10 +277,10 @@ bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool te
 			mesh_file.read_uint32(index);
 			mesh_file.read_float4(xyzw.vec_array);
 			mesh->set_color(i, zz_color(
-				(char)(xyzw.x*255.0f), 
-				(char)(xyzw.y*255.0f), 
-				(char)(xyzw.z*255.0f),
-				(char)(xyzw.w*255.0f))); // A >> R >> G >> B
+				(char)(xyzw.x * 255.0f),
+				(char)(xyzw.y * 255.0f),
+				(char)(xyzw.z * 255.0f),
+				(char)(xyzw.w * 255.0f))); // A >> R >> G >> B
 		}
 	}
 
@@ -409,7 +409,7 @@ bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool te
 		}
 	}
 
-	assert("no mapchannel" && (format.get_num_mapchannel() > 0)); 
+	assert("no mapchannel" && (format.get_num_mapchannel() > 0));
 
 	// [uv0-4]
 	int num_mapchannel = format.get_num_mapchannel();
@@ -454,13 +454,13 @@ bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool te
 
 		mesh->set_face(index, usvec3(uixyz.x, uixyz.y, uixyz.z));
 	}
-	
+
 	// added in version ZMS0006
 	if (version >= 6) { // support material id
 		uint32 num_matids, mat_index, matid_numfaces;
 
 		mesh_file.read_uint32(num_matids);
-		
+
 		mesh->set_num_matids(num_matids);
 
 		for (i = 0; i < num_matids; i++) {
@@ -470,7 +470,7 @@ bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool te
 		}
 		// set clipfaces
 		if (num_matids > 0) {
-			mesh->set_num_clip_faces(mesh->get_matid_numfaces(num_matids-1));
+			mesh->set_num_clip_faces(mesh->get_matid_numfaces(num_matids - 1));
 		}
 	}
 
@@ -480,14 +480,14 @@ bool zz_mesh_tool::load_mesh_6 ( const char * file_name, zz_mesh * mesh, bool te
 }
 
 
-bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool text_mode )
+bool zz_mesh_tool::load_mesh_8(const char* file_name, zz_mesh* mesh, bool text_mode)
 {
 	if (text_mode) return false; // Currently, does not support text mode for performance.
 
 	int version = 0;
 	zz_vfs_pkg mesh_file;
 	zz_fast_reader mesh_rdr;
-	
+
 	if (!mesh_file.open(file_name, zz_vfs::ZZ_VFS_READ)) {
 		ZZ_LOG("mesh_tool: load_mesh(%s) failed. cannot open file\n", file_name);
 		return false;
@@ -529,7 +529,7 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 	// [vertex_format]
 	mesh_file.read_uint32(uint32_buf);
 	mesh->set_vertex_format(uint32_buf);
-	
+
 	zz_vertex_format format = mesh->get_vertex_format();
 
 	bool force_normal = false;
@@ -547,19 +547,19 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 	mesh_file.read_float3(mesh->pmin.vec_array);
 	mesh_file.read_float3(mesh->pmax.vec_array);
 
-//#ifdef _DEBUG
-//	// check equlity from one at load_mesh_minmax()
-//	assert(mesh->pmin == saved_min);
-//	assert(mesh->pmax == saved_max);
-//#endif
+	//#ifdef _DEBUG
+	//	// check equlity from one at load_mesh_minmax()
+	//	assert(mesh->pmin == saved_min);
+	//	assert(mesh->pmax == saved_max);
+	//#endif
 
-	// [num_bones]
+		// [num_bones]
 	mesh_file.read_uint16(num_bones);
 	mesh->bone_indices.reserve(num_bones);
 	mesh->bone_indices.clear();
 
 	// [bone]
-	mesh_rdr.load( mesh_file, 2 * num_bones );
+	mesh_rdr.load(mesh_file, 2 * num_bones);
 
 	for (i = 0; i < num_bones; i++) {
 		mesh_rdr.read_uint16(uint16_buf); // bone index
@@ -572,13 +572,13 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 
 	// [positions]
 	int format_size = 12;
-	format_size += format.use_normal( ) ? 12 : 0;
-	format_size += format.use_color( ) ? 16 : 0;
-	format_size += format.use_skin( ) ? 24 : 0;
-	format_size += format.use_tangent( ) ? 12 : 0;
+	format_size += format.use_normal() ? 12 : 0;
+	format_size += format.use_color() ? 16 : 0;
+	format_size += format.use_skin() ? 24 : 0;
+	format_size += format.use_tangent() ? 12 : 0;
 	format_size += format.get_num_mapchannel() * 8;
 
-	mesh_rdr.load( mesh_file, format_size * num_verts );
+	mesh_rdr.load(mesh_file, format_size * num_verts);
 
 	for (i = 0; i < num_verts; ++i) {
 		mesh_rdr.read_float(xyz.x);
@@ -610,7 +610,7 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 			mesh_rdr.read_float(xyzw.y);
 			mesh_rdr.read_float(xyzw.z);
 			mesh_rdr.read_float(xyzw.w);
-			mesh->set_color(i, zz_color((char)(xyzw.x*255.0f), (char)(xyzw.y*255.0f), (char)(xyzw.z*255.0f), (char)(xyzw.w*255.0f))); // A >> R >> G >> B
+			mesh->set_color(i, zz_color((char)(xyzw.x * 255.0f), (char)(xyzw.y * 255.0f), (char)(xyzw.z * 255.0f), (char)(xyzw.w * 255.0f))); // A >> R >> G >> B
 		}
 	}
 
@@ -718,7 +718,7 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 		}
 	}
 
-	assert("no mapchannel" && (format.get_num_mapchannel() > 0)); 
+	assert("no mapchannel" && (format.get_num_mapchannel() > 0));
 
 	// [uv0-4]
 	int num_mapchannel = format.get_num_mapchannel();
@@ -735,7 +735,7 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 	assert(num_faces < MAX_NUM_FACES);
 	mesh->set_num_faces(num_faces);
 
-	mesh_rdr.load( mesh_file, 6 * num_faces );
+	mesh_rdr.load(mesh_file, 6 * num_faces);
 
 	for (i = 0; i < num_faces; i++) {
 		mesh_rdr.read_uint16(usxyz.x);
@@ -750,7 +750,7 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 	mesh_file.read_uint16(num_matids);
 	mesh->set_num_matids(num_matids);
 
-	mesh_rdr.load( mesh_file, 2 * num_matids );
+	mesh_rdr.load(mesh_file, 2 * num_matids);
 
 	for (i = 0; i < num_matids; i++) {
 		mesh_rdr.read_uint16(matid_numfaces);
@@ -758,14 +758,14 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 	}
 	// set clipfaces
 	if (num_matids > 0) {
-		mesh->set_num_clip_faces(mesh->get_matid_numfaces(num_matids-1));
+		mesh->set_num_clip_faces(mesh->get_matid_numfaces(num_matids - 1));
 		mesh->index_type = zz_mesh::TYPE_LIST;
 	}
-	
+
 	// [triangle strip]
 	uint16 num_strip_indices;
 	mesh_file.read_uint16(num_strip_indices);
-	
+
 	// if num_matids > 0, then we cannot use triangle strip.
 	if (num_strip_indices > 0) {
 		assert(num_matids == 0);
@@ -773,7 +773,7 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 		mesh->index_type = zz_mesh::TYPE_STRIP;
 		assert(!mesh->ibuf_strip);
 		mesh->ibuf_strip = zz_new unsigned short[num_strip_indices];
-		mesh_file.read(reinterpret_cast<char*>(mesh->ibuf_strip), num_strip_indices*sizeof(unsigned short));
+		mesh_file.read(reinterpret_cast<char*>(mesh->ibuf_strip), num_strip_indices * sizeof(unsigned short));
 	}
 	else {
 		mesh->index_type = zz_mesh::TYPE_LIST;
@@ -802,13 +802,13 @@ bool zz_mesh_tool::load_mesh_8 ( const char * file_name, zz_mesh * mesh, bool te
 	return true;
 }
 
-bool zz_mesh_tool::load_mesh (const char * file_name, zz_mesh * mesh, bool text_mode)
+bool zz_mesh_tool::load_mesh(const char* file_name, zz_mesh* mesh, bool text_mode)
 {
 	if (text_mode) return false; // Currently, does not support text mode for performance.
 
 	int version = 0;
 	zz_vfs_pkg mesh_file;
-	
+
 	if (!mesh_file.open(file_name, zz_vfs::ZZ_VFS_READ)) {
 		ZZ_LOG("mesh_tool: load_mesh(%s) failed. cannot open file\n", file_name);
 		return false;
@@ -837,7 +837,7 @@ bool zz_mesh_tool::load_mesh (const char * file_name, zz_mesh * mesh, bool text_
 			str_buf, ZZ_MESH_VERSION);
 		return false;
 	}
-	
+
 	mesh_file.close();
 
 	if (version < 7) {
@@ -846,10 +846,10 @@ bool zz_mesh_tool::load_mesh (const char * file_name, zz_mesh * mesh, bool text_
 	return load_mesh_8(file_name, mesh, text_mode);
 }
 
-bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_mode)
+bool zz_mesh_tool::save_mesh(const char* file_name, zz_mesh* mesh, bool text_mode)
 {
 	uint16 i;
-	
+
 	const zz_vertex_format& format = mesh->get_vertex_format();
 
 	//zz_script_simple mesh_file(file_name, zz_vfs::ZZ_VFS_WRITE, false /* binary mode */);
@@ -892,8 +892,8 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 	for (i = 0; i < num_verts; ++i) {
 		//mesh_file.write_uint32("pos", i);
 		mesh_file.write_float3("pos",
-			mesh->get_pos(i).x, 
-			mesh->get_pos(i).y, 
+			mesh->get_pos(i).x,
+			mesh->get_pos(i).y,
 			mesh->get_pos(i).z);
 		mesh_file.write_endl();
 	}
@@ -903,8 +903,8 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 		for (i = 0; i < num_verts; ++i) {
 			//mesh_file.write_uint32("norm", i);
 			mesh_file.write_float3("norm",
-				mesh->get_normal(i).x, 
-				mesh->get_normal(i).y, 
+				mesh->get_normal(i).x,
+				mesh->get_normal(i).y,
 				mesh->get_normal(i).z);
 			mesh_file.write_endl();
 		}
@@ -917,10 +917,10 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 		for (i = 0; i < num_verts; ++i) {
 			//mesh_file.write_uint32("col", i);
 			mesh_file.write_float4("col",
-				float(mesh->get_color(i).r)/255.0f,
-				float(mesh->get_color(i).g)/255.0f, 
-				float(mesh->get_color(i).b)/255.0f,
-				float(mesh->get_color(i).a)/255.0f);
+				float(mesh->get_color(i).r) / 255.0f,
+				float(mesh->get_color(i).g) / 255.0f,
+				float(mesh->get_color(i).b) / 255.0f,
+				float(mesh->get_color(i).a) / 255.0f);
 		}
 	}
 
@@ -929,16 +929,16 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 		for (i = 0; i < num_verts; ++i) {
 			//mesh_file.write_uint16("skin", static_cast<uint16>(i));
 			mesh_file.write_float4("skin",
-				mesh->get_blend_weight(i).x, 
-				mesh->get_blend_weight(i).y, 
-				mesh->get_blend_weight(i).z, 
+				mesh->get_blend_weight(i).x,
+				mesh->get_blend_weight(i).y,
+				mesh->get_blend_weight(i).z,
 				mesh->get_blend_weight(i).w);
 			// CAUTION:
 			// *3 in mesh_tool::load_mesh()
-			mesh_file.write_uint16(NULL,	(uint16)mesh->get_blend_index(i).x);
-			mesh_file.write_uint16(NULL,	(uint16)mesh->get_blend_index(i).y);
-			mesh_file.write_uint16(NULL,	(uint16)mesh->get_blend_index(i).z);
-			mesh_file.write_uint16(NULL,	(uint16)mesh->get_blend_index(i).w);
+			mesh_file.write_uint16(NULL, (uint16)mesh->get_blend_index(i).x);
+			mesh_file.write_uint16(NULL, (uint16)mesh->get_blend_index(i).y);
+			mesh_file.write_uint16(NULL, (uint16)mesh->get_blend_index(i).z);
+			mesh_file.write_uint16(NULL, (uint16)mesh->get_blend_index(i).w);
 			mesh_file.write_endl();
 		}
 	}
@@ -948,8 +948,8 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 		for (i = 0; i < num_verts; ++i) {
 			//mesh_file.write_uint32("tan", i);
 			mesh_file.write_float3("tan",
-				mesh->get_tangent(i).x, 
-				mesh->get_tangent(i).y, 
+				mesh->get_tangent(i).x,
+				mesh->get_tangent(i).y,
 				mesh->get_tangent(i).z);
 			mesh_file.write_endl();
 		}
@@ -960,7 +960,7 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 		for (i = 0; i < num_verts; ++i) {
 			//mesh_file.write_uint32("uv0", i);
 			mesh_file.write_float("uv0", mesh->get_uv(i, 0).x);
-			mesh_file.write_float(NULL,	mesh->get_uv(i, 0).y);
+			mesh_file.write_float(NULL, mesh->get_uv(i, 0).y);
 			mesh_file.write_endl();
 		}
 	}
@@ -970,7 +970,7 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 		for (i = 0; i < num_verts; ++i) {
 			//mesh_file.write_uint32("uv1", i);
 			mesh_file.write_float("uv1", mesh->get_uv(i, 1).x);
-			mesh_file.write_float(NULL,	mesh->get_uv(i, 1).y);
+			mesh_file.write_float(NULL, mesh->get_uv(i, 1).y);
 			mesh_file.write_endl();
 		}
 	}
@@ -980,7 +980,7 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 		for (i = 0; i < num_verts; ++i) {
 			//mesh_file.write_uint32("uv2", i);
 			mesh_file.write_float("uv2", mesh->get_uv(i, 2).x);
-			mesh_file.write_float(NULL,	mesh->get_uv(i, 2).y);
+			mesh_file.write_float(NULL, mesh->get_uv(i, 2).y);
 			mesh_file.write_endl();
 		}
 	}
@@ -990,7 +990,7 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 		for (i = 0; i < num_verts; ++i) {
 			//mesh_file.write_uint32("uv3", i);
 			mesh_file.write_float("uv3", mesh->get_uv(i, 3).x);
-			mesh_file.write_float(NULL,	mesh->get_uv(i, 3).y);
+			mesh_file.write_float(NULL, mesh->get_uv(i, 3).y);
 			mesh_file.write_endl();
 		}
 	}
@@ -1020,7 +1020,7 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 	for (i = 0; i < num_matids; i++) {
 		matid_numfaces = mesh->get_matid_numfaces(i);
 		//mesh_file.write_uint16("matid", i);
-        mesh_file.write_uint16("matid", matid_numfaces);
+		mesh_file.write_uint16("matid", matid_numfaces);
 		mesh_file.write_endl();
 	}
 
@@ -1055,15 +1055,15 @@ bool zz_mesh_tool::save_mesh (const char * file_name, zz_mesh * mesh, bool text_
 }
 
 // build mesh
-bool zz_mesh_tool::load_terrain_mesh ( zz_mesh_terrain * mesh )
+bool zz_mesh_tool::load_terrain_mesh(zz_mesh_terrain* mesh)
 {
 	//ZZ_PROFILER_INSTALL(Pload_terrain_mesh);
 	//ZZ_LOG("mesh_tool: load_terrain_mesh(%dx%d)\n", orig_x, orig_y);
-	
+
 	assert(mesh);
 
 	// set vertex format
-	mesh->set_vertex_format(ZZ_VERTEX_FORMAT_TERRAIN );
+	mesh->set_vertex_format(ZZ_VERTEX_FORMAT_TERRAIN);
 
 	int ix, iy; // x|y index of block
 	int vwidth = mesh->detail_level_ + 1; // vertex num per block
@@ -1077,27 +1077,27 @@ bool zz_mesh_tool::load_terrain_mesh ( zz_mesh_terrain * mesh )
 	vec2 uv;
 	usvec3 indices;
 
-	mesh->set_num_verts(vwidth*vwidth);
+	mesh->set_num_verts(vwidth * vwidth);
 	int i = 0;
-	
+
 	// for integer math in texture coordinates calculation.
-	int iunit = int(unit*ZZ_SCALE_OUT);
-	int imapsize = int(mesh->mapsize_*ZZ_SCALE_OUT);
-	int iorig_x = int(mesh->orig_x_*ZZ_SCALE_OUT);
-	int iorig_y = int(mesh->orig_y_*ZZ_SCALE_OUT);
+	int iunit = int(unit * ZZ_SCALE_OUT);
+	int imapsize = int(mesh->mapsize_ * ZZ_SCALE_OUT);
+	int iorig_x = int(mesh->orig_x_ * ZZ_SCALE_OUT);
+	int iorig_y = int(mesh->orig_y_ * ZZ_SCALE_OUT);
 
 	for (iy = 0; iy < vwidth; iy++) {
 		for (ix = 0; ix < vwidth; ix++) {
 			// calculate vertex position
-			pos.x = mesh->orig_x_ + ix*unit;
-			pos.y = mesh->orig_y_ - iy*unit; // x-z plane to x-y plane
+			pos.x = mesh->orig_x_ + ix * unit;
+			pos.y = mesh->orig_y_ - iy * unit; // x-z plane to x-y plane
 
 			// height_list[iy][ix]
-			pos.z = *(mesh->height_list_ + iy*vwidth + ix);
-			
-            //mesh->positions.push_back(pos);
+			pos.z = *(mesh->height_list_ + iy * vwidth + ix);
+
+			//mesh->positions.push_back(pos);
 			mesh->set_pos(i, pos);
-			
+
 			// set 1st mapchannel
 			uv = get_uv_by_type(fwidth, ix, iy, zz_uv_type(mesh->uv_type0_));
 			//mesh->uv0s.push_back(uv);
@@ -1110,21 +1110,21 @@ bool zz_mesh_tool::load_terrain_mesh ( zz_mesh_terrain * mesh )
 
 			// set light mapchannel
 			if (mesh->orig_x_ < 0) { // negative coordinates
-				uv.x = float(iorig_x%(imapsize+1)) + ix*unit;
+				uv.x = float(iorig_x % (imapsize + 1)) + ix * unit;
 				uv.x /= imapsize;
 				uv.x += 1.0f;
 			}
 			else {
-				uv.x = float(iorig_x%imapsize) + ix*iunit;
+				uv.x = float(iorig_x % imapsize) + ix * iunit;
 				uv.x /= imapsize;
 			}
 			if ((mesh->orig_y_ - mesh->blocksize_) < 0) { // negative coordinates
-				uv.y = float(iorig_y%imapsize) - iy*iunit;
+				uv.y = float(iorig_y % imapsize) - iy * iunit;
 				uv.y /= imapsize;
 				uv.y += 1.0f;
 			}
 			else {
-				uv.y = float(iorig_y%(imapsize+1)) - iy*iunit;
+				uv.y = float(iorig_y % (imapsize + 1)) - iy * iunit;
 				uv.y /= imapsize;
 			}
 			uv.y = 1.0f - uv.y; // for d3d texture coordinate
@@ -1139,7 +1139,7 @@ bool zz_mesh_tool::load_terrain_mesh ( zz_mesh_terrain * mesh )
 
 	// set face
 	if (1) { // full-level
-		mesh->set_num_faces(fwidth*fwidth*2);
+		mesh->set_num_faces(fwidth * fwidth * 2);
 		i = 0;
 		for (iy = 0; iy < fwidth; ++iy) {
 			for (ix = 0; ix < fwidth; ++ix) {
@@ -1167,16 +1167,16 @@ vertex order = (vertex sequence index):
 
 */
 
-				// for lower face (0-1-2)
-				indices.x = ix + (iy+1)*vwidth;
-				indices.y = ix + iy*vwidth;
-				indices.z = (ix+1) + (iy+1)*vwidth;
+// for lower face (0-1-2)
+				indices.x = ix + (iy + 1) * vwidth;
+				indices.y = ix + iy * vwidth;
+				indices.z = (ix + 1) + (iy + 1) * vwidth;
 				mesh->set_face(i++, indices);
 
 				// for upper face (1-2-3)
-				indices.x = ix + iy*vwidth;
-				indices.y = (ix+1) + (iy+1)*vwidth;
-				indices.z = (ix+1) + iy*vwidth;
+				indices.x = ix + iy * vwidth;
+				indices.y = (ix + 1) + (iy + 1) * vwidth;
+				indices.z = (ix + 1) + iy * vwidth;
 				mesh->set_face(i++, indices);
 			}
 		}
@@ -1185,7 +1185,7 @@ vertex order = (vertex sequence index):
 	return true;
 }
 
-void zz_mesh_tool::build_minmax (zz_mesh * mesh, vec3& pmin, vec3& pmax)
+void zz_mesh_tool::build_minmax(zz_mesh* mesh, vec3& pmin, vec3& pmax)
 {
 	int vertex_count = (int)mesh->get_num_verts();
 
@@ -1193,7 +1193,7 @@ void zz_mesh_tool::build_minmax (zz_mesh * mesh, vec3& pmin, vec3& pmax)
 
 	pmin = mesh->get_pos(0);
 	pmax = pmin;
-	const vec3 * pos;
+	const vec3* pos;
 	for (int i = 0; i < vertex_count; ++i) {
 		pos = &mesh->get_pos(i);
 		// for min
@@ -1208,19 +1208,19 @@ void zz_mesh_tool::build_minmax (zz_mesh * mesh, vec3& pmin, vec3& pmax)
 }
 
 // for compare function
-zz_mesh * current_mesh;
+zz_mesh* current_mesh;
 vec3 camera_pos;
 
 
-bool compare_face_farther_than (const usvec3& a, const usvec3& b)
+bool compare_face_farther_than(const usvec3& a, const usvec3& b)
 {
 	float dist_a, dist_b;
 	vec3 pos_a, pos_b;
-	pos_a =	current_mesh->get_pos(a.x) + current_mesh->get_pos(a.y) + current_mesh->get_pos(a.z);
-	pos_a = 1.0f/3.0f * pos_a;
+	pos_a = current_mesh->get_pos(a.x) + current_mesh->get_pos(a.y) + current_mesh->get_pos(a.z);
+	pos_a = 1.0f / 3.0f * pos_a;
 
-	pos_b =	current_mesh->get_pos(b.x) + current_mesh->get_pos(b.y) + current_mesh->get_pos(b.z);
-	pos_b = 1.0f/3.0f * pos_b;
+	pos_b = current_mesh->get_pos(b.x) + current_mesh->get_pos(b.y) + current_mesh->get_pos(b.z);
+	pos_b = 1.0f / 3.0f * pos_b;
 
 	dist_a = camera_pos.distance_square(pos_a);
 	dist_b = camera_pos.distance_square(pos_b);
@@ -1228,19 +1228,19 @@ bool compare_face_farther_than (const usvec3& a, const usvec3& b)
 }
 
 // sort transparent faces with distance to the camera postion
-void zz_mesh_tool::sort_transparent_faces (zz_visible * vis)
+void zz_mesh_tool::sort_transparent_faces(zz_visible* vis)
 {
 	unsigned int i, j;
 	vector<usvec3> faces;
-	zz_material * mat;
+	zz_material* mat;
 
 	// get current valid camera
-	zz_camera * current_camera = znzin->get_camera();
+	zz_camera* current_camera = znzin->get_camera();
 	assert(current_camera);
 
 	// transform camera position in world-space to object-space
 	mult(camera_pos, vis->get_world_inverseTM(), current_camera->get_eye());
-	
+
 	//ZZ_LOG("mesh_tool: sort_transparent_faces(%s) camera_pos=(%f, %f, %f)\n",
 	//	vis->get_name(), camera_pos.x, camera_pos.y, camera_pos.z);
 	// for each render unit
@@ -1254,7 +1254,7 @@ void zz_mesh_tool::sort_transparent_faces (zz_visible * vis)
 
 		// get current mesh by render unit index
 		current_mesh = vis->get_mesh(i);
-	
+
 		faces.clear();
 
 		// TODO: do not copy faces, and implement sort algorithm
@@ -1276,7 +1276,7 @@ void zz_mesh_tool::sort_transparent_faces (zz_visible * vis)
 	}
 }
 
-bool zz_mesh_tool::is_same (int vertex_format, const zz_vertex_bubble& a, const zz_vertex_bubble& b)
+bool zz_mesh_tool::is_same(int vertex_format, const zz_vertex_bubble& a, const zz_vertex_bubble& b)
 {
 	// setup weld-epsilons. for now, does not adapt these values
 	zz_epsilon e;
@@ -1296,7 +1296,7 @@ bool zz_mesh_tool::is_same (int vertex_format, const zz_vertex_bubble& a, const 
 	return false;
 }
 
-int zz_mesh_tool::found_same (int vertex_format, const vector<zz_vertex_bubble> & bubbles, zz_vertex_bubble& bubble)
+int zz_mesh_tool::found_same(int vertex_format, const vector<zz_vertex_bubble>& bubbles, zz_vertex_bubble& bubble)
 {
 	int index = 0;
 
@@ -1309,16 +1309,16 @@ int zz_mesh_tool::found_same (int vertex_format, const vector<zz_vertex_bubble> 
 }
 
 // not verified yet code
-bool zz_mesh_tool::unweld_vertices (zz_mesh * mesh)
+bool zz_mesh_tool::unweld_vertices(zz_mesh* mesh)
 {
 	unsigned int num_faces = mesh->get_num_faces();
 	unsigned int num_verts = mesh->get_num_verts();
 
-	if (num_faces == num_verts*3) return false;
+	if (num_faces == num_verts * 3) return false;
 
 	vector<zz_vertex_bubble> bubbles;
 	zz_vertex_bubble bubble;
-	
+
 	unsigned int iface;
 	unsigned int ivertex;
 	unsigned int i;
@@ -1337,10 +1337,10 @@ bool zz_mesh_tool::unweld_vertices (zz_mesh * mesh)
 		// update face index
 		mesh->set_face(iface, face);
 	}
-	assert(bubbles.size() == num_faces*3);
+	assert(bubbles.size() == num_faces * 3);
 
 	// copy bubbles into new vertex
-	mesh->set_num_verts(0);	
+	mesh->set_num_verts(0);
 	mesh->set_num_verts(bubbles.size());
 
 	for (ivertex = 0; ivertex < (int)bubbles.size(); ivertex++) {
@@ -1350,11 +1350,11 @@ bool zz_mesh_tool::unweld_vertices (zz_mesh * mesh)
 	return true;
 }
 
-bool zz_mesh_tool::weld_vertices (zz_mesh * mesh)
+bool zz_mesh_tool::weld_vertices(zz_mesh* mesh)
 {
 	vector<zz_vertex_bubble> bubbles;
 	zz_vertex_bubble bubble;
-	
+
 	int iface;
 	int ivertex;
 	int i;
@@ -1387,7 +1387,7 @@ bool zz_mesh_tool::weld_vertices (zz_mesh * mesh)
 		mesh->set_face(iface, face);
 		//ZZ_LOG("mesh_tool: weld_vertices. set_face(%d)\n", iface);
 	}
-	
+
 	// copy bubbles into new vertex
 	mesh->set_num_verts((int)bubbles.size());
 	ZZ_LOG("-> after(#%d). faces(%d)\n", mesh->get_num_verts(), mesh->get_num_faces());
@@ -1401,27 +1401,27 @@ bool zz_mesh_tool::weld_vertices (zz_mesh * mesh)
 }
 
 // simple quad that has wrapped texture coordinates.
-bool zz_mesh_tool::load_ocean_mesh ( zz_mesh_ocean * mesh )
+bool zz_mesh_tool::load_ocean_mesh(zz_mesh_ocean* mesh)
 {
 	assert(mesh);
-	
+
 	// set vertex format
 	mesh->set_vertex_format(ZZ_VERTEX_FORMAT_OCEAN);
-	
+
 	mesh->set_num_verts(4);
-	
+
 	vec3 pos;
 	vec2 uv;
 
-	pos.set(0,				mesh->height_,	0); mesh->set_pos(0, pos);
-	pos.set(0,				0,				0); mesh->set_pos(1, pos);
-	pos.set(mesh->width_,	mesh->height_,	0); mesh->set_pos(2, pos);
-	pos.set(mesh->width_,	0,				0); mesh->set_pos(3, pos);
+	pos.set(0, mesh->height_, 0); mesh->set_pos(0, pos);
+	pos.set(0, 0, 0); mesh->set_pos(1, pos);
+	pos.set(mesh->width_, mesh->height_, 0); mesh->set_pos(2, pos);
+	pos.set(mesh->width_, 0, 0); mesh->set_pos(3, pos);
 
-	uv.set(0.f,			0.f);										mesh->set_uv(0, 0, uv);
-	uv.set(0.f,			(float)mesh->repeat_vert_);					mesh->set_uv(1, 0, uv);
-	uv.set((float)mesh->repeat_hori_,	0.f);						mesh->set_uv(2, 0, uv);
-	uv.set((float)mesh->repeat_hori_,	(float)mesh->repeat_vert_);	mesh->set_uv(3, 0, uv);
+	uv.set(0.f, 0.f);										mesh->set_uv(0, 0, uv);
+	uv.set(0.f, (float)mesh->repeat_vert_);					mesh->set_uv(1, 0, uv);
+	uv.set((float)mesh->repeat_hori_, 0.f);						mesh->set_uv(2, 0, uv);
+	uv.set((float)mesh->repeat_hori_, (float)mesh->repeat_vert_);	mesh->set_uv(3, 0, uv);
 
 	// no need to calculate pmin/pmax because these values were update in set_property()
 
@@ -1435,7 +1435,7 @@ bool zz_mesh_tool::load_ocean_mesh ( zz_mesh_ocean * mesh )
 	return true;
 }
 
-bool zz_mesh_tool::build_normal (zz_mesh * mesh)
+bool zz_mesh_tool::build_normal(zz_mesh* mesh)
 {
 	const zz_vertex_format& format = mesh->get_vertex_format();
 	int num_faces = mesh->get_num_faces();
@@ -1484,13 +1484,13 @@ bool zz_mesh_tool::build_normal (zz_mesh * mesh)
 	// set mesh normal
 	for (ivert = 0; ivert < num_verts; ivert++) {
 		// divide vertex normal by reference count
-		vertex_normals[ivert] *= 1.0f/(float)num_adjoint_faces[ivert];
+		vertex_normals[ivert] *= 1.0f / (float)num_adjoint_faces[ivert];
 		mesh->set_normal(ivert, vertex_normals[ivert]);
 	}
 
 	return true;
 }
- 
+
 // fast version but inaccurate
 /*
 bool zz_mesh_tool::get_intersection_mesh_ray (
@@ -1508,24 +1508,24 @@ bool zz_mesh_tool::get_intersection_mesh_ray (
 	const vec3 * p0;
 	const vec3 * p1;
 	const vec3 * p2;
-	
+
 	float min_distance, cur_distance;
 	vec3 cur_point, min_point; // local tm
 	bool first = true, found = false;
 
 	mat4 iworldtm;
 	invert(iworldtm, *worldtm);
-	
+
 	vec3 ray_origin_local;
 	vec3 ray_direction_local;
 	vec3 world_origin_local;
-	
+
 	mult(ray_origin_local, iworldtm, *ray_origin);
 	// recalc direction local
 	mult(ray_direction_local, iworldtm, *ray_direction); // not a direction vector
 	mult(world_origin_local, iworldtm, vec3_null);
 	ray_direction_local -= world_origin_local; // direction vector to local origin
-	
+
 	for (iface = 0; iface < num_faces; iface++) {
 		iface_vertex = mesh->get_face(iface);
 		p0 = &mesh->get_pos(iface_vertex.x);
@@ -1540,7 +1540,7 @@ bool zz_mesh_tool::get_intersection_mesh_ray (
 		{
 			found = true;
 			if (!point) return true;
-			
+
 			// get intersecting point
 			get_intersect_pos(*p0, *p1, *p2, u, v, cur_point);
 
@@ -1574,35 +1574,35 @@ bool zz_mesh_tool::get_intersection_mesh_ray (
 //
 
 // SLOW VERSION
-bool zz_mesh_tool::get_intersection_mesh_ray (
-	const zz_mesh * mesh,
-	const mat4 * worldtm,
-	const vec3 * ray_origin,
-	const vec3 * ray_direction,
-	vec3 * point,
-	vec3 * normal,
+bool zz_mesh_tool::get_intersection_mesh_ray(
+	const zz_mesh* mesh,
+	const mat4* worldtm,
+	const vec3* ray_origin,
+	const vec3* ray_direction,
+	vec3* point,
+	vec3* normal,
 	zz_select_method select_method)
 {
 	int iface;
 	int num_faces = mesh->get_num_faces();
 	usvec3 iface_vertex;
 	float u, v, dist;
-	
-    float min_distance, cur_distance;
+
+	float min_distance, cur_distance;
 	vec3 cur_point, min_point, min_normal;
 	bool first = true, found = false;
-	
-    mat4 iworldtm;
+
+	mat4 iworldtm;
 	invert(iworldtm, *worldtm);
-	
+
 	vec3 ray_origin_local;
 	vec3 ray_direction_local;
 	vec3 world_origin_local;
-	const vec3 * lp0;
-	const vec3 * lp1;
-	const vec3 * lp2;
+	const vec3* lp0;
+	const vec3* lp1;
+	const vec3* lp2;
 	vec3 local_origin_world;
-	
+
 	mult(ray_origin_local, iworldtm, *ray_origin);
 	// recalc direction local
 	mult(ray_direction_local, iworldtm, *ray_direction); // not a direction vector
@@ -1615,12 +1615,12 @@ bool zz_mesh_tool::get_intersection_mesh_ray (
 		lp0 = &mesh->get_pos(iface_vertex.x);
 		lp1 = &mesh->get_pos(iface_vertex.y);
 		lp2 = &mesh->get_pos(iface_vertex.z);
-	
+
 		if (intersect_tri_d3d(*lp0, *lp1, *lp2, ray_origin_local, ray_direction_local, u, v, dist)) // if intersect this triangle
 		{
 			found = true;
 			if (!point) return true;
-			
+
 			// get intersecting point
 			get_intersect_pos(*lp0, *lp1, *lp2, u, v, cur_point);
 			cur_distance = ray_origin_local.distance_square(cur_point);
@@ -1631,7 +1631,7 @@ bool zz_mesh_tool::get_intersection_mesh_ray (
 					(select_method == ZZ_SM_ANY) ||
 					((select_method == ZZ_SM_NEAREST) && (cur_distance < min_distance)) ||
 					((select_method == ZZ_SM_FARTHEST) && (cur_distance > min_distance))
-				)
+					)
 			{
 				min_point = cur_point;
 				min_distance = cur_distance;
@@ -1641,29 +1641,29 @@ bool zz_mesh_tool::get_intersection_mesh_ray (
 				if (select_method == ZZ_SM_ANY) break;
 			}
 			first = false;
-		}	
+		}
 	}
 
 	if (!found) return false;
 
-	
+
 	mult(*point, *worldtm, min_point);
 	mult(*normal, *worldtm, min_normal);
 	local_origin_world = worldtm->get_position();
 	*normal -= local_origin_world;
-	
+
 
 	return true;
 }
 
 
-bool zz_mesh_tool:: get_intersection_mesh_ray_ex (
-	const zz_mesh * mesh, 
-	const mat4 * worldtm, 
-	const vec3 * ray_origin, 
-	const vec3 * ray_direction, 
-	vec3 * point, vec3 *normal, vec3 *p01, vec3 *p02, vec3 *p03,
-	
+bool zz_mesh_tool::get_intersection_mesh_ray_ex(
+	const zz_mesh* mesh,
+	const mat4* worldtm,
+	const vec3* ray_origin,
+	const vec3* ray_direction,
+	vec3* point, vec3* normal, vec3* p01, vec3* p02, vec3* p03,
+
 	zz_select_method select_method)
 
 {
@@ -1671,26 +1671,26 @@ bool zz_mesh_tool:: get_intersection_mesh_ray_ex (
 	int num_faces = mesh->get_num_faces();
 	usvec3 iface_vertex;
 	float u, v, dist;
-	
-    float min_distance, cur_distance;
+
+	float min_distance, cur_distance;
 	vec3 cur_point, min_point, min_normal;
 	bool first = true, found = false;
-	
-    mat4 iworldtm;
+
+	mat4 iworldtm;
 	mat4 test_m;
 	invert(iworldtm, *worldtm);
-	
-	mult(test_m,iworldtm,*worldtm);
-	
+
+	mult(test_m, iworldtm, *worldtm);
+
 	vec3 ray_origin_local;
 	vec3 ray_direction_local;
 	vec3 world_origin_local;
-	const vec3 * lp0;
-	const vec3 * lp1;
-	const vec3 * lp2;
+	const vec3* lp0;
+	const vec3* lp1;
+	const vec3* lp2;
 	vec3 min_p01, min_p02, min_p03;
 	vec3 local_origin_world;
-	
+
 	mult(ray_origin_local, iworldtm, *ray_origin);
 	// recalc direction local
 	mult(ray_direction_local, iworldtm, *ray_direction); // not a direction vector
@@ -1703,12 +1703,12 @@ bool zz_mesh_tool:: get_intersection_mesh_ray_ex (
 		lp0 = &mesh->get_pos(iface_vertex.x);
 		lp1 = &mesh->get_pos(iface_vertex.y);
 		lp2 = &mesh->get_pos(iface_vertex.z);
-	
+
 		if (intersect_tri_d3d(*lp0, *lp1, *lp2, ray_origin_local, ray_direction_local, u, v, dist)) // if intersect this triangle
 		{
 			found = true;
 			if (!point) return true;
-			
+
 			// get intersecting point
 			get_intersect_pos(*lp0, *lp1, *lp2, u, v, cur_point);
 			cur_distance = ray_origin_local.distance_square(cur_point);
@@ -1719,32 +1719,32 @@ bool zz_mesh_tool:: get_intersection_mesh_ray_ex (
 					(select_method == ZZ_SM_ANY) ||
 					((select_method == ZZ_SM_NEAREST) && (cur_distance < min_distance)) ||
 					((select_method == ZZ_SM_FARTHEST) && (cur_distance > min_distance))
-				)
+					)
 			{
 				min_point = cur_point;
 				min_distance = cur_distance;
 				min_p01 = *lp0;
-                min_p02 = *lp1;
+				min_p02 = *lp1;
 				min_p03 = *lp2;
-							
+
 				if (normal) {
 					get_intersect_normal(*lp0, *lp1, *lp2, min_normal);
 				}
-				
+
 				if (select_method == ZZ_SM_ANY) break;
 			}
 			first = false;
-		}	
+		}
 	}
 
 	if (!found) return false;
 
-	
+
 	mult(*point, *worldtm, min_point);
-	mult( *p01, *worldtm, min_p01);
-    mult( *p02, *worldtm, min_p02);
-    mult( *p03, *worldtm, min_p03);
-    
+	mult(*p01, *worldtm, min_p01);
+	mult(*p02, *worldtm, min_p02);
+	mult(*p03, *worldtm, min_p03);
+
 	mult(*normal, *worldtm, min_normal);
 	local_origin_world = worldtm->get_position();
 	*normal -= local_origin_world;
@@ -1754,58 +1754,30 @@ bool zz_mesh_tool:: get_intersection_mesh_ray_ex (
 
 
 // mesh-sphere intersection test
-bool zz_mesh_tool::test_intersection_mesh_sphere (
-	const zz_mesh * mesh,
-	const mat4 * worldtm, // visible's world tm
-	const zz_bounding_sphere * sphere)
+bool zz_mesh_tool::test_intersection_mesh_sphere(
+	const zz_mesh* mesh,
+	const mat4* worldtm, // visible's world tm
+	const zz_bounding_sphere* sphere)
 {
-	int iface;
-	int num_faces = mesh->get_num_faces();
-	usvec3 iface_vertex;
-	const vec3 * p0;
-	const vec3 * p1;
-	const vec3 * p2;	
-
-	mat4 iworldtm;
-	invert(iworldtm, *worldtm);
-	
-	zz_bounding_sphere sphere_local; // sphere in local coordinate
-	
-	// transform sphere radius
-	vec3 radius_scale_vector; // for sphere radius scale
-	mat3 iworldtm_rotation; // inverse world rotation matrix
-	iworldtm.get_rot(iworldtm_rotation); // extract mat3 rotation matrix from mat4 transform matrix
-	mult(radius_scale_vector, iworldtm_rotation, vec3(0, 0, sphere->radius)); // rotate into local coordsys
-	sphere_local.radius = radius_scale_vector.norm(); // get vector length, and save to sphere_local radius
-
-	// transform sphere center
-	mult(sphere_local.center, iworldtm, sphere->center);
-	
-	for (iface = 0; iface < num_faces; iface++) {
-		iface_vertex = mesh->get_face(iface);
-		p0 = &mesh->get_pos(iface_vertex.x);
-		p1 = &mesh->get_pos(iface_vertex.y);
-		p2 = &mesh->get_pos(iface_vertex.z);
-
-		if (intersect_sphere_tri(sphere_local, *p0, *p1, *p2)) // if intersect this triangle
-		{
-			//ZZ_LOG("zz_mesh_tool::test_intersection_mesh_sphere(%s, %f, %f, %f, %f) succeed\n", mesh->get_name(),
-			//	sphere->center.x, sphere->center.y, sphere->center.z, sphere->radius);
-			return true;
-		}
-	}
-
+	// LunaROSE diagnostic test:
+	// Temporarily disable all ZMS mesh-vs-sphere collision.
+	//
+	// If the invisible collision region disappears, this function or the
+	// triangles contained in the ZMS are responsible.
+	//
+	// If the collision remains, the player is being blocked by another
+	// collision path and this function is not the source.
 	return false;
 }
 
-bool zz_mesh_tool::repose_mesh (zz_mesh * mesh, zz_model * model)
+bool zz_mesh_tool::repose_mesh(zz_mesh* mesh, zz_model* model)
 {
 	uint16 v, num_verts = mesh->get_num_verts();
 	vec3 pos, post;
 	vec3 pos4[4]; // each position to be weighted
 	vec4 weights;
 	vec4 indices;
-	zz_bone * bones[4];
+	zz_bone* bones[4];
 	int bone_index, bone_index_local;
 	int i = 0;
 	for (v = 0; v < num_verts; ++v) {
@@ -1819,10 +1791,9 @@ bool zz_mesh_tool::repose_mesh (zz_mesh * mesh, zz_model * model)
 			bones[i] = model->get_bone(bone_index);
 			mult(pos4[i], bones[i]->get_boneTM(), pos);
 		}
-		post = weights[0]*pos4[0] + weights[1]*pos4[1] + weights[2]*pos4[2] + weights[3]*pos4[3];
+		post = weights[0] * pos4[0] + weights[1] * pos4[1] + weights[2] * pos4[2] + weights[3] * pos4[3];
 		mesh->set_pos(v, post);
 	}
 
 	return true;
 }
-

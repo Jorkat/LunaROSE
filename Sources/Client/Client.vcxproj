@@ -409,6 +409,7 @@
     <ClCompile Include="Interface\DLGs\CPartyDlg.cpp" />
     <ClCompile Include="Interface\DLGs\CPartyMember.cpp" />
     <ClCompile Include="Interface\DLGs\CPatDlg.cpp" />
+    <ClCompile Include="Interface\DLGs\CPetDLG.cpp" />
     <ClCompile Include="Interface\DLGs\CPrivateChatDlg.cpp" />
     <ClCompile Include="Interface\DLGs\CPrivateStoreDlg.cpp" />
     <ClCompile Include="Interface\DLGs\CQuestDlg.cpp" />
@@ -420,6 +421,7 @@
     <ClCompile Include="Interface\DLGs\CSystemDLG.cpp" />
     <ClCompile Include="Interface\DLGs\CSystemMsgDlg.cpp" />
     <ClCompile Include="Interface\DLGs\CTargetMenu.cpp" />
+    <ClCompile Include="Interface\DLGs\CTargetMonsterDlg.cpp" />
     <ClCompile Include="Interface\DLGs\CUpgradeDlg.cpp" />
     <ClCompile Include="Interface\DLGs\DealDLG.cpp" />
     <ClCompile Include="Interface\DLGs\DeliveryStoreDlg.cpp" />
@@ -770,6 +772,7 @@
     <ClInclude Include="Interface\DLGs\CPartyDlg.h" />
     <ClInclude Include="Interface\DLGs\CPartyMember.h" />
     <ClInclude Include="Interface\DLGs\CPatDlg.h" />
+    <ClInclude Include="Interface\DLGs\CPetDLG.h" />
     <ClInclude Include="Interface\DLGs\CPrivateChatDlg.h" />
     <ClInclude Include="Interface\DLGs\CPrivateStoreDlg.h" />
     <ClInclude Include="Interface\DLGs\CQuestDlg.h" />
@@ -781,6 +784,7 @@
     <ClInclude Include="Interface\DLGs\CSystemDLG.h" />
     <ClInclude Include="Interface\DLGs\CSystemMsgDlg.h" />
     <ClInclude Include="Interface\DLGs\CTargetMenu.h" />
+    <ClInclude Include="Interface\DLGs\CTargetMonsterDlg.h" />
     <ClInclude Include="Interface\DLGs\CUpgradeDlg.h" />
     <ClInclude Include="Interface\DLGs\DealDLG.h" />
     <ClInclude Include="Interface\DLGs\DeliveryStoreDlg.h" />

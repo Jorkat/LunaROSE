@@ -154,41 +154,84 @@ void CChatDLG::Update(POINT ptMouse)
 	if (pDlg && pDlg != this)
 		return;
 
-	int iActiveListBoxID = GetActiveListBox();
-	CWinCtrl* pListCtrl = Find(iActiveListBoxID);
+	/*
+	Controleer zowel de altijd zichtbare system-list
+	als de actieve gewone chat-list.
+*/
+	int iListBoxIDs[2];
 
-	if (pListCtrl && pListCtrl->GetControlType() == CTRL_LISTBOX)
+	iListBoxIDs[0] = IDD_LISTBOX_TOP;
+	iListBoxIDs[1] = GetActiveListBox();
+
+	for (int i = 0; i < 2; ++i)
 	{
-		CTListBox* pListBox = (CTListBox*)pListCtrl;
-		int iLinkID = pListBox->GetItemLinkAt(ptMouse);
+		const int iListBoxID = iListBoxIDs[i];
 
-		if (iLinkID > 0)
+		if (iListBoxID <= 0)
+			continue;
+
+		// Vermijd dubbel controleren als IDs ooit gelijk zouden zijn.
+		if (i > 0 &&
+			iListBoxID == iListBoxIDs[0])
 		{
-			std::map<int, tagITEM>::iterator itemIter =
-				m_ItemLinkItems.find(iLinkID);
-
-			if (itemIter != m_ItemLinkItems.end())
-			{
-				CInfo itemInfo;
-				CItem linkedItem(&itemIter->second);
-
-				linkedItem.GetToolTip(
-					itemInfo,
-					DLG_TYPE_CHAT,
-					INFO_STATUS_DETAIL
-				);
-
-				POINT ptToolTip =
-				{
-					ptMouse.x + 20,
-					ptMouse.y
-				};
-
-				itemInfo.SetPosition(ptToolTip);
-				CToolTipMgr::GetInstance().RegistInfo(itemInfo);
-				return;
-			}
+			continue;
 		}
+
+		CWinCtrl* pListCtrl =
+			Find(iListBoxID);
+
+		if (pListCtrl == NULL ||
+			pListCtrl->GetControlType() != CTRL_LISTBOX)
+		{
+			continue;
+		}
+
+		CTListBox* pListBox =
+			(CTListBox*)pListCtrl;
+
+		// Alleen een zichtbare listbox mag hover afhandelen.
+		if (!pListBox->IsVision())
+			continue;
+
+		const int iLinkID =
+			pListBox->GetItemLinkAt(ptMouse);
+
+		if (iLinkID <= 0)
+			continue;
+
+		std::map<int, tagITEM>::iterator itemIter =
+			m_ItemLinkItems.find(iLinkID);
+
+		if (itemIter == m_ItemLinkItems.end())
+			continue;
+
+		CInfo itemInfo;
+
+		CItem linkedItem(
+			&itemIter->second
+		);
+
+		linkedItem.GetToolTip(
+			itemInfo,
+			DLG_TYPE_CHAT,
+			INFO_STATUS_DETAIL
+		);
+
+		POINT ptToolTip =
+		{
+			ptMouse.x + 20,
+			ptMouse.y
+		};
+
+		itemInfo.SetPosition(
+			ptToolTip
+		);
+
+		CToolTipMgr::GetInstance().RegistInfo(
+			itemInfo
+		);
+
+		return;
 	}
 
 	WINCTRL_LIST_ITOR iter;
@@ -403,6 +446,56 @@ bool CChatDLG::AppendItemLinkMessage(
 		pszSuffix,
 		dwTextColor
 	);
+}
+
+bool CChatDLG::AppendSystemItemLinkMessage(
+	const char* pszPrefix,
+	const tagITEM& item,
+	const char* pszSuffix,
+	DWORD dwTextColor
+)
+{
+	const bool bResult =
+		AppendItemLinkMessageToListBox(
+			IDD_LISTBOX_TOP,
+			pszPrefix,
+			item,
+			pszSuffix,
+			dwTextColor
+		);
+
+	if (!bResult)
+		return false;
+
+	CWinCtrl* pCtrl =
+		Find(IDD_LISTBOX_TOP);
+
+	if (pCtrl &&
+		pCtrl->GetControlType() == CTRL_LISTBOX)
+	{
+		CTListBox* pListBox =
+			(CTListBox*)pCtrl;
+
+		pListBox->SetValue(
+			pListBox->GetMaximum()
+		);
+
+		pCtrl =
+			Find(IDD_SCROLLBAR_TOP);
+
+		if (pCtrl &&
+			pCtrl->GetControlType() == CTRL_SCROLLBAR)
+		{
+			CTScrollBar* pScrollBar =
+				(CTScrollBar*)pCtrl;
+
+			pScrollBar->SetValue(
+				pListBox->GetMaximum()
+			);
+		}
+	}
+
+	return true;
 }
 
 bool CChatDLG::AppendItemLinkMessageByChatType(
@@ -1205,6 +1298,22 @@ void CChatDLG::AppendMsg(const char* pszMsg, DWORD color, int iType)
 void CChatDLG::AppendMsg2(const char* pszMsg, DWORD color, int iType)
 {
 	AppendMsg2sys(pszMsg, color, iType);
+}
+
+void CChatDLG::AppendSystemMessage(
+	const char* pszMsg,
+	DWORD dwColor
+)
+{
+	if (pszMsg == NULL || pszMsg[0] == '\0')
+		return;
+
+	AppendMsg2ListBox(
+		IDD_LISTBOX_TOP,
+		IDD_SCROLLBAR_TOP,
+		pszMsg,
+		dwColor
+	);
 }
 
 void CChatDLG::SetEnableShoutRestrict()

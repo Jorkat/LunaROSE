@@ -274,6 +274,7 @@ public :
 #define	JEWEL_NEED_UNION(I,C)				g_TblJEWELITEM.m_ppDATA[ I ][ 23+(C*3) ]
 #define JEWEL_ADD_DATA_TYPE(I,C)			g_TblJEWELITEM.m_ppDATA[ I ][ 24+(C*3) ]
 #define	JEWEL_ADD_DATA_VALUE(I,C)			g_TblJEWELITEM.m_ppDATA[ I ][ 25+(C*3) ]
+#define JEWEL_PET_ID(I)						g_TblJEWELITEM.m_ppDATA[ I ][34]
 ///이상 장착 아이템
 //-------------------------------------------------------------------------------------------------
 // LIST_USEITEM.STB		소모아이템
