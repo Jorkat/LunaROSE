@@ -4,7 +4,7 @@
 
 typedef	unsigned long	t_HASHKEY;
 
-t_HASHKEY StrToHashKey (const char* pString);
+t_HASHKEY StrToHashKey(const char* pString);
 
 //-------------------------------------------------------------------------------------------------
 
@@ -15,132 +15,167 @@ template <class t_HASHDATA>
 struct tagHASH {
 	t_HASHDATA		m_DATA;
 	t_HASHKEY		m_ulKEY;
-	tagHASH		   *m_NEXT;
-} ;
+	tagHASH* m_NEXT;
+};
 
 template <class t_HASHDATA>
 class classHASH {
-private :
+private:
 	int					 m_iRegCount;
 
-	tagHASH<t_HASHDATA>**m_pTABLE;
+	// Each table entry points directly at the first real node.
+	// The original implementation allocated one dummy node per bucket.
+	tagHASH<t_HASHDATA>** m_pTABLE;
 	int					 m_iEntryCount;
 
-public  :
-	classHASH (int iEntryCount=DEFAULT_HASH_ENTRIES);
-	~classHASH ();
+	unsigned long GetBucketIndex(t_HASHKEY ulHashKey) const
+	{
+		if (m_iEntryCount <= 0)
+			return 0;
 
-	int			GetTableCount ()	{	return m_iEntryCount;	}
-	tagHASH<t_HASHDATA> *GetEntryNode (int iTableIDX)	{	return m_pTABLE[ iTableIDX ]->m_NEXT;	}
+		// Use the complete hash value. The old code discarded the upper
+		// 16 bits before applying modulo.
+		return (unsigned long)(ulHashKey % (t_HASHKEY)m_iEntryCount);
+	}
 
-	int			GetCount (void)		{	return m_iRegCount;		}
-    int         GetEntryCount(int iEntryIDX);
-	bool		GetFirst (t_HASHKEY* pHashKey, t_HASHDATA* pHashData);
+public:
+	classHASH(int iEntryCount = DEFAULT_HASH_ENTRIES);
+	~classHASH();
 
-	bool		Insert (t_HASHKEY ulHashKey, t_HASHDATA HashData);
+	int			GetTableCount() { return m_iEntryCount; }
 
-	bool				 Delete (t_HASHKEY ulHashKey, t_HASHDATA HashData);
-	tagHASH<t_HASHDATA> *Search (t_HASHKEY ulHashKey, t_HASHDATA HashData);
+	// Kept API-compatible: callers still receive the first real node.
+	tagHASH<t_HASHDATA>* GetEntryNode(int iTableIDX)
+	{
+		if (iTableIDX < 0 || iTableIDX >= m_iEntryCount)
+			return NULL;
 
-	t_HASHDATA			 Delete (t_HASHKEY ulHashKey);
-	tagHASH<t_HASHDATA> *Search (t_HASHKEY ulHashKey);
+		return m_pTABLE[iTableIDX];
+	}
 
-	tagHASH<t_HASHDATA> *SearchContinue (tagHASH<t_HASHDATA> *pStartNODE, t_HASHKEY ulHashKey);
-} ;
+	int			GetCount(void) { return m_iRegCount; }
+	int         GetEntryCount(int iEntryIDX);
+	bool		GetFirst(t_HASHKEY* pHashKey, t_HASHDATA* pHashData);
+
+	bool		Insert(t_HASHKEY ulHashKey, t_HASHDATA HashData);
+
+	bool				 Delete(t_HASHKEY ulHashKey, t_HASHDATA HashData);
+	tagHASH<t_HASHDATA>* Search(t_HASHKEY ulHashKey, t_HASHDATA HashData);
+
+	t_HASHDATA			 Delete(t_HASHKEY ulHashKey);
+	tagHASH<t_HASHDATA>* Search(t_HASHKEY ulHashKey);
+
+	tagHASH<t_HASHDATA>* SearchContinue(tagHASH<t_HASHDATA>* pStartNODE, t_HASHKEY ulHashKey);
+};
 
 
 template <class t_HASHDATA>
-classHASH<t_HASHDATA>::classHASH (int iEntryCount)
+classHASH<t_HASHDATA>::classHASH(int iEntryCount)
 {
-	m_iEntryCount = iEntryCount;
-	m_pTABLE = new tagHASH<t_HASHDATA>* [ m_iEntryCount ];
+	if (iEntryCount <= 0)
+		iEntryCount = DEFAULT_HASH_ENTRIES;
 
-	for (int iL=0; iL<m_iEntryCount; iL++) {
-		m_pTABLE[ iL ] = new tagHASH<t_HASHDATA>;
-		m_pTABLE[ iL ]->m_NEXT = NULL;
-	}
+	m_iEntryCount = iEntryCount;
+	m_pTABLE = new tagHASH<t_HASHDATA>*[m_iEntryCount];
+
+	// No per-bucket heap allocation anymore.
+	for (int iL = 0; iL < m_iEntryCount; iL++)
+		m_pTABLE[iL] = NULL;
 
 	m_iRegCount = 0;
 }
 
 template <class t_HASHDATA>
-classHASH<t_HASHDATA>::~classHASH ()
+classHASH<t_HASHDATA>::~classHASH()
 {
-	tagHASH<t_HASHDATA> *pHEAD, *pNODE;
+	tagHASH<t_HASHDATA>* pNODE;
+	tagHASH<t_HASHDATA>* pNEXT;
 
-	for (int iL=0; iL<m_iEntryCount; iL++) {
-		pNODE = m_pTABLE[ iL ]->m_NEXT;
-		while( pNODE ) {
-			pHEAD = pNODE;
-			pNODE = pNODE->m_NEXT;
+	for (int iL = 0; iL < m_iEntryCount; iL++)
+	{
+		pNODE = m_pTABLE[iL];
 
-			delete pHEAD;
+		while (pNODE)
+		{
+			pNEXT = pNODE->m_NEXT;
+			delete pNODE;
+			pNODE = pNEXT;
 		}
-
-		delete m_pTABLE[ iL ];
 	}
 
 	delete[] m_pTABLE;
-    m_iEntryCount = 0;
+	m_pTABLE = NULL;
+
+	m_iEntryCount = 0;
+	m_iRegCount = 0;
 }
 
 
 template <class t_HASHDATA>
-bool classHASH<t_HASHDATA>::GetFirst (t_HASHKEY* pHashKey, t_HASHDATA* pHashData)
+bool classHASH<t_HASHDATA>::GetFirst(t_HASHKEY* pHashKey, t_HASHDATA* pHashData)
 {
-	for (int iL=0; iL<m_iEntryCount; iL++)
-		if ( m_pTABLE[ iL ]->m_NEXT ) {
-			*pHashData = m_pTABLE[ iL ]->m_NEXT->m_DATA;
-			*pHashKey  = m_pTABLE[ iL ]->m_NEXT->m_ulKEY;
+	if (!pHashKey || !pHashData)
+		return false;
+
+	for (int iL = 0; iL < m_iEntryCount; iL++)
+	{
+		if (m_pTABLE[iL])
+		{
+			*pHashData = m_pTABLE[iL]->m_DATA;
+			*pHashKey = m_pTABLE[iL]->m_ulKEY;
 			return true;
 		}
+	}
 
 	return false;
 }
 
 
 template <class t_HASHDATA>
-bool classHASH<t_HASHDATA>::Insert (t_HASHKEY ulHashKey, t_HASHDATA HashData)
+bool classHASH<t_HASHDATA>::Insert(t_HASHKEY ulHashKey, t_HASHDATA HashData)
 {
-	tagHASH<t_HASHDATA> *pNODE;
-	unsigned long ulPos = (ulHashKey & 0xFFFF) % m_iEntryCount;
+	unsigned long ulPos = GetBucketIndex(ulHashKey);
 
-	pNODE = new tagHASH<t_HASHDATA>;
-	if ( NULL == pNODE )
+	tagHASH<t_HASHDATA>* pNODE = new tagHASH<t_HASHDATA>;
+	if (NULL == pNODE)
 		return false;
 
-	pNODE->m_DATA  = HashData;
+	pNODE->m_DATA = HashData;
 	pNODE->m_ulKEY = ulHashKey;
-	pNODE->m_NEXT  = m_pTABLE[ ulPos ]->m_NEXT;
+	pNODE->m_NEXT = m_pTABLE[ulPos];
 
-	m_pTABLE[ ulPos ]->m_NEXT = pNODE;
+	m_pTABLE[ulPos] = pNODE;
 
-	m_iRegCount ++;
+	m_iRegCount++;
 	return true;
 }
 
 
 template <class t_HASHDATA>
-t_HASHDATA classHASH<t_HASHDATA>::Delete (t_HASHKEY ulHashKey)
+t_HASHDATA classHASH<t_HASHDATA>::Delete(t_HASHKEY ulHashKey)
 {
-	tagHASH<t_HASHDATA> *pHEAD, *pNODE;
+	unsigned long ulPos = GetBucketIndex(ulHashKey);
 
-	unsigned long ulPos = (ulHashKey & 0xFFFF) % m_iEntryCount;
+	tagHASH<t_HASHDATA>* pNODE = m_pTABLE[ulPos];
+	tagHASH<t_HASHDATA>* pPREV = NULL;
 
-	pHEAD = m_pTABLE[ ulPos ];
-	pNODE = pHEAD->m_NEXT;
-	while ( pNODE ) {
-		if ( pNODE->m_ulKEY == ulHashKey ) {
-			pHEAD->m_NEXT = pNODE->m_NEXT;
+	while (pNODE)
+	{
+		if (pNODE->m_ulKEY == ulHashKey)
+		{
+			if (pPREV)
+				pPREV->m_NEXT = pNODE->m_NEXT;
+			else
+				m_pTABLE[ulPos] = pNODE->m_NEXT;
+
 			t_HASHDATA hashDATA = pNODE->m_DATA;
-
 			delete pNODE;
 
-			m_iRegCount --;
+			m_iRegCount--;
 			return hashDATA;
 		}
 
-		pHEAD = pNODE;
+		pPREV = pNODE;
 		pNODE = pNODE->m_NEXT;
 	}
 
@@ -151,46 +186,33 @@ t_HASHDATA classHASH<t_HASHDATA>::Delete (t_HASHKEY ulHashKey)
 template <class t_HASHDATA>
 int classHASH<t_HASHDATA>::GetEntryCount(int iEntryIDX)
 {
-    int iCnt=0;
+	if (iEntryIDX < 0 || iEntryIDX >= m_iEntryCount)
+		return 0;
 
-    pNODE = m_pTABLE[ iEntryIDX ]->m_NEXT;
-    while( pNODE ) {
+	int iCnt = 0;
+	tagHASH<t_HASHDATA>* pNODE = m_pTABLE[iEntryIDX];
+
+	while (pNODE)
+	{
 		pNODE = pNODE->m_NEXT;
-        iCnt ++;
-    }
-
-    return iCnt;
-}
-
-
-template <class t_HASHDATA>
-tagHASH<t_HASHDATA> *classHASH<t_HASHDATA>::SearchContinue (tagHASH<t_HASHDATA> *pStartNODE, t_HASHKEY ulHashKey)
-{
-	tagHASH<t_HASHDATA> *pNODE;
-
-	pNODE = pStartNODE->m_NEXT;
-	while ( pNODE ) {
-        if ( pNODE->m_ulKEY == ulHashKey ) {
-    		return pNODE;
-        }
-
-		pNODE = pNODE->m_NEXT;
+		iCnt++;
 	}
 
-	return NULL;
+	return iCnt;
 }
 
 
 template <class t_HASHDATA>
-tagHASH<t_HASHDATA> *classHASH<t_HASHDATA>::Search (t_HASHKEY ulHashKey)
+tagHASH<t_HASHDATA>* classHASH<t_HASHDATA>::SearchContinue(tagHASH<t_HASHDATA>* pStartNODE, t_HASHKEY ulHashKey)
 {
-	tagHASH<t_HASHDATA> *pNODE;
+	if (!pStartNODE)
+		return NULL;
 
-	unsigned long ulPos = (ulHashKey & 0xFFFF) % m_iEntryCount;
+	tagHASH<t_HASHDATA>* pNODE = pStartNODE->m_NEXT;
 
-	pNODE = m_pTABLE[ ulPos ]->m_NEXT;
-	while ( pNODE ) {
-		if ( pNODE->m_ulKEY == ulHashKey )
+	while (pNODE)
+	{
+		if (pNODE->m_ulKEY == ulHashKey)
 			return pNODE;
 
 		pNODE = pNODE->m_NEXT;
@@ -201,26 +223,48 @@ tagHASH<t_HASHDATA> *classHASH<t_HASHDATA>::Search (t_HASHKEY ulHashKey)
 
 
 template <class t_HASHDATA>
-bool classHASH<t_HASHDATA>::Delete (t_HASHKEY ulHashKey, t_HASHDATA HashData)
+tagHASH<t_HASHDATA>* classHASH<t_HASHDATA>::Search(t_HASHKEY ulHashKey)
 {
-	tagHASH<t_HASHDATA> *pHEAD, *pNODE;
+	unsigned long ulPos = GetBucketIndex(ulHashKey);
 
-	unsigned long ulPos = (ulHashKey & 0xFFFF) % m_iEntryCount;
+	tagHASH<t_HASHDATA>* pNODE = m_pTABLE[ulPos];
 
-	pHEAD = m_pTABLE[ ulPos ];
-	pNODE = pHEAD->m_NEXT;
-	while ( pNODE ) {
-		if ( pNODE->m_ulKEY == ulHashKey ) {
-			if ( pNODE->m_DATA == HashData ) {
-				pHEAD->m_NEXT = pNODE->m_NEXT;
-				delete pNODE;
+	while (pNODE)
+	{
+		if (pNODE->m_ulKEY == ulHashKey)
+			return pNODE;
 
-				m_iRegCount --;
-				return true;
-			}
+		pNODE = pNODE->m_NEXT;
+	}
+
+	return NULL;
+}
+
+
+template <class t_HASHDATA>
+bool classHASH<t_HASHDATA>::Delete(t_HASHKEY ulHashKey, t_HASHDATA HashData)
+{
+	unsigned long ulPos = GetBucketIndex(ulHashKey);
+
+	tagHASH<t_HASHDATA>* pNODE = m_pTABLE[ulPos];
+	tagHASH<t_HASHDATA>* pPREV = NULL;
+
+	while (pNODE)
+	{
+		if (pNODE->m_ulKEY == ulHashKey && pNODE->m_DATA == HashData)
+		{
+			if (pPREV)
+				pPREV->m_NEXT = pNODE->m_NEXT;
+			else
+				m_pTABLE[ulPos] = pNODE->m_NEXT;
+
+			delete pNODE;
+
+			m_iRegCount--;
+			return true;
 		}
 
-		pHEAD = pNODE;
+		pPREV = pNODE;
 		pNODE = pNODE->m_NEXT;
 	}
 
@@ -229,17 +273,17 @@ bool classHASH<t_HASHDATA>::Delete (t_HASHKEY ulHashKey, t_HASHDATA HashData)
 
 
 template <class t_HASHDATA>
-tagHASH<t_HASHDATA> *classHASH<t_HASHDATA>::Search (t_HASHKEY ulHashKey, t_HASHDATA HashData)
+tagHASH<t_HASHDATA>* classHASH<t_HASHDATA>::Search(t_HASHKEY ulHashKey, t_HASHDATA HashData)
 {
-	tagHASH<t_HASHDATA> *pNODE;
+	unsigned long ulPos = GetBucketIndex(ulHashKey);
 
-	unsigned long ulPos = (ulHashKey & 0xFFFF) % m_iEntryCount;
+	tagHASH<t_HASHDATA>* pNODE = m_pTABLE[ulPos];
 
-	pNODE = m_pTALBE[ ulPos ]->m_NEXT;
-	while ( pNODE ) {
-		i ( pNODE->m_DATA == HashData ) {
+	while (pNODE)
+	{
+		if (pNODE->m_ulKEY == ulHashKey && pNODE->m_DATA == HashData)
 			return pNODE;
-		}
+
 		pNODE = pNODE->m_NEXT;
 	}
 

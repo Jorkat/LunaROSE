@@ -338,14 +338,14 @@ void CMonsterDatabaseDlg::DrawMonsterDrops()
     POINT ptPaneOffset = pPane->GetOffset();
 
     const int iStartX =
-        ptDialog.x + ptPaneOffset.x + 20;
+        ptDialog.x + ptPaneOffset.x + 10;
 
     const int iStartY =
-        ptDialog.y + ptPaneOffset.y + 218;
+        ptDialog.y + ptPaneOffset.y + 181;
 
-    const int iIconsPerRow = 6;
-    const int iSpacingX = 42;
-    const int iSpacingY = 42;
+    const int iIconsPerRow = 8;
+    const int iSpacingX = 41;
+    const int iSpacingY = 41;
 
     for (unsigned int i = 0;
         i < m_MonsterDrops.size();
@@ -697,16 +697,48 @@ void CMonsterDatabaseDlg::DrawMonsterInfo()
     );
 
     /// Rij 1
+    double dHP =
+        (double)NPC_HP(m_iSelectedMonsterID) *
+        (double)NPC_LEVEL(m_iSelectedMonsterID);
+
     drawFont(hFont, true, iCol1LabelX, iY, g_dwBLACK, "HP");
-    drawFontf(
-        hFont,
-        true,
-        iCol1ValueX,
-        iY,
-        g_dwWHITE,
-        "%d",
-        NPC_HP(m_iSelectedMonsterID) * 2
-    );
+
+    if (dHP >= 1000000.0)
+    {
+        drawFontf(
+            hFont,
+            true,
+            iCol1ValueX,
+            iY,
+            g_dwWHITE,
+            "%.2fM",
+            dHP / 1000000.0
+        );
+    }
+    else if (dHP >= 1000.0)
+    {
+        drawFontf(
+            hFont,
+            true,
+            iCol1ValueX,
+            iY,
+            g_dwWHITE,
+            "%.2fK",
+            dHP / 1000.0
+        );
+    }
+    else
+    {
+        drawFontf(
+            hFont,
+            true,
+            iCol1ValueX,
+            iY,
+            g_dwWHITE,
+            "%.0f",
+            dHP
+        );
+    }
 
     drawFont(hFont, true, iCol2LabelX, iY, g_dwBLACK, "Attack Sp.");
     drawFontf(
@@ -794,19 +826,7 @@ void CMonsterDatabaseDlg::DrawMonsterInfo()
         NPC_WALK_SPEED(m_iSelectedMonsterID)
     );
 
-    /// Drops titel
-    iY += 46;
-
-    drawFont(
-        hFont,
-        true,
-        iCol1LabelX,
-        iY,
-        g_dwYELLOW,
-        "Drops"
-    );
-
     // Hier komen later de drop-iconen
     const int iStartY =
-        ptDialog.y + ptPaneOffset.y + 218;
+        ptDialog.y + ptPaneOffset.y + 181;
 }

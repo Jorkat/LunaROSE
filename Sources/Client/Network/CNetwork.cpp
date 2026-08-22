@@ -548,6 +548,10 @@ void CNetwork::Proc_ZonePacket ()
 				Recv_gsv_NO_EXPERIENCE_STATUS();
 				break;
 
+			case GSV_ACHIEVEMENT_UPDATE:
+				Recv_gsv_ACHIEVEMENT_UPDATE();
+				break;
+
 			case GSV_P_STORE_MONEYnINV:
 				Recv_gsv_P_STORE_MONEYnINV();
 				break;

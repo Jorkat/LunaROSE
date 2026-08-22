@@ -117,6 +117,13 @@ void CMenuDlg::OnLButtonUp( unsigned uiProcID, WPARAM wParam, LPARAM lParam )
 		Hide();
 #endif
 		break;
+	case IID_BTN_ACHIEVEMENT:
+		g_itMGR.OpenDialog(DLG_TYPE_ACHIEVEMENT);
+#ifdef _NEWUI
+#else
+		Hide();
+#endif
+		break;
 	case IID_BTN_HELP:
 		g_itMGR.OpenDialog( DLG_TYPE_HELP );
 #ifdef _NEWUI
@@ -160,10 +167,12 @@ void CMenuDlg::OnLButtonDown( unsigned uiProcID, WPARAM wParam, LPARAM lParam )
 	case IID_BTN_HELP:
 	case IID_BTN_OPTION:
 	case IID_BTN_GUILD:
+	case IID_BTN_ACHIEVEMENT:
 		m_uiClickedButtonID = uiProcID;
 		m_ptClickedButton.x = LOWORD( lParam );
 		m_ptClickedButton.y = HIWORD( lParam );
 		break;
+	
 	default:
 		break;
 	}
@@ -202,6 +211,9 @@ void CMenuDlg::Update( POINT ptMouse )
 				break;
 			case IID_BTN_HELP:
 				iDialogType = DLG_TYPE_HELP;
+				break;
+			case IID_BTN_ACHIEVEMENT:
+				iDialogType = DLG_TYPE_ACHIEVEMENT;
 				break;
 			case IID_BTN_OPTION:
 				iDialogType = DLG_TYPE_OPTION;

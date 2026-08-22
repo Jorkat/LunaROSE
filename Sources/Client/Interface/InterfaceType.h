@@ -65,6 +65,7 @@ DLG_TYPE_QUICKBAR_EXT,
 DLG_TYPE_MONSTER_DATABASE,
 DLG_TYPE_BAG_PREVIEW,
 DLG_TYPE_PET,
+DLG_TYPE_ACHIEVEMENT,
 DLG_TYPE_MAX
 };
 // *----------------------------------------------------------------* //

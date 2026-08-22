@@ -1196,6 +1196,12 @@
     <ClCompile Include="Interface\DLGs\CPetDLG.cpp">
       <Filter>Source Files\Interface\DLGs</Filter>
     </ClCompile>
+    <ClCompile Include="Interface\DLGs\CAchievementDLG.cpp">
+      <Filter>Source Files\Interface\DLGs</Filter>
+    </ClCompile>
+    <ClCompile Include="DiscordPresence.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CCamera.h">
@@ -2355,6 +2361,12 @@
     </ClInclude>
     <ClInclude Include="Interface\DLGs\CPetDLG.h">
       <Filter>Source Files\Interface\DLGs</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\DLGs\CAchievementDLG.h">
+      <Filter>Source Files\Interface\DLGs</Filter>
+    </ClInclude>
+    <ClInclude Include="DiscordPresence.h">
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

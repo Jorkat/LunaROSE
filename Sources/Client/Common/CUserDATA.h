@@ -270,24 +270,60 @@ public :
 } ;
 
 
-#define	BANKSLOT_TOTAL_SIZE		160
-struct tagBankData {
-	tagITEM		m_ItemLIST[	BANKSLOT_TOTAL_SIZE ];
-	__int64		m_i64ZULY;
-	void Init ()
+#define BANK_PAGE_SLOT_COUNT       40
+#define BANK_ACCOUNT_PAGE_COUNT    8
+
+#define BANKSLOT_ACCOUNT \
+	(BANK_PAGE_SLOT_COUNT * BANK_ACCOUNT_PAGE_COUNT)
+
+#define BANKSLOT_PLATINUM          40
+
+#define BANKSLOT_TOTAL_SIZE \
+	(BANKSLOT_ACCOUNT + BANKSLOT_PLATINUM)
+
+
+struct tagBankData
+{
+	tagITEM m_ItemLIST[BANKSLOT_TOTAL_SIZE];
+	__int64 m_i64ZULY;
+
+
+	void Init()
 	{
-		::ZeroMemory( m_ItemLIST,	sizeof(tagITEM)*BANKSLOT_TOTAL_SIZE );
+		::ZeroMemory(
+			m_ItemLIST,
+			sizeof(m_ItemLIST)
+		);
+
+		m_i64ZULY = 0;
 	}
 
-	short Get_EmptySlot (short nStartSlotNO);
-	short Add_ITEM(tagITEM &sITEM);
-	short Add_ITEM(short nSlotNO, tagITEM &sITEM);
-	short Sub_ITEM(short nSlotNO, tagITEM &sITEM);
-	void  Set_ITEM(short nSlotNO, tagITEM &sITEM)
+
+	short Get_EmptySlot(short nStartSlotNO);
+	short Add_ITEM(tagITEM& sITEM);
+	short Add_ITEM(short nSlotNO, tagITEM& sITEM);
+	short Sub_ITEM(short nSlotNO, tagITEM& sITEM);
+
+
+	void Set_ITEM(
+		short nSlotNO,
+		tagITEM& sITEM)
 	{
-		m_ItemLIST[ nSlotNO ] = sITEM;
+		if (nSlotNO < 0 ||
+			nSlotNO >= BANKSLOT_TOTAL_SIZE)
+		{
+			_ASSERT(
+				0 &&
+				"Invalid bank slot @tagBankData::Set_ITEM"
+			);
+
+			return;
+		}
+
+		m_ItemLIST[nSlotNO] =
+			sITEM;
 	}
-} ;
+};
 
 
 #define	MAX_WISH_ITEMS		30				// 구입 희망하는 찜 아이템 최대 갯수

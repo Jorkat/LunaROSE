@@ -7,155 +7,142 @@
 #include <assert.h>
 
 //-------------------------------------------------------------------------------------------------
-CMatLIST::CMatLIST (char *szNameTemplate) : CFileLIST<tagMATERIAL*>("MAT ")
-{	
-	m_NameTemplate.Set(szNameTemplate);	
+CMatLIST::CMatLIST(char* szNameTemplate) : CFileLIST<tagMATERIAL*>("MAT ", 128, 8192)
+{
+	m_NameTemplate.Set(szNameTemplate);
 }
 
-CMatLIST::~CMatLIST ()
+CMatLIST::~CMatLIST()
 {
-	this->Free ();
+	this->Free();
 }
 // "STB\\SYS_MATERIAL.STB"
-bool CMatLIST::Load (char *szSTBFile, char *szNameTemplate)
+bool CMatLIST::Load(char* szSTBFile, char* szNameTemplate)
 {
 	CGameSTB fSTB;
 
-	m_NameTemplate.Set (szNameTemplate);
+	m_NameTemplate.Set(szNameTemplate);
 
-	if ( fSTB.Open (szSTBFile) ) {
-		char *szFileName;
+	if (fSTB.Open(szSTBFile)) {
+		char* szFileName;
 
-		Alloc_FILES( fSTB.GetRowCount () );
+		Alloc_FILES(fSTB.GetRowCount());
 
-		for (short nI=0; nI<m_nDataCNT; nI++) {
+		for (short nI = 0; nI < m_nDataCNT; nI++) {
 			szFileName = fSTB.GetString(0, nI);
-			if ( szFileName ) {
-				tagMATERIAL *pMat;
+			if (szFileName) {
+				tagMATERIAL* pMat;
 
 				pMat = new tagMATERIAL;
 
-				pMat->m_nAlpha    = (short) fSTB.GetInteger(2, nI);	// IsAlpha
-				pMat->m_nTwoSide  = (short) fSTB.GetInteger(3, nI);	// Is2Side
-				switch( fSTB.GetInteger(1, nI) ) {					// IsLinkBone
-					case 1 :	pMat->m_hShader = g_GameDATA.m_hShader_nolit_skin;	break;
-					case 2 :	pMat->m_hShader = g_GameDATA.m_hShader_terrain;		break;
-					case 0 :	pMat->m_hShader = g_GameDATA.m_hShader_nolit;		break;
+				pMat->m_nAlpha = (short)fSTB.GetInteger(2, nI);	// IsAlpha
+				pMat->m_nTwoSide = (short)fSTB.GetInteger(3, nI);	// Is2Side
+				switch (fSTB.GetInteger(1, nI)) {					// IsLinkBone
+				case 1:	pMat->m_hShader = g_GameDATA.m_hShader_nolit_skin;	break;
+				case 2:	pMat->m_hShader = g_GameDATA.m_hShader_terrain;		break;
+				case 0:	pMat->m_hShader = g_GameDATA.m_hShader_nolit;		break;
 				}
 
-				pMat->m_RealFileName.Set( szFileName );
+				pMat->m_RealFileName.Set(szFileName);
 				this->Add_FILE(szFileName, nI, pMat);
 			}
 		}
 
-		fSTB.Close ();
+		fSTB.Close();
 		return true;
 	}
 
 	return false;
 }
-void CMatLIST::Free ()
+void CMatLIST::Free()
 {
-	#pragma message ("TODO:: CMatLIST::Free() SAFE_DELETE( pData->m_DATA ); --> " __FILE__)
+#pragma message ("TODO:: CMatLIST::Free() SAFE_DELETE( pData->m_DATA ); --> " __FILE__)
 
-	CFileLIST< tagMATERIAL* >::Free ();
+	CFileLIST< tagMATERIAL* >::Free();
 }
 
-bool CMatLIST::Load_FILE (tagFileDATA<tagMATERIAL*> *pData)
+bool CMatLIST::Load_FILE(tagFileDATA<tagMATERIAL*>* pData)
 {
-	char *szName = CStr::Printf (m_NameTemplate.Get(), pData->m_nTag);
+	char* szName = CStr::Printf(m_NameTemplate.Get(), pData->m_nTag);
 
-	_ASSERT( pData->m_DATA->m_hShader );
+	_ASSERT(pData->m_DATA->m_hShader);
 
-	pData->m_DATA->m_hMAT = ::loadColormapMaterial(szName, pData->m_DATA->m_hShader, pData->m_DATA->m_RealFileName.Get() );
-	if ( pData->m_DATA->m_hMAT ) 
+	pData->m_DATA->m_hMAT = ::loadColormapMaterial(szName, pData->m_DATA->m_hShader, pData->m_DATA->m_RealFileName.Get());
+	if (pData->m_DATA->m_hMAT)
 	{
-		if (0 == pData->m_DATA->m_nAlphaTest) 
+		if (0 == pData->m_DATA->m_nAlphaTest)
 		{
-			LogString ( LOG_DEBUG, "CMatLIST::Load_FILE[ %s / %s] donotuse_alphatest\n",
+			LogString(LOG_DEBUG, "CMatLIST::Load_FILE[ %s / %s] donotuse_alphatest\n",
 				pData->m_DATA->m_RealFileName.Get(), pData->m_FileName.Get());
 		}
 
-		::setMaterialUseAlpha		(pData->m_DATA->m_hMAT, pData->m_DATA->m_nAlpha);
-		::setMaterialUseTwoSide		(pData->m_DATA->m_hMAT, pData->m_DATA->m_nTwoSide);
-		::setMaterialUseAlphaTest	(pData->m_DATA->m_hMAT, pData->m_DATA->m_nAlphaTest);
-        ::setMaterialAlphaRef		(pData->m_DATA->m_hMAT, pData->m_DATA->m_nAlphaRef);
-        ::setMaterialUseSpecular	(pData->m_DATA->m_hMAT, pData->m_DATA->m_nSpecular);
-        ::setMaterialAlphaValue	(pData->m_DATA->m_hMAT, pData->m_DATA->m_fAlphaValue);
-        ::setMaterialGlow		(pData->m_DATA->m_hMAT, pData->m_DATA->m_nGlowType, pData->m_DATA->m_fGlowColor[0], pData->m_DATA->m_fGlowColor[1], pData->m_DATA->m_fGlowColor[2]);
-        ::setMaterialZTest			(pData->m_DATA->m_hMAT, pData->m_DATA->m_nZTest);
-        ::setMaterialZWrite			(pData->m_DATA->m_hMAT, pData->m_DATA->m_nZWrite);
-        ::setMaterialBlendType		(pData->m_DATA->m_hMAT, pData->m_DATA->m_nBlendType);
+		::setMaterialUseAlpha(pData->m_DATA->m_hMAT, pData->m_DATA->m_nAlpha);
+		::setMaterialUseTwoSide(pData->m_DATA->m_hMAT, pData->m_DATA->m_nTwoSide);
+		::setMaterialUseAlphaTest(pData->m_DATA->m_hMAT, pData->m_DATA->m_nAlphaTest);
+		::setMaterialAlphaRef(pData->m_DATA->m_hMAT, pData->m_DATA->m_nAlphaRef);
+		::setMaterialUseSpecular(pData->m_DATA->m_hMAT, pData->m_DATA->m_nSpecular);
+		::setMaterialAlphaValue(pData->m_DATA->m_hMAT, pData->m_DATA->m_fAlphaValue);
+		::setMaterialGlow(pData->m_DATA->m_hMAT, pData->m_DATA->m_nGlowType, pData->m_DATA->m_fGlowColor[0], pData->m_DATA->m_fGlowColor[1], pData->m_DATA->m_fGlowColor[2]);
+		::setMaterialZTest(pData->m_DATA->m_hMAT, pData->m_DATA->m_nZTest);
+		::setMaterialZWrite(pData->m_DATA->m_hMAT, pData->m_DATA->m_nZWrite);
+		::setMaterialBlendType(pData->m_DATA->m_hMAT, pData->m_DATA->m_nBlendType);
 
 		return true;
-	} else {
-		LogString ( LOG_DEBUG, "ERROR:: LoadMaterial:: %s \n", pData->m_DATA->m_RealFileName.Get());
+	}
+	else {
+		LogString(LOG_DEBUG, "ERROR:: LoadMaterial:: %s \n", pData->m_DATA->m_RealFileName.Get());
 	}
 
 	return false;
 }
-void CMatLIST::Free_FILE (tagFileDATA<tagMATERIAL*> *pData)
+void CMatLIST::Free_FILE(tagFileDATA<tagMATERIAL*>* pData)
 {
-	//LogString (LOG_DEBUG, "CMatLIST::Free_FILE[ %s / %s ] \n", pData->m_DATA->m_RealFileName.Get(), pData->m_FileName.Get() );
-	
-	if ( pData->m_DATA->m_hMAT ) 
+	if (pData->m_DATA->m_hMAT)
 	{
-		::unloadMaterial( pData->m_DATA->m_hMAT );
+		::unloadMaterial(pData->m_DATA->m_hMAT);
 		pData->m_DATA->m_hMAT = NULL;
 	}
 }
-void CMatLIST::Mem_FREE (tagFileDATA<tagMATERIAL*> *pData)
+void CMatLIST::Mem_FREE(tagFileDATA<tagMATERIAL*>* pData)
 {
-	SAFE_DELETE( pData->m_DATA );
+	SAFE_DELETE(pData->m_DATA);
 }
 
 //-------------------------------------------------------------------------------------------------
-/// @bug 파일이름으로 해쉬키를 생성해서.. 이미 테이블내에 존재하는지 서치해서
-///      만약 존재한다면 그 해쉬키를 리턴하는데.. 만약 중복된 해쉬키가 생성됬다면
-///      결과는 틀린것이다.
-///			
-///		 2003. 11. 25 아래부분 추가.
-///      	이미있는 파일과 입력 파일의 이름이 같다는걸 보증해야한다..
-///			if( !strcmp( szKeyName, pFindData->m_FileName.Get() ) )
-///				return HashKEY;
-
-t_HASHKEY CMatLIST::Add_MATERIAL (
-	char *szFileName,
+t_HASHKEY CMatLIST::Add_MATERIAL(
+	char* szFileName,
 	short nIsSkin, short nIsAlpha, short nIs2Side,
-	bool bTerrainMAT, char *szMatNameUseLightMap,
+	bool bTerrainMAT, char* szMatNameUseLightMap,
 	short nAlphaTest, short nAlphaRef, short nZTest,
 	short nZWrite, short nBlendType, short nSpecular, float fAlphaValue,
 	short nGlowType,
-	float * pfGlowColor
-	)
+	float* pfGlowColor
+)
 {
-	if ( (CVFSManager::GetSingleton()).IsExistFile( szFileName ) == false )	
-	{
-		char *szMSG = CStr::Printf ("ERROR Material File [%s] not found ... \n", szFileName);
-		// g_pCApp->ErrorBOX(szMSG, "ERROR", MB_OK);
-		LogString ( LOG_DEBUG, szMSG);
-		return 0;
-	}
-
 	HNODE		 hShader;
 	t_HASHKEY	 HashKEY;
-	char	    *szKeyName;
-	
-	if ( szMatNameUseLightMap ) {
+	char* szKeyName;
+
+	// Build the unique material key first.
+	// This lets us return immediately for materials that were already registered,
+	// without performing another VFS existence lookup.
+	if (szMatNameUseLightMap) {
 		szKeyName = szMatNameUseLightMap;
 
 		hShader = g_GameDATA.m_hShader_lightmap;
-	} else {
-		if ( pfGlowColor && nGlowType ) {
-			szKeyName = CStr::Printf ("%s_%d%d%d%d%4.3f%d<%4.3f,%4.3f,%4.3f>", szFileName, nIsSkin, nIsAlpha, nIs2Side, nSpecular, fAlphaValue, nGlowType, pfGlowColor[0], pfGlowColor[1], pfGlowColor[2]);
+	}
+	else {
+		if (pfGlowColor && nGlowType) {
+			szKeyName = CStr::Printf("%s_%d%d%d%d%4.3f%d<%4.3f,%4.3f,%4.3f>", szFileName, nIsSkin, nIsAlpha, nIs2Side, nSpecular, fAlphaValue, nGlowType, pfGlowColor[0], pfGlowColor[1], pfGlowColor[2]);
 		}
 		else {
-			szKeyName = CStr::Printf ("%s_%d%d%d%d%4.3f", szFileName, nIsSkin, nIsAlpha, nIs2Side, nSpecular, fAlphaValue);
+			szKeyName = CStr::Printf("%s_%d%d%d%d%4.3f", szFileName, nIsSkin, nIsAlpha, nIs2Side, nSpecular, fAlphaValue);
 		}
 
-		if ( bTerrainMAT ) {
+		if (bTerrainMAT) {
 			hShader = g_GameDATA.m_hShader_terrain;
-		} else {
+		}
+		else {
 			if (nSpecular) {
 				hShader = nIsSkin ? g_GameDATA.m_hShader_specular_skin : g_GameDATA.m_hShader_specular;
 			}
@@ -165,39 +152,47 @@ t_HASHKEY CMatLIST::Add_MATERIAL (
 		}
 	}
 
-	tagFileDATA< tagMATERIAL* > *pFindData;
+	tagFileDATA< tagMATERIAL* >* pFindData;
 	HashKEY = CStr::GetHASH(szKeyName);
-	pFindData = this->KEY_Find_DATA( HashKEY );
-	if ( pFindData ) 
+	pFindData = this->KEY_Find_DATA(HashKEY);
+
+	if (pFindData)
 	{
-		/// 이미있는 파일과 입력 파일의 이름이 같다는걸 보증해야한다..
-		if( !strcmpi( szKeyName, pFindData->m_FileName.Get() ) )
+		if (!strcmpi(szKeyName, pFindData->m_FileName.Get()))
 			return HashKEY;
-		
-		assert( 0 && "같은 키가 생성되서 문제가 생겼다." );		
+
+		assert(0 && "같은 키가 생성되서 문제가 생겼다.");
 	}
 
-	tagMATERIAL *pMat = new tagMATERIAL;
+	// Only brand-new materials need a VFS existence check.
+	if ((CVFSManager::GetSingleton()).IsExistFile(szFileName) == false)
+	{
+		char* szMSG = CStr::Printf("ERROR Material File [%s] not found ... \n", szFileName);
+		LogString(LOG_DEBUG, szMSG);
+		return 0;
+	}
+
+	tagMATERIAL* pMat = new tagMATERIAL;
+
 	// 같은 파일에 대해서 skin하고 nIsAlpha등이 틀릴경우가 있으므로..
-	pMat->m_RealFileName.Set( szFileName );
+	pMat->m_RealFileName.Set(szFileName);
 
 	HashKEY = this->Add_FILE(szKeyName, -1, pMat, false);
-	if ( 0 == HashKEY ) {
-		// 서로다른 파일이 같은 키를 갖고 있다...
-		_ASSERT( HashKEY );
+	if (0 == HashKEY) {
+		_ASSERT(HashKEY);
 		delete pMat;
 		return 0;
 	}
 
-	pMat->m_hShader    = hShader;
-	pMat->m_nAlpha     = nIsAlpha;
-	pMat->m_nTwoSide   = nIs2Side;
+	pMat->m_hShader = hShader;
+	pMat->m_nAlpha = nIsAlpha;
+	pMat->m_nTwoSide = nIs2Side;
 	pMat->m_nAlphaTest = nAlphaTest;
-	pMat->m_nAlphaRef  = nAlphaRef;
-	pMat->m_nZTest     = nZTest;
-	pMat->m_nZWrite    = nZWrite;
+	pMat->m_nAlphaRef = nAlphaRef;
+	pMat->m_nZTest = nZTest;
+	pMat->m_nZWrite = nZWrite;
 	pMat->m_nBlendType = nBlendType;
-	pMat->m_nSpecular  = nSpecular;
+	pMat->m_nSpecular = nSpecular;
 	pMat->m_fAlphaValue = fAlphaValue;
 	pMat->m_nGlowType = nGlowType;
 
@@ -218,17 +213,17 @@ t_HASHKEY CMatLIST::Add_MATERIAL (
 //-------------------------------------------------------------------------------------------------
 HNODE CMatLIST::IDX_HNODE(short nIndex)
 {
-	tagMATERIAL *pMat;
-	pMat = this->Get_DATAUseIDX( nIndex );
+	tagMATERIAL* pMat;
+	pMat = this->Get_DATAUseIDX(nIndex);
 
-	if ( pMat ) return pMat->m_hMAT;
+	if (pMat) return pMat->m_hMAT;
 	return NULL;
 }
 HNODE CMatLIST::KEY_HNODE(t_HASHKEY	HashKEY)
 {
-	tagMATERIAL *pMat;
-	pMat = this->Get_DATAUseKEY( HashKEY );
-	if ( pMat ) {
+	tagMATERIAL* pMat;
+	pMat = this->Get_DATAUseKEY(HashKEY);
+	if (pMat) {
 		return pMat->m_hMAT;
 	}
 
@@ -236,4 +231,3 @@ HNODE CMatLIST::KEY_HNODE(t_HASHKEY	HashKEY)
 }
 
 //-------------------------------------------------------------------------------------------------
-

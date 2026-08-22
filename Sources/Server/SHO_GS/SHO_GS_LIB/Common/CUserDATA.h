@@ -498,21 +498,22 @@ public :
 
 // sizeof(tagITME) = 6+8 = 14
 // 14 * 40 * 4 = 2240
-//#ifdef	__INC_PLATINUM
-	#define	BANKSLOT_JPN_DEFAULT	40
-	#define	BANKSLOT_JPN_EXTRA		120
+#define BANKSLOT_JPN_DEFAULT    40
+#define BANKSLOT_JPN_EXTRA      120
 
-	#define	BANKSLOT_DEFAULT		90
-	#define	BANKSLOT_ADDON			30
-	#define	BANKSLOT_PLATINUM		40
-//#else
-//	#define	BANKSLOT_DEFAULT		90
-//	#define	BANKSLOT_ADDON			0
-//	#define	BANKSLOT_PLATINUM		0
-//#endif
-#define	BANKSLOT_TOTAL			( BANKSLOT_DEFAULT+BANKSLOT_ADDON+BANKSLOT_PLATINUM )
+#define BANK_PAGE_SLOT_COUNT    40
+#define BANK_ACCOUNT_PAGE_COUNT 8
 
-#define	BANKSLOT_PLATINUM_0		( BANKSLOT_DEFAULT+BANKSLOT_ADDON )
+#define BANKSLOT_ACCOUNT        ( BANK_PAGE_SLOT_COUNT * BANK_ACCOUNT_PAGE_COUNT )
+#define BANKSLOT_PLATINUM       40
+
+#define BANKSLOT_PLATINUM_0     BANKSLOT_ACCOUNT
+#define BANKSLOT_TOTAL          ( BANKSLOT_ACCOUNT + BANKSLOT_PLATINUM )
+
+// Temporary compatibility with old bank code.
+// We remove/clean these later.
+#define BANKSLOT_DEFAULT        BANKSLOT_ACCOUNT
+#define BANKSLOT_ADDON          0
 /**
  * \ingroup SHO_GS_LIB
  * \class	tagSkillAbility
@@ -716,9 +717,18 @@ public :
 	}
 	//int GetCur_DropRATE()			{	return  ( GetPassiveSkillValue( AT_PSV_DROP_RATE ) + m_iAddValue[ AT_DROP_RATE ] );	}	// 드롭 확률
 	int	  GetCur_DropRATE()			{	return  m_iDropRATE;	}	// 드롭 확률
-	void  Cal_DropRATE ()	// 드롭 확률		
+	void Cal_DropRATE()
 	{
-		m_iDropRATE = GetPassiveSkillValue( AT_PSV_DROP_RATE ) + m_iAddValue[ AT_DROP_RATE ] + (short)(m_iAddValue[ AT_DROP_RATE ]*GetPassiveSkillRate( AT_PSV_DROP_RATE )/100.f);	
+		int iPassiveDropRate = GetPassiveSkillValue(AT_PSV_DROP_RATE);
+
+		m_iDropRATE =
+			(int)(iPassiveDropRate * 1.5f)
+			+ m_iAddValue[AT_DROP_RATE]
+			+ (short)(
+				m_iAddValue[AT_DROP_RATE]
+				* GetPassiveSkillRate(AT_PSV_DROP_RATE)
+				/ 100.f
+				);
 	}
 
 	int	  GetMax_SummonCNT()		{	return	( 50+GetPassiveSkillValue( AT_PSV_SUMMON_MOB_CNT ) );						}	// 최대 소환 가능 몹 개수

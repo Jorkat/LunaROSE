@@ -4,6 +4,7 @@
 #include "../../tgamectrl/tdialog.h"
 #include "../gamecommon/IObserver.h"
 #include "subclass/CSlot.h"
+#include <string>
 
 class CItem;
 
@@ -31,6 +32,13 @@ public:
 	virtual void RefreshDlg();
 	virtual void SetInterfacePos_After();
 
+	void ShowAchievementPopup(
+		const char* pszTitle,
+		int iIconModule,
+		int iIconID,
+		const char* pszRewardTitle
+	);
+
 	void		SetMaxView(bool bIsMax = true);
 	void		SetMinView();
 	bool		GetIsMaxView();
@@ -53,6 +61,17 @@ private:
 	CSlot	m_Slot;							/// 장착된 무기에 대한 아이콘이 들어갈 슬롯
 	CItem*	m_pRepresentBullet;				/// 장착된 무기에 대한 소모탄
 	bool	m_bIsMaxView;					/// 확대 or 축소
+
+	bool        m_bAchievementPopupVisible;
+	DWORD       m_dwAchievementPopupStartTime;
+
+	std::string m_strAchievementPopupTitle;
+	int m_iAchievementPopupIconModule;
+	int m_iAchievementPopupIconID;
+	std::string m_strAchievementPopupRewardTitle;
+
+
+	void DrawAchievementPopup();
 
 };
 #endif

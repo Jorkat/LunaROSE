@@ -51,6 +51,7 @@ $Header: /Client/Network/RecvPACKET.cpp 690   05-10-27 10:18a Choo0219 $
 #include "../interface/dlgs/CCommDlg.h"
 #include "../interface/icon/ciconitem.h"
 #include "../Interface/CItemLink.h"
+#include "../Interface/DLGs/CAchievementDlg.h"
 
 #include "../interface/command/CTCmdHotExec.h"
 #include "../interface/command/CTCmdNumberInput.h"
@@ -528,7 +529,6 @@ void CRecvPACKET::Recv_gsv_INIT_DATA ()
 {
 	m_pRecvPacket->m_gsv_INIT_DATA.m_iRandomSEED;
 	m_pRecvPacket->m_gsv_INIT_DATA.m_wRandomINDEX;
-	g_itMGR.AppendChatMsg("Welcome to LunaROSE.",IT_MGR::CHAT_TYPE_SYSTEM, D3DCOLOR_ARGB(255, 100, 255, 100));
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -575,6 +575,8 @@ void CRecvPACKET::Recv_wsv_MOVE_SERVER ()
 }
 
 //-------------------------------------------------------------------------------------------------
+
+
 void CRecvPACKET::Recv_gsv_JOIN_ZONE ()
 {
 	if( !g_pAVATAR )
@@ -705,6 +707,8 @@ void CRecvPACKET::Recv_gsv_JOIN_ZONE ()
 		g_pCApp->SetCaption(
 			szCaption
 		);
+
+		
 	}
 }
 
@@ -718,34 +722,34 @@ void CRecvPACKET::Recv_gsv_REVIVE_REPLY ()
 			g_pAVATAR->m_nReviveZoneNO = m_pRecvPacket->m_gsv_REVIVE_REPLY.m_nZoneNO;
 	}
 }
-void CRecvPACKET::Recv_gsv_SET_VAR_REPLY ()
+void CRecvPACKET::Recv_gsv_SET_VAR_REPLY()
 {
-	if( !g_pAVATAR )
+	if (!g_pAVATAR)
 		return;
 
-	if ( m_pRecvPacket->m_gsv_SET_VAR_REPLY.m_btVarTYPE & REPLY_GSV_SET_VAR_FAIL_BIT ) {
+	if (m_pRecvPacket->m_gsv_SET_VAR_REPLY.m_btVarTYPE & REPLY_GSV_SET_VAR_FAIL_BIT) {
 		// TODO:: 변수 설정 오류 !!!
 		return;
 	}
 
 	int iValue = m_pRecvPacket->m_gsv_SET_VAR_REPLY.m_iValue;
-	switch( m_pRecvPacket->m_gsv_SET_VAR_REPLY.m_btVarTYPE ) 
+	switch (m_pRecvPacket->m_gsv_SET_VAR_REPLY.m_btVarTYPE)
 	{
-	case SV_SEX		:	return g_pAVATAR->Set_SEX ( iValue );		
-	case SV_CLASS	:	return g_pAVATAR->Set_JOB ( iValue );
-	case SV_UNION	:	return g_pAVATAR->Set_UNION ( iValue );
-	case SV_RANK	:	return g_pAVATAR->Set_RANK ( iValue );
-	case SV_FAME	:	return g_pAVATAR->Set_FAME ( iValue );
+	case SV_SEX:	return g_pAVATAR->Set_SEX(iValue);
+	case SV_CLASS:	return g_pAVATAR->Set_JOB(iValue);
+	case SV_UNION:	return g_pAVATAR->Set_UNION(iValue);
+	case SV_RANK:	return g_pAVATAR->Set_RANK(iValue);
+	case SV_FAME:	return g_pAVATAR->Set_FAME(iValue);
 
-	case SV_STR		:	return g_pAVATAR->Set_STR ( iValue );
-	case SV_DEX		:	return g_pAVATAR->Set_DEX ( iValue );
-	case SV_INT		:	return g_pAVATAR->Set_INT ( iValue );
-	case SV_CON		:	return g_pAVATAR->Set_CON ( iValue );
-	case SV_CHA		:	return g_pAVATAR->Set_CHARM ( iValue );
-	case SV_SEN		:	return g_pAVATAR->Set_SENSE ( iValue );
+	case SV_STR:	return g_pAVATAR->Set_STR(iValue);
+	case SV_DEX:	return g_pAVATAR->Set_DEX(iValue);
+	case SV_INT:	return g_pAVATAR->Set_INT(iValue);
+	case SV_CON:	return g_pAVATAR->Set_CON(iValue);
+	case SV_CHA:	return g_pAVATAR->Set_CHARM(iValue);
+	case SV_SEN:	return g_pAVATAR->Set_SENSE(iValue);
 
-	case SV_LEVEL	:	return g_pAVATAR->Set_LEVEL ( iValue );
-	case SV_EXP		:	return g_pAVATAR->Set_EXP ( iValue );
+	case SV_LEVEL:	return g_pAVATAR->Set_LEVEL(iValue);
+	case SV_EXP:	return g_pAVATAR->Set_EXP(iValue);
 
 	}
 }
@@ -2609,16 +2613,19 @@ void CRecvPACKET::Recv_gsv_SETEXP ()
 			/// 경험치 깍일 경우에는 출력안함...
 			/// 리졀렉션 등의 스킬로 부활할경우 경험치 패널티 때문에.. 이전경험치가 더 클수 있다
 			/// 결국 lDiff 가 음수가 될수 있다...( 버그로 인한 - 는 없다는 가정.. )
-		}else
+		}
+		else
 		{
 			/// lDiff의 경험치를 획득했다... 메세지출력..
 			char szMsg[256];
-			sprintf( szMsg, STR_GET_EXP, lDiff );
-			g_itMGR.AppendChatMsg( szMsg, IT_MGR::CHAT_TYPE_SYSTEM );	
+			__int64 lNeedEXP = g_pAVATAR->Get_NeedEXP(g_pAVATAR->Get_LEVEL());
+			float fPercent = (lNeedEXP > 0) ? (float)((double)lDiff / (double)lNeedEXP * 100.0) : 0.0f;
+			sprintf(szMsg, "You have earned %d (%.2f%%) experience points.", (int)lDiff, fPercent);
+			g_itMGR.AppendChatMsg(szMsg, IT_MGR::CHAT_TYPE_SYSTEM);
 
-			g_pAVATAR->SetCur_EXP( m_pRecvPacket->m_gsv_SETEXP.m_lCurEXP );				
+			g_pAVATAR->SetCur_EXP(m_pRecvPacket->m_gsv_SETEXP.m_lCurEXP);
 			/// 스태미너도 타이밍때문에.. 따로 처리하기로 했다.. 2005/1/19
-			g_pAVATAR->SetCur_STAMINA( m_pRecvPacket->m_gsv_SETEXP.m_nCurSTAMINA );
+			g_pAVATAR->SetCur_STAMINA(m_pRecvPacket->m_gsv_SETEXP.m_nCurSTAMINA);
 		}
 	}else
 	{
@@ -2663,23 +2670,47 @@ void CRecvPACKET::Recv_gsv_LEVELUP ()
 				return;
 
 
-			__int64 lDiffExp = g_pAVATAR->Get_NeedEXP( g_pAVATAR->Get_LEVEL() )+ m_pRecvPacket->m_gsv_LEVELUP.m_lCurEXP - g_GameDATA.m_iReceivedAvatarEXP ;
+			__int64 lOldLevel = g_pAVATAR->Get_LEVEL();									/// level vóór deze levelup
+			int     nNewLevel = m_pRecvPacket->m_gsv_LEVELUP.m_nCurLevel;
+			__int64 lOldCurEXP = g_GameDATA.m_iReceivedAvatarEXP;							/// EXP binnen het oude level, vóór deze gain
+			__int64 lNewCurEXP = m_pRecvPacket->m_gsv_LEVELUP.m_lCurEXP;					/// EXP binnen het nieuwe level
+
+			__int64 lDiffExp = g_pAVATAR->Get_NeedEXP(lOldLevel) + lNewCurEXP - g_GameDATA.m_iReceivedAvatarEXP;
 
 			char szMsg[256];
-			sprintf( szMsg, STR_GET_EXP, lDiffExp );
-			g_itMGR.AppendChatMsg( szMsg, IT_MGR::CHAT_TYPE_SYSTEM );
+
+			/// Correct percentage over meerdere levels heen:
+			/// (restant oude level) + (volledig doorlopen levels × 100%) + (voortgang nieuwe level)
+			/// = nLevelsGained*100 - oudPercent + nieuwPercent
+			int    nLevelsGained = nNewLevel - (int)lOldLevel;
+			__int64 lNeedEXP_Old = g_pAVATAR->Get_NeedEXP(lOldLevel);
+			__int64 lNeedEXP_New = g_pAVATAR->Get_NeedEXP(nNewLevel);
+
+			float fOldPercent = (lNeedEXP_Old > 0) ? (float)((double)lOldCurEXP / (double)lNeedEXP_Old * 100.0) : 0.0f;
+			float fNewPercent = (lNeedEXP_New > 0) ? (float)((double)lNewCurEXP / (double)lNeedEXP_New * 100.0) : 0.0f;
+
+			float fPercent = (float)(nLevelsGained * 100.0) - fOldPercent + fNewPercent;
+
+			sprintf(szMsg, "You have earned %d (%.2f%%) experience points.", (int)lDiffExp, fPercent);
+			g_itMGR.AppendChatMsg(szMsg, IT_MGR::CHAT_TYPE_SYSTEM);
 
 
 			// 내가 레벨업 했다.
 			g_pAVATAR->m_GrowAbility.m_lPenalEXP = 0;
 			g_pAVATAR->Set_LEVEL( m_pRecvPacket->m_gsv_LEVELUP.m_nCurLevel );
 			g_pAVATAR->Set_EXP  ( m_pRecvPacket->m_gsv_LEVELUP.m_lCurEXP );			
+
+			int old_bonuspoint = g_pAVATAR->Get_BonusPOINT();
+			int new_bonuspoint = m_pRecvPacket->m_gsv_LEVELUP.m_nBonusPoint;
+			if (old_bonuspoint != new_bonuspoint)
+				g_itMGR.AppendChatMsg(CStr::Printf("You have gained %d Stat Points.", new_bonuspoint - old_bonuspoint), IT_MGR::CHAT_TYPE_SYSTEM, D3DCOLOR_ARGB( 255, 49, 232, 75 ));
+
 			g_pAVATAR->Set_BonusPOINT( m_pRecvPacket->m_gsv_LEVELUP.m_nBonusPoint );
 
 			int old_skillpoint = g_pAVATAR->Get_SkillPOINT();
 			int new_skillpoint = m_pRecvPacket->m_gsv_LEVELUP.m_nSkillPoint;
 			if( old_skillpoint != new_skillpoint )
-				g_itMGR.AppendChatMsg( CStr::Printf(STR_EARN_SP, new_skillpoint - old_skillpoint ), IT_MGR::CHAT_TYPE_SYSTEM ,D3DCOLOR_ARGB( 255,255,0,0 ));
+				g_itMGR.AppendChatMsg(CStr::Printf("You have gained %d Skill Points.", new_skillpoint - old_skillpoint), IT_MGR::CHAT_TYPE_SYSTEM, D3DCOLOR_ARGB(255, 49, 232, 75));
 
 			g_pAVATAR->Set_SkillPOINT( m_pRecvPacket->m_gsv_LEVELUP.m_nSkillPoint );
 
@@ -2748,88 +2779,83 @@ void CRecvPACKET::Recv_gsv_CHANGE_SKIN ()
 //-------------------------------------------------------------------------------------------------
 /// m_pRecvPacket->m_gsv_EQUIP_ITEM.m_nEquipIndex 가 인벤토리 슬롯 넘버가 넘어온다..
 /// @bug 이동속도 체크하라..
-void CRecvPACKET::Recv_gsv_EQUIP_ITEM ()
+void CRecvPACKET::Recv_gsv_EQUIP_ITEM()
 {
-	CObjAVT *pCHAR = g_pObjMGR->Get_ClientCharAVT( m_pRecvPacket->m_gsv_EQUIP_ITEM.m_wObjectIDX, false );
-	if ( pCHAR ) 
-	{	
-		short nBodyPart = CInventory::GetBodyPartByEquipSlot( m_pRecvPacket->m_gsv_EQUIP_ITEM.m_nEquipIndex );
-
-		if( nBodyPart == MAX_EQUIP_IDX )
-		{
-			_ASSERT( 0 && "nBodyPart == MAX_EQUIP_IDX" );
-			return;
-		}
+	CObjAVT* pCHAR = g_pObjMGR->Get_ClientCharAVT(m_pRecvPacket->m_gsv_EQUIP_ITEM.m_wObjectIDX, false);
+	if (pCHAR)
+	{
+		short nBodyPart = CInventory::GetBodyPartByEquipSlot(m_pRecvPacket->m_gsv_EQUIP_ITEM.m_nEquipIndex);
 
 		short nEquipItemNO = m_pRecvPacket->m_gsv_EQUIP_ITEM.m_PartITEM.m_nItemNo;
 
 
-		if( nBodyPart == BODY_PART_WEAPON_R || nBodyPart == BODY_PART_WEAPON_L )
-		{			
-			if( nBodyPart == BODY_PART_WEAPON_R ) 
+		if (nBodyPart == BODY_PART_WEAPON_R || nBodyPart == BODY_PART_WEAPON_L)
+		{
+			if (nBodyPart == BODY_PART_WEAPON_R)
 			{
 				//	short nWeaponTYPE = WEAPON_TYPE( m_pRecvPacket->m_gsv_EQUIP_ITEM.m_nItemNO );
-				short nWeaponTYPE = WEAPON_TYPE( nEquipItemNO );
+				short nWeaponTYPE = WEAPON_TYPE(nEquipItemNO);
 
-				if ( nWeaponTYPE >= 221 && nWeaponTYPE <= 255 ) {
+				if (nWeaponTYPE >= 221 && nWeaponTYPE <= 255) {
 					// 양손검 : 221 ~
 					// 원거리 : 231 ~
 					// 마법무기 : 241 ~
 					// 카트르계열 : 251 ~
-					if ( nWeaponTYPE != 242 ) 
+					if (nWeaponTYPE != 242)
 					{
 						// 양손 무기면 왼손의 무기를 삭제...
-						if( pCHAR->Get_L_WEAPON() != 0 )
+						if (pCHAR->Get_L_WEAPON() != 0)
 						{
-							pCHAR->SetPartITEM( BODY_PART_WEAPON_L, 0 );
+							pCHAR->SetPartITEM(BODY_PART_WEAPON_L, 0);
 							pCHAR->ClearLWeaponSkillEffect();
 						}
 					} // else ( 242 한손 마법 도구 )					
 				}
 
-				pCHAR->SetChangeWeaponR( nEquipItemNO );
+				pCHAR->SetChangeWeaponR(nEquipItemNO);
 				pCHAR->ClearRWeaponSkillEffect();
-			} else
-				if( nBodyPart == BODY_PART_WEAPON_L )
+			}
+			else
+				if (nBodyPart == BODY_PART_WEAPON_L)
 				{
-					pCHAR->SetChangeWeaponL( nEquipItemNO );	
+					pCHAR->SetChangeWeaponL(nEquipItemNO);
 					pCHAR->ClearLWeaponSkillEffect();
 				}
 
-				pCHAR->SetUpdateMotionFlag( true );
+			pCHAR->SetUpdateMotionFlag(true);
 		}
 
-		if( nBodyPart < MAX_BODY_PART )///2004 / 2 / 2 :nAvy추가 - 반지,목걸이, 귀걸이의 경우는 없다.
+		if (nBodyPart < MAX_BODY_PART)///2004 / 2 / 2 :nAvy추가 - 반지,목걸이, 귀걸이의 경우는 없다.
 		{
-			pCHAR->SetPartITEM( nBodyPart, nEquipItemNO );			
+			pCHAR->SetPartITEM(nBodyPart, nEquipItemNO);
+
+			// 등급, 보석번호 포함...
+			pCHAR->SetPartITEM(nBodyPart, m_pRecvPacket->m_gsv_EQUIP_ITEM.m_PartITEM);
 		}
 
-		// 등급, 보석번호 포함...
-		pCHAR->SetPartITEM( nBodyPart, m_pRecvPacket->m_gsv_EQUIP_ITEM.m_PartITEM );
-
-		if( !pCHAR->IsPersonalStoreMode() )
-			pCHAR->Update ();		
+		if (!pCHAR->IsPersonalStoreMode())
+			pCHAR->Update();
 
 
 		/// 속도가 변했다면 속도 세팅
-		if ( m_pRecvPacket->m_HEADER.m_nSize == ( sizeof( gsv_EQUIP_ITEM ) + sizeof(short) ) )
+		if (m_pRecvPacket->m_HEADER.m_nSize == (sizeof(gsv_EQUIP_ITEM) + sizeof(short)))
 		{
-			if( pCHAR->IsUSER() )
+			if (pCHAR->IsUSER())
 			{
-				((CObjAVT*)pCHAR)->SetOri_RunSPEED( m_pRecvPacket->m_gsv_EQUIP_ITEM.m_nRunSPEED[0] );
+				((CObjAVT*)pCHAR)->SetOri_RunSPEED(m_pRecvPacket->m_gsv_EQUIP_ITEM.m_nRunSPEED[0]);
 			}
 		}
 
 
 		/// if pCHAR is my avatar, update ability
-		if( pCHAR->IsA( OBJ_USER ) )
+		if (pCHAR->IsA(OBJ_USER))
 		{
 			((CObjUSER*)pCHAR)->UpdateAbility();
 		}
 
 #ifndef	__VIRTUAL_SERVER
 		// 서버에서 받은 이동 속도 적용..
-		pCHAR->SetOri_RunSPEED( m_pRecvPacket->m_gsv_EQUIP_ITEM.m_nRunSPEED[0] );
+		pCHAR->SetOri_RunSPEED(m_pRecvPacket->m_gsv_EQUIP_ITEM.m_nRunSPEED[0]);
 		pCHAR->Update_SPEED();
 #endif
 
@@ -3284,6 +3310,48 @@ void CRecvPACKET::Recv_gsv_NO_EXPERIENCE_STATUS()
 	}
 }
 
+void CRecvPACKET::Recv_gsv_ACHIEVEMENT_UPDATE()
+{
+	gsv_ACHIEVEMENT_UPDATE* pPacket =
+		&m_pRecvPacket->
+		m_gsv_ACHIEVEMENT_UPDATE;
+
+	const bool bCompleted =
+		pPacket->m_btCompleted != 0;
+
+	const bool bShowPopup =
+		pPacket->m_btShowPopup != 0;
+
+	StorePendingAchievementProgress(
+		pPacket->m_iAchievementID,
+		pPacket->m_iCurrent,
+		bCompleted,
+		bShowPopup
+	);
+
+	if (bShowPopup &&
+		g_pAVATAR != NULL)
+	{
+		SE_Achievement(
+			g_pAVATAR->Get_INDEX()
+		);
+	}
+
+	CTDialog* pDlg =
+		g_itMGR.FindDlg(
+			DLG_TYPE_ACHIEVEMENT
+		);
+
+	if (pDlg == NULL)
+		return;
+
+	CAchievementDlg* pAchievementDlg =
+		(CAchievementDlg*)pDlg;
+
+	pAchievementDlg->
+		EnsureAchievementsLoaded();
+}
+
 //-------------------------------------------------------------------------------------------------
 /// 1.7 몹이 드랍하는 아이템은 데미지에 붙어서 온다. 이 패킷은 내가 떨어뜨리거나, 다른 아바타가 떨어뜨렸을때 옴.
 void CRecvPACKET::Recv_gsv_ADD_FIELDITEM ()
@@ -3366,8 +3434,13 @@ void CRecvPACKET::Recv_gsv_GET_FIELDITEM_REPLY ()
 
 				if (item.IsEnableDupCNT())
 				{
-					uiQuantity =
-						(unsigned int)item.GetQuantity();
+					// pITEM is still the item on the ground and therefore
+					// contains the amount that was actually picked up.
+					if (pITEM != NULL)
+					{
+						uiQuantity =
+							(unsigned int)pITEM->m_ITEM.GetQuantity();
+					}
 
 					if (uiQuantity == 0)
 						uiQuantity = 1;
@@ -3472,8 +3545,9 @@ void CRecvPACKET::Recv_gsv_TELEPORT_REPLY ()
 		if( ZONE_PLANET_NO( m_pRecvPacket->m_gsv_TELEPORT_REPLY.m_nZoneNO ) != 8 &&
 			ZONE_PLANET_NO( g_pTerrain->GetZoneNO() ) != 8 )
 		{
-			CGameStateMovePlanet::m_iTargetPlanet = m_pRecvPacket->m_gsv_TELEPORT_REPLY.m_nZoneNO;
-			CGame::GetInstance().ChangeState( CGame::GS_MOVEPLANET );
+			//CGameStateMovePlanet::m_iTargetPlanet = m_pRecvPacket->m_gsv_TELEPORT_REPLY.m_nZoneNO;
+			//CGame::GetInstance().ChangeState( CGame::GS_MOVEPLANET );
+			CGame::GetInstance().ChangeState(CGame::GS_WARP);
 		}else			
 		{
 			/// 아지트로 혹은 아지트로부터의 이동에는 컷신 없음..
@@ -4925,50 +4999,177 @@ void CRecvPACKET::Recv_gsv_CREATE_ITEM_REPLY()
 //-------------------------------------------------------------------------------------------------
 void CRecvPACKET::Recv_gsv_BANK_LIST_REPLY()
 {
-	if( !g_pAVATAR )
+	if (!g_pAVATAR)
 		return;
 
-	switch( m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_btREPLY )
+	switch (m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_btREPLY)
 	{
 	case BANK_REPLY_INIT_DATA:
+	{
+		// Eerste Account Storage packet:
+		// bestaande bankdata client-side leegmaken.
+		g_pAVATAR->InitBank();
+
+		for (
+			BYTE bt = 0;
+			bt < m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT;
+			++bt
+			)
 		{
-			g_pAVATAR->InitBank();///
-			for( BYTE bt = 0; bt < m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT;++bt )
-				g_pAVATAR->SetBankItem(  m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_sInvITEM[bt].m_btInvIDX, 
-				m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_sInvITEM[bt].m_ITEM);
+			g_pAVATAR->SetBankItem(
+				m_pRecvPacket
+				->m_gsv_BANK_LIST_REPLY
+				.m_sBankITEM[bt]
+				.m_nBankIDX,
 
-			///은행에 보관된 돈정보가 붙어 있을때
-			short Not_IncludeMoneyPacketSize = sizeof( gsv_BANK_LIST_REPLY ) + sizeof(tag_SET_INVITEM) * m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT;
-
-			if( m_pRecvPacket->m_HEADER.m_nSize  == Not_IncludeMoneyPacketSize + 8 )
-			{
-				__int64* money = (__int64*)Packet_GetDataPtr( m_pRecvPacket, Not_IncludeMoneyPacketSize, sizeof(__int64) );
-				CBank::GetInstance().SetMoney( *money );
-			}
+				m_pRecvPacket
+				->m_gsv_BANK_LIST_REPLY
+				.m_sBankITEM[bt]
+				.m_ITEM
+			);
 		}
+
+		// Alleen BANK_REPLY_INIT_DATA kan de opgeslagen Zuly bevatten.
+		short Not_IncludeMoneyPacketSize =
+			sizeof(gsv_BANK_LIST_REPLY) +
+			sizeof(tag_SET_BANKITEM) *
+			m_pRecvPacket
+			->m_gsv_BANK_LIST_REPLY
+			.m_btItemCNT;
+
+		if (
+			m_pRecvPacket->m_HEADER.m_nSize ==
+			Not_IncludeMoneyPacketSize + sizeof(__int64)
+			)
+		{
+			__int64* pMoney =
+				(__int64*)Packet_GetDataPtr(
+					m_pRecvPacket,
+					Not_IncludeMoneyPacketSize,
+					sizeof(__int64)
+				);
+
+			if (pMoney)
+				CBank::GetInstance().SetMoney(*pMoney);
+		}
+	}
+
+	// Bewust geen break.
+	// INIT_DATA opent net zoals vroeger de inventory + bank dialogs.
+
 	case BANK_REPLY_SHOW_DATA:
-		g_itMGR.OpenDialog( DLG_TYPE_ITEM, false );
-		g_itMGR.OpenDialog( DLG_TYPE_BANK ,false );
+	{
+		g_itMGR.OpenDialog(
+			DLG_TYPE_ITEM,
+			false
+		);
+
+		g_itMGR.OpenDialog(
+			DLG_TYPE_BANK,
+			false
+		);
+
 		break;
-	case BANK_REPLY_PLATINUM:///INIT_DATA보다 나중에 와야된다.
+	}
+
+
+	case BANK_REPLY_ACCOUNT_DATA:
+	{
+		// Extra Account Storage packet.
+		//
+		// ZEER BELANGRIJK:
+		// hier GEEN InitBank(), anders zouden eerder
+		// ontvangen Account chunks opnieuw gewist worden.
+
+		for (
+			BYTE bt = 0;
+			bt < m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT;
+			++bt
+			)
 		{
-			for( BYTE bt = 0; bt < m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT;++bt )
-				g_pAVATAR->SetBankItem(  m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_sInvITEM[bt].m_btInvIDX, 
-				m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_sInvITEM[bt].m_ITEM);
+			g_pAVATAR->SetBankItem(
+				m_pRecvPacket
+				->m_gsv_BANK_LIST_REPLY
+				.m_sBankITEM[bt]
+				.m_nBankIDX,
+
+				m_pRecvPacket
+				->m_gsv_BANK_LIST_REPLY
+				.m_sBankITEM[bt]
+				.m_ITEM
+			);
 		}
+
 		break;
-	case BANK_REPLY_NEED_PASSWORD:// 창고 비번이 필요..
-		g_itMGR.OpenMsgBox(STR_BANK_REPLY_NEED_PASSWORD);
+	}
+
+
+	case BANK_REPLY_PLATINUM:
+	{
+		// Premium packet moet na INIT_DATA komen.
+		for (
+			BYTE bt = 0;
+			bt < m_pRecvPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT;
+			++bt
+			)
+		{
+			g_pAVATAR->SetBankItem(
+				m_pRecvPacket
+				->m_gsv_BANK_LIST_REPLY
+				.m_sBankITEM[bt]
+				.m_nBankIDX,
+
+				m_pRecvPacket
+				->m_gsv_BANK_LIST_REPLY
+				.m_sBankITEM[bt]
+				.m_ITEM
+			);
+		}
+
 		break;
-	case BANK_REPLY_CHANGED_PASSWORD:// 창고 비번이 변경됐음
-		g_itMGR.OpenMsgBox(STR_BANK_REPLY_CHANGED_PASSWORD);
+	}
+
+
+	case BANK_REPLY_NEED_PASSWORD:
+	{
+		g_itMGR.OpenMsgBox(
+			STR_BANK_REPLY_NEED_PASSWORD
+		);
+
 		break;
-	case BANK_REPLY_INVALID_PASSWORD:// 창고 비번이 틀림
-		g_itMGR.OpenMsgBox(STR_BANK_REPLY_INVALID_PASSWORD);
+	}
+
+
+	case BANK_REPLY_CHANGED_PASSWORD:
+	{
+		g_itMGR.OpenMsgBox(
+			STR_BANK_REPLY_CHANGED_PASSWORD
+		);
+
 		break;
-	case BANK_REPLY_CLEARED_PASSWORD:// 창고 비번 삭제됨
-		g_itMGR.OpenMsgBox( STR_BANK_REPLY_CLEARED_PASSWORD);
+	}
+
+
+	case BANK_REPLY_INVALID_PASSWORD:
+	{
+		g_itMGR.OpenMsgBox(
+			STR_BANK_REPLY_INVALID_PASSWORD
+		);
+
 		break;
+	}
+
+
+	case BANK_REPLY_CLEARED_PASSWORD:
+	{
+		g_itMGR.OpenMsgBox(
+			STR_BANK_REPLY_CLEARED_PASSWORD
+		);
+
+		break;
+	}
+
+
 	default:
 		break;
 	}

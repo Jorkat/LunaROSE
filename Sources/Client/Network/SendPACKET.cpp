@@ -1701,7 +1701,13 @@ void CSendPACKET::Send_cli_ITEM_RESULT_REPORT( BYTE btREPORT, BYTE btItemType, s
 	Send_PACKET( m_pSendPacket );
 }
 //-------------------------------------------------------------------------------------------------
-void CSendPACKET::Send_cli_MOVE_ITEM( BYTE btMoveTYPE,BYTE btFromIDX,tagITEM& MoveITEM,bool bPlatinum  )
+void CSendPACKET::Send_cli_MOVE_ITEM(
+	BYTE btMoveTYPE,
+	short nFromIDX,
+	tagITEM& MoveITEM,
+	bool bPlatinum,
+	short nToIDX
+)
 {
 
 	if(CCountry::GetSingleton().IsJapan())
@@ -1716,7 +1722,11 @@ void CSendPACKET::Send_cli_MOVE_ITEM( BYTE btMoveTYPE,BYTE btFromIDX,tagITEM& Mo
 	m_pSendPacket->m_HEADER.m_wType = CLI_MOVE_ITEM;
 	m_pSendPacket->m_HEADER.m_nSize = sizeof( cli_MOVE_ITEM );
 	m_pSendPacket->m_cli_MOVE_ITEM.m_btMoveTYPE = btMoveTYPE;
-	m_pSendPacket->m_cli_MOVE_ITEM.m_btFromIDX  = btFromIDX;
+	m_pSendPacket->m_cli_MOVE_ITEM.m_nFromIDX =
+		nFromIDX;
+
+	m_pSendPacket->m_cli_MOVE_ITEM.m_nToIDX =
+		nToIDX;
 	m_pSendPacket->m_cli_MOVE_ITEM.m_MoveITEM   = MoveITEM;
 
 	if( bPlatinum && btMoveTYPE == MOVE_ITEM_TYPE_INV2BANK )

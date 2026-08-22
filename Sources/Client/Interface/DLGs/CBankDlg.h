@@ -33,18 +33,46 @@ public:
 
 	virtual void			Update( CObservable* pObservable, CTObject* pObj );
 
-	int						GetCurrentTab();										
-	bool					IsFullFirstTab();									/// 현재 첫번째 탭이 꽉 차 있는가?
+	int		GetCurrentTab();
+	bool	IsFullFirstTab();
 
-	enum{
-		IID_BTN_CLOSE		= 20,
-		IID_BTN_SAVE		= 21, ///줄리 보관 버튼
-		IID_BTN_WITHDRAW	= 22, ///줄리 찾기 버튼
-		IID_RADIOBOX		= 30,
-		IID_BTN_TAB1		= 31,
-		IID_BTN_TAB2		= 32,
-		IID_BTN_TAB3		= 33,
-		IID_BTN_TAB4		= 34,
+	bool	IsPremiumStorage() const;
+	int		GetCurrentAccountPage() const;
+
+	void	SetAccountPage(int iPage);
+	void	NextAccountPage();
+	void	PrevAccountPage();
+
+	int		GetDropBankIndex() const;
+
+	enum eBANK_STORAGE_TYPE
+	{
+		BANK_STORAGE_ACCOUNT = 0,
+		BANK_STORAGE_PREMIUM
+	};
+
+	enum
+	{
+		IID_BTN_CLOSE = 20,
+		IID_BTN_SAVE = 21,
+		IID_BTN_WITHDRAW = 22,
+
+		IID_RADIOBOX = 30,
+
+		IID_BTN_ACCOUNT = 31,
+		IID_BTN_PREMIUM = 34,
+
+		IID_BTN_PAGE_LEFT = 35,
+		IID_BTN_PAGE_MINUS = 36,
+		IID_BTN_PAGE_PLUS = 37,
+		IID_BTN_PAGE_RIGHT = 38,
+	};
+
+	enum eBANK_PAGE_HOVER_BUTTON
+	{
+		BANK_HOVER_NONE = 0,
+		BANK_HOVER_MINUS,
+		BANK_HOVER_PLUS
 	};
 
 
@@ -54,9 +82,21 @@ private:
 	void SetTabButtonText( int iID, char* szText );
 
 private:
-	int			m_iCurrBankPage;												/// 현재 탭
+	int		m_iCurrentStorageType;
+	int		m_iCurrAccountPage;
+	int		m_iDropBankIndex;
 
-	CSlot		m_Slots[g_iPageCount][g_iSlotCountPerPage];
-	CDragItem*	m_pDragItem;
+	DWORD m_dwPageHoverStartTime;
+	int   m_iPageHoverButton;
+	bool  m_bPageHoverTriggered;
+
+	CSlot	m_AccountSlots
+		[g_iAccountPageCount]
+		[g_iSlotCountPerPage];
+
+	CSlot	m_PremiumSlots
+		[g_iSlotCountPerPage];
+
+	CDragItem* m_pDragItem;
 };
 #endif

@@ -40,77 +40,196 @@ bool IsUnequip( tagBaseITEM* item, int* curr_abilities, const int ability_count 
 	return false;
 }
 
-void SubAbilities( tagBaseITEM* item, int* curr_abilities, const int ability_count )
+void SubAbilities(
+	tagBaseITEM* item,
+	int* curr_abilities,
+	const int ability_count)
 {
-	assert( item );
-	assert( curr_abilities );
+	assert(item);
+	assert(curr_abilities);
 
-	if ( item->GetItemNO() < 1 || item->GetLife() < 1 )		/// 아이템이 없거나 수명이 다한것은 통과~
+	if (item->GetItemNO() < 1 || item->GetLife() < 1)
 		return;
 
-	short nI, nC, nType, nValue;
+	short nI;
+	short nC;
+	short nType;
+	short nValue;
 
-	// 옵션/박힌 보석에 대해서...
-	if ( item->GetGemNO() && ( item->IsAppraisal() || item->HasSocket() ) ) 
+	// Option / socket gem.
+	if (item->GetGemNO() &&
+		(item->IsAppraisal() || item->HasSocket()))
 	{
-		for (nI=0; nI<2; nI++)
+		for (nI = 0; nI < 2; ++nI)
 		{
 			nC = item->GetGemNO();
-			nType  = GEMITEM_ADD_DATA_TYPE ( nC, nI );
-			nValue = GEMITEM_ADD_DATA_VALUE( nC, nI );
-			_ASSERT( nType < ability_count );
-			curr_abilities[ nType ] -= nValue;
+
+			nType =
+				GEMITEM_ADD_DATA_TYPE(nC, nI);
+
+			nValue =
+				GEMITEM_ADD_DATA_VALUE(nC, nI);
+
+			if (nType <= 0 || nType >= ability_count)
+				continue;
+
+			curr_abilities[nType] -= nValue;
 		}
 	}
 
+	const short nStatCount =
+		item->GetTYPE() == ITEM_TYPE_JEWEL ? 4 : 2;
 
-	for (nI=0; nI<2; nI++) 
+	for (nI = 0; nI < nStatCount; ++nI)
 	{
-		nType = ITEM_NEED_UNION( item->GetTYPE(), item->m_nItemNo, nI);
-		if ( nType && ( nType != curr_abilities[AT_UNION] ) )
+		// Alleen de oorspronkelijke twee slots hebben uniondata.
+		if (nI < 2)
+		{
+			const short nRequiredUnion =
+				ITEM_NEED_UNION(
+					item->GetTYPE(),
+					item->m_nItemNo,
+					nI
+				);
+
+			if (nRequiredUnion &&
+				nRequiredUnion != curr_abilities[AT_UNION])
+			{
+				continue;
+			}
+		}
+
+		if (item->GetTYPE() == ITEM_TYPE_JEWEL)
+		{
+			nType =
+				JEWEL_ADD_DATA_TYPE(
+					item->m_nItemNo,
+					nI
+				);
+
+			nValue =
+				JEWEL_ADD_DATA_VALUE(
+					item->m_nItemNo,
+					nI
+				);
+		}
+		else
+		{
+			nType =
+				ITEM_ADD_DATA_TYPE(
+					item->GetTYPE(),
+					item->m_nItemNo,
+					nI
+				);
+
+			nValue =
+				ITEM_ADD_DATA_VALUE(
+					item->GetTYPE(),
+					item->m_nItemNo,
+					nI
+				);
+		}
+
+		if (nType <= 0 || nType >= ability_count)
 			continue;
 
-		nType = ITEM_ADD_DATA_TYPE	( item->GetTYPE(), item->m_nItemNo, nI);
-		nValue= ITEM_ADD_DATA_VALUE	( item->GetTYPE(), item->m_nItemNo, nI);
-		_ASSERT( nType < ability_count );
-		curr_abilities[ nType ] -= nValue;
+		curr_abilities[nType] -= nValue;
 	}
 }
 
-void AddAbilities( tagBaseITEM* item, int* curr_abilities, const int ability_count )
+void AddAbilities(
+	tagBaseITEM* item,
+	int* curr_abilities,
+	const int ability_count)
 {
-	assert( item );
-	assert( curr_abilities );
+	assert(item);
+	assert(curr_abilities);
 
-	if ( item->GetItemNO() < 1 || item->GetLife() < 1 )		/// 아이템이 없거나 수명이 다한것은 통과~
+	if (item->GetItemNO() < 1 || item->GetLife() < 1)
 		return;
 
-	short nI, nC, nType, nValue;
+	short nI;
+	short nC;
+	short nType;
+	short nValue;
 
-	// 옵션/박힌 보석에 대해서...
-	if ( item->GetGemNO() && ( item->IsAppraisal() || item->HasSocket() ) ) 
+	// Option / socket gem.
+	if (item->GetGemNO() &&
+		(item->IsAppraisal() || item->HasSocket()))
 	{
-		for (nI=0; nI<2; nI++)
+		for (nI = 0; nI < 2; ++nI)
 		{
 			nC = item->GetGemNO();
-			nType  = GEMITEM_ADD_DATA_TYPE ( nC, nI );
-			nValue = GEMITEM_ADD_DATA_VALUE( nC, nI );
-			_ASSERT( nType < ability_count );
-			curr_abilities[ nType ] += nValue;
+
+			nType =
+				GEMITEM_ADD_DATA_TYPE(nC, nI);
+
+			nValue =
+				GEMITEM_ADD_DATA_VALUE(nC, nI);
+
+			if (nType <= 0 || nType >= ability_count)
+				continue;
+
+			curr_abilities[nType] += nValue;
 		}
 	}
 
+	const short nStatCount =
+		item->GetTYPE() == ITEM_TYPE_JEWEL ? 4 : 2;
 
-	for (nI=0; nI<2; nI++) 
+	for (nI = 0; nI < nStatCount; ++nI)
 	{
-		nType = ITEM_NEED_UNION( item->GetTYPE(), item->m_nItemNo, nI);
-		if ( nType && ( nType != curr_abilities[AT_UNION] ) )
+		if (nI < 2)
+		{
+			const short nRequiredUnion =
+				ITEM_NEED_UNION(
+					item->GetTYPE(),
+					item->m_nItemNo,
+					nI
+				);
+
+			if (nRequiredUnion &&
+				nRequiredUnion != curr_abilities[AT_UNION])
+			{
+				continue;
+			}
+		}
+
+		if (item->GetTYPE() == ITEM_TYPE_JEWEL)
+		{
+			nType =
+				JEWEL_ADD_DATA_TYPE(
+					item->m_nItemNo,
+					nI
+				);
+
+			nValue =
+				JEWEL_ADD_DATA_VALUE(
+					item->m_nItemNo,
+					nI
+				);
+		}
+		else
+		{
+			nType =
+				ITEM_ADD_DATA_TYPE(
+					item->GetTYPE(),
+					item->m_nItemNo,
+					nI
+				);
+
+			nValue =
+				ITEM_ADD_DATA_VALUE(
+					item->GetTYPE(),
+					item->m_nItemNo,
+					nI
+				);
+		}
+
+		if (nType <= 0 || nType >= ability_count)
 			continue;
 
-		nType = ITEM_ADD_DATA_TYPE	( item->GetTYPE(), item->m_nItemNo, nI);
-		nValue= ITEM_ADD_DATA_VALUE	( item->GetTYPE(), item->m_nItemNo, nI);
-		_ASSERT( nType < ability_count );
-		curr_abilities[ nType ] += nValue;
+		curr_abilities[nType] += nValue;
 	}
 }
 //-------------------------------------------------------------------------------------------------------------------

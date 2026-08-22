@@ -12,6 +12,7 @@
 #include "GS_SocketASV.h"
 #include "GS_Party.h"
 #include "IO_Quest.h"
+#include "AchievementManager.h"
 #include "Calculation.h"
 #include "GS_ThreadMALL.h"
 #include "DEF_STB.h"
@@ -2925,66 +2926,215 @@ bool classUSER::Send_gsv_TRADE_P2P_ITEM(char cTradeSLOT, tagITEM& sITEM)
 /// 창고의 모든 아이템 정보 전송
 bool classUSER::Send_gsv_BANK_ITEM_LIST(bool bNewBank)
 {
-	classPACKET* pCPacket = Packet_AllocNLock();
-	classPACKET* pCPacket2 = NULL;
-	if (!pCPacket)
-		return false;
+	const int BANK_ITEMS_PER_PACKET = 100;
 
 	this->m_btBankData = BANK_LOADED;
-	pCPacket->m_gsv_BANK_LIST_REPLY.m_btREPLY = BANK_REPLY_INIT_DATA;
-	pCPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT = 0;
 
-	if (!bNewBank) {
-		for (short nI = 0; nI < BANKSLOT_PLATINUM_0; nI++) {
-			if (!this->m_Bank.m_ItemLIST[nI].GetTYPE())
-				continue;
+	// ---------------------------------------------------------
+	// NEW / EMPTY BANK
+	// ---------------------------------------------------------
+	if (bNewBank)
+	{
+		classPACKET* pCPacket =
+			Packet_AllocNLock();
 
-			pCPacket->m_gsv_BANK_LIST_REPLY.m_sInvITEM[pCPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT].m_btInvIDX = (BYTE)nI;
-			pCPacket->m_gsv_BANK_LIST_REPLY.m_sInvITEM[pCPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT].m_ITEM = this->m_Bank.m_ItemLIST[nI];
-			pCPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT++;
+		if (!pCPacket)
+			return false;
+
+		pCPacket->m_HEADER.m_wType =
+			GSV_BANK_LIST_REPLY;
+
+		pCPacket->m_HEADER.m_nSize =
+			sizeof(gsv_BANK_LIST_REPLY);
+
+		pCPacket->m_gsv_BANK_LIST_REPLY.m_btREPLY =
+			BANK_REPLY_INIT_DATA;
+
+		pCPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT =
+			0;
+
+		// Bank Zuly is only attached to INIT_DATA.
+		pCPacket->AppendData(
+			&this->m_Bank.m_i64ZULY,
+			sizeof(__int64)
+		);
+
+		this->SendPacket(pCPacket);
+
+		Packet_ReleaseNUnlock(pCPacket);
+
+		return true;
+	}
+
+
+	// ---------------------------------------------------------
+	// ACCOUNT STORAGE
+	// Slots 0 - 319
+	// ---------------------------------------------------------
+
+	short nBankSlot = 0;
+	bool bFirstAccountPacket = true;
+
+	while (nBankSlot < BANKSLOT_ACCOUNT)
+	{
+		classPACKET* pCPacket =
+			Packet_AllocNLock();
+
+		if (!pCPacket)
+			return false;
+
+		pCPacket->m_HEADER.m_wType =
+			GSV_BANK_LIST_REPLY;
+
+		pCPacket->m_gsv_BANK_LIST_REPLY.m_btREPLY =
+			bFirstAccountPacket
+			? BANK_REPLY_INIT_DATA
+			: BANK_REPLY_ACCOUNT_DATA;
+
+		pCPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT =
+			0;
+
+
+		while (
+			nBankSlot < BANKSLOT_ACCOUNT &&
+			pCPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT <
+			BANK_ITEMS_PER_PACKET
+			)
+		{
+			if (this->m_Bank.m_ItemLIST[nBankSlot].GetTYPE())
+			{
+				BYTE btItemCount =
+					pCPacket
+					->m_gsv_BANK_LIST_REPLY
+					.m_btItemCNT;
+
+				pCPacket
+					->m_gsv_BANK_LIST_REPLY
+					.m_sBankITEM[btItemCount]
+					.m_nBankIDX =
+					nBankSlot;
+
+				pCPacket
+					->m_gsv_BANK_LIST_REPLY
+					.m_sBankITEM[btItemCount]
+					.m_ITEM =
+					this->m_Bank.m_ItemLIST[nBankSlot];
+
+				pCPacket
+					->m_gsv_BANK_LIST_REPLY
+					.m_btItemCNT++;
+			}
+
+			nBankSlot++;
 		}
 
-#ifdef	__INC_PLATINUM
-		pCPacket2 = Packet_AllocNLock();
-		if (pCPacket2) {
-			// 플레티넘 창고 아이템...
-			pCPacket2->m_gsv_BANK_LIST_REPLY.m_btREPLY = BANK_REPLY_PLATINUM;
-			pCPacket2->m_gsv_BANK_LIST_REPLY.m_btItemCNT = 0;
 
-			for (short nI = BANKSLOT_PLATINUM_0; nI < BANKSLOT_TOTAL; nI++) {
-				if (!this->m_Bank.m_ItemLIST[nI].GetTYPE())
-					continue;
+		pCPacket->m_HEADER.m_nSize =
+			sizeof(gsv_BANK_LIST_REPLY) +
+			sizeof(tag_SET_BANKITEM) *
+			pCPacket
+			->m_gsv_BANK_LIST_REPLY
+			.m_btItemCNT;
 
-				pCPacket2->m_gsv_BANK_LIST_REPLY.m_sInvITEM[pCPacket2->m_gsv_BANK_LIST_REPLY.m_btItemCNT].m_btInvIDX = (BYTE)nI;
-				pCPacket2->m_gsv_BANK_LIST_REPLY.m_sInvITEM[pCPacket2->m_gsv_BANK_LIST_REPLY.m_btItemCNT].m_ITEM = this->m_Bank.m_ItemLIST[nI];
-				pCPacket2->m_gsv_BANK_LIST_REPLY.m_btItemCNT++;
-			}
 
-			if (pCPacket2->m_gsv_BANK_LIST_REPLY.m_btItemCNT) {
-				pCPacket2->m_HEADER.m_wType = GSV_BANK_LIST_REPLY;
-				pCPacket2->m_HEADER.m_nSize = sizeof(gsv_BANK_LIST_REPLY) + sizeof(tag_SET_INVITEM) * pCPacket2->m_gsv_BANK_LIST_REPLY.m_btItemCNT;
-			}
-			else {
-				// 0개라 보낼 필요 없당
-				Packet_ReleaseNUnlock(pCPacket2);
-				pCPacket2 = NULL;
-			}
+		if (bFirstAccountPacket)
+		{
+			// Only INIT_DATA carries bank Zuly.
+			pCPacket->AppendData(
+				&this->m_Bank.m_i64ZULY,
+				sizeof(__int64)
+			);
 		}
+
+
+		this->SendPacket(pCPacket);
+
+		Packet_ReleaseNUnlock(pCPacket);
+
+		bFirstAccountPacket = false;
+	}
+
+
+#ifdef __INC_PLATINUM
+
+	// ---------------------------------------------------------
+	// PREMIUM STORAGE
+	// Slots 320 - 359
+	// ---------------------------------------------------------
+
+	classPACKET* pPremiumPacket =
+		Packet_AllocNLock();
+
+	if (!pPremiumPacket)
+		return false;
+
+	pPremiumPacket->m_HEADER.m_wType =
+		GSV_BANK_LIST_REPLY;
+
+	pPremiumPacket->m_gsv_BANK_LIST_REPLY.m_btREPLY =
+		BANK_REPLY_PLATINUM;
+
+	pPremiumPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT =
+		0;
+
+
+	for (
+		short nI = BANKSLOT_PLATINUM_0;
+		nI < BANKSLOT_TOTAL;
+		nI++
+		)
+	{
+		if (!this->m_Bank.m_ItemLIST[nI].GetTYPE())
+			continue;
+
+		BYTE btItemCount =
+			pPremiumPacket
+			->m_gsv_BANK_LIST_REPLY
+			.m_btItemCNT;
+
+		pPremiumPacket
+			->m_gsv_BANK_LIST_REPLY
+			.m_sBankITEM[btItemCount]
+			.m_nBankIDX =
+			nI;
+
+		pPremiumPacket
+			->m_gsv_BANK_LIST_REPLY
+			.m_sBankITEM[btItemCount]
+			.m_ITEM =
+			this->m_Bank.m_ItemLIST[nI];
+
+		pPremiumPacket
+			->m_gsv_BANK_LIST_REPLY
+			.m_btItemCNT++;
+	}
+
+
+	if (
+		pPremiumPacket
+		->m_gsv_BANK_LIST_REPLY
+		.m_btItemCNT > 0
+		)
+	{
+		pPremiumPacket->m_HEADER.m_nSize =
+			sizeof(gsv_BANK_LIST_REPLY) +
+			sizeof(tag_SET_BANKITEM) *
+			pPremiumPacket
+			->m_gsv_BANK_LIST_REPLY
+			.m_btItemCNT;
+
+		this->SendPacket(
+			pPremiumPacket
+		);
+	}
+
+
+	Packet_ReleaseNUnlock(
+		pPremiumPacket
+	);
+
 #endif
-	}
 
-	pCPacket->m_HEADER.m_wType = GSV_BANK_LIST_REPLY;
-	pCPacket->m_HEADER.m_nSize = sizeof(gsv_BANK_LIST_REPLY) + sizeof(tag_SET_INVITEM) * pCPacket->m_gsv_BANK_LIST_REPLY.m_btItemCNT;
-	// 창고에 보관된 줄리...
-	pCPacket->AppendData(&this->m_Bank.m_i64ZULY, sizeof(__int64));
-
-	this->SendPacket(pCPacket);
-	Packet_ReleaseNUnlock(pCPacket);
-
-	if (pCPacket2) {
-		this->SendPacket(pCPacket2);
-		Packet_ReleaseNUnlock(pCPacket2);
-	}
 
 	return true;
 }
@@ -5724,6 +5874,17 @@ bool classUSER::Recv_cli_MOVE_ITEM(t_PACKET* pPacket)
 	short nToSlotIDX;
 	tagITEM* pSourITEM;
 
+	const short nFromIDX =
+		pPacket->m_cli_MOVE_ITEM.m_nFromIDX;
+
+	const short nToIDX =
+		pPacket->m_cli_MOVE_ITEM.m_nToIDX;
+
+	short nChangedBankSlots[BANKSLOT_ACCOUNT];
+	short nChangedBankSlotCount = 0;
+
+	bool bUseMultipleBankUpdates = false;
+
 	switch (pPacket->m_cli_MOVE_ITEM.m_btMoveTYPE) {
 	case MOVE_ITEM_TYPE_INV2BANK:
 	{
@@ -5733,143 +5894,529 @@ bool classUSER::Recv_cli_MOVE_ITEM(t_PACKET* pPacket)
 			goto _RETURN;
 		}
 
-		if (pPacket->m_cli_MOVE_ITEM.m_btFromIDX < MAX_EQUIP_IDX ||
-			pPacket->m_cli_MOVE_ITEM.m_btFromIDX >= INVENTORY_TOTAL_SIZE) {
+		// Inventory source slot validation.
+		if (nFromIDX < MAX_EQUIP_IDX ||
+			nFromIDX >= INVENTORY_TOTAL_SIZE) {
 			IS_HACKING(this, "Invalid keeping inventory index");
 			bResult = false;
 			goto _RETURN;
 		}
 
-		// 렉이 발생하여 같은 아이템을 두번 옮길경우 있을수 있다.
-		pSourITEM = &this->m_Inventory.m_ItemLIST[pPacket->m_cli_MOVE_ITEM.m_btFromIDX];
+		pSourITEM =
+			&this->m_Inventory.m_ItemLIST[nFromIDX];
+
 		if (pSourITEM->IsEmpty()) {
-			goto _RETURN;		// bResult = true기때문에 짤리진 않는다.;
+			goto _RETURN;
 		}
 
-		// 메모리 조작에 의해 바뀌는거 방지
-		if (pSourITEM->GetHEADER() != pPacket->m_cli_MOVE_ITEM.m_MoveITEM.GetHEADER()) {
+		// Prevent manipulated item header.
+		if (pSourITEM->GetHEADER() !=
+			pPacket->m_cli_MOVE_ITEM.m_MoveITEM.GetHEADER()) {
 			IS_HACKING(this, "Difference keeping item");
 			bResult = false;
 			goto _RETURN;
 		}
 
 		tagITEM sOriITEM, sMoveITEM;
-		sMoveITEM = pPacket->m_cli_MOVE_ITEM.m_MoveITEM;
+
+		sMoveITEM =
+			pPacket->m_cli_MOVE_ITEM.m_MoveITEM;
 
 		int iFee;
-		UINT iDupCnt;
-		if (pSourITEM->IsEnableDupCNT()) {
-			sMoveITEM.m_nItemNo = pSourITEM->GetItemNO();	// 메모리 조작으로 아이템 번호 바뀌는거 차단 !!!
-			iDupCnt = pPacket->m_cli_MOVE_ITEM.m_MoveITEM.GetQuantity();
-			// 옮기려는 갯수가 더 많으면...
-			if (iDupCnt > pSourITEM->GetQuantity() || iDupCnt > MAX_DUP_ITEM_QUANTITY) {
-				goto _RETURN;	// bResult = true기때문에 짤리진 않는다.;
+		UINT iDupCnt = 1;
 
+
+		// -------------------------------------------------
+		// Stackable
+		// -------------------------------------------------
+		if (pSourITEM->IsEnableDupCNT()) {
+			sMoveITEM.m_nItemNo =
+				pSourITEM->GetItemNO();
+
+			iDupCnt =
+				pPacket->m_cli_MOVE_ITEM
+				.m_MoveITEM
+				.GetQuantity();
+
+			if (iDupCnt > pSourITEM->GetQuantity() ||
+				iDupCnt > MAX_DUP_ITEM_QUANTITY) {
+				goto _RETURN;
 			}
-			if (pSourITEM->GetQuantity() > MAX_DUP_ITEM_QUANTITY) {
-				// 해킹에 의해 999개이상 옮겨 놓은 아이템이라면 삭제...
-				g_pThreadLOG->When_ItemHACKING(this, pSourITEM, "ItemHACK");
+
+			if (pSourITEM->GetQuantity() >
+				MAX_DUP_ITEM_QUANTITY) {
+				g_pThreadLOG->When_ItemHACKING(
+					this,
+					pSourITEM,
+					"ItemHACK"
+				);
+
 				this->m_Inventory.m_i64Money = 0;
 				pSourITEM->Clear();
-				goto _RETURN;	// bResult = true기때문에 짤리진 않는다.;
+
+				goto _RETURN;
 			}
-#ifdef	__INC_PLATINUM
-			if (this->m_GrowAbility.IsBankFREE(this->GetCurAbsSEC()))
+
+#ifdef __INC_PLATINUM
+			if (this->m_GrowAbility.IsBankFREE(
+				this->GetCurAbsSEC()))
+			{
 				iFee = 0;
+			}
 			else
 #endif
-				iFee = CCal::Get_StorageFEE(
-					ITEM_BASE_PRICE(sMoveITEM.GetTYPE(), sMoveITEM.GetItemNO()),
-					ITEM_PRICE_RATE(sMoveITEM.GetTYPE(), sMoveITEM.GetItemNO()),
-					iDupCnt);
-		}
-		else {
-			sMoveITEM.m_dwBody = pSourITEM->m_dwBody;		// 메모리 조작으로 옵션이 바뀌는거 차단 !!!
-#ifdef	__INC_PLATINUM
-			if (this->m_GrowAbility.IsBankFREE(this->GetCurAbsSEC()))
-				iFee = 0;
-			else
-#endif
-				iFee = CCal::Get_StorageFEE(
-					ITEM_BASE_PRICE(sMoveITEM.GetTYPE(), sMoveITEM.GetItemNO()),
-					ITEM_PRICE_RATE(sMoveITEM.GetTYPE(), sMoveITEM.GetItemNO()),
-					1);
-		}
-		if (this->GetCur_MONEY() < iFee) {
-			// 보관료 없다.
-			goto _RETURN;		// bResult = true기때문에 짤리진 않는다.;
+			{
+				iFee =
+					CCal::Get_StorageFEE(
+						ITEM_BASE_PRICE(
+							sMoveITEM.GetTYPE(),
+							sMoveITEM.GetItemNO()
+						),
+						ITEM_PRICE_RATE(
+							sMoveITEM.GetTYPE(),
+							sMoveITEM.GetItemNO()
+						),
+						iDupCnt
+					);
+			}
 		}
 
-		sMoveITEM.m_iSN = pSourITEM->m_iSN;
-		sOriITEM = *pSourITEM;
-		this->Sub_ITEM(pPacket->m_cli_MOVE_ITEM.m_btFromIDX, sMoveITEM);
-		// 플레티넘 서비스 텝 가능...
+		// -------------------------------------------------
+		// Non-stackable
+		// -------------------------------------------------
+		else {
+			// Preserve full body data:
+			// lifespan / durability / option / gem / etc.
+			sMoveITEM.m_dwBody =
+				pSourITEM->m_dwBody;
+
+#ifdef __INC_PLATINUM
+			if (this->m_GrowAbility.IsBankFREE(
+				this->GetCurAbsSEC()))
+			{
+				iFee = 0;
+			}
+			else
+#endif
+			{
+				iFee =
+					CCal::Get_StorageFEE(
+						ITEM_BASE_PRICE(
+							sMoveITEM.GetTYPE(),
+							sMoveITEM.GetItemNO()
+						),
+						ITEM_PRICE_RATE(
+							sMoveITEM.GetTYPE(),
+							sMoveITEM.GetItemNO()
+						),
+						1
+					);
+			}
+		}
+
+
+		if (this->GetCur_MONEY() < iFee) {
+			goto _RETURN;
+		}
+
+
+		sMoveITEM.m_iSN =
+			pSourITEM->m_iSN;
+
+		sOriITEM =
+			*pSourITEM;
+
+
+		// Remove requested quantity from inventory first.
+		this->Sub_ITEM(
+			nFromIDX,
+			sMoveITEM
+		);
+
+
+		// -------------------------------------------------
+		// JAPAN - keep old behavior
+		// -------------------------------------------------
 		if (IsJAPAN()) {
-			if (this->m_dwPayFLAG & PLAY_FLAG_EXTRA_STOCK) {
-				// 총 120개 사용
-				nToSlotIDX = this->m_Bank.Add_ITEM(sMoveITEM, 0, BANKSLOT_JPN_DEFAULT + BANKSLOT_JPN_EXTRA);
+			if (this->m_dwPayFLAG &
+				PLAY_FLAG_EXTRA_STOCK) {
+				nToSlotIDX =
+					this->m_Bank.Add_ITEM(
+						sMoveITEM,
+						0,
+						BANKSLOT_JPN_DEFAULT +
+						BANKSLOT_JPN_EXTRA
+					);
 			}
 			else {
-				// 총 40개 사용
-				nToSlotIDX = this->m_Bank.Add_ITEM(sMoveITEM, 0, BANKSLOT_JPN_DEFAULT);
+				nToSlotIDX =
+					this->m_Bank.Add_ITEM(
+						sMoveITEM,
+						0,
+						BANKSLOT_JPN_DEFAULT
+					);
 			}
 		}
+
 		else {
-#ifndef	__INC_WORLD
-			if ((this->m_dwPayFLAG & PLAY_FLAG_EXTRA_STOCK) && pPacket->m_cli_MOVE_ITEM.m_btUseSpecialTAB == 1) {
+			bool bPremiumStorage = false;
+
+#ifdef __INC_PLATINUM
+
+#ifndef __INC_WORLD
+			if ((this->m_dwPayFLAG &
+				PLAY_FLAG_EXTRA_STOCK) &&
+				pPacket->m_cli_MOVE_ITEM
+				.m_btUseSpecialTAB == 1)
 #else
-			if (pPacket->m_cli_MOVE_ITEM.m_btUseSpecialTAB == 1) {
+			if (pPacket->m_cli_MOVE_ITEM
+				.m_btUseSpecialTAB == 1)
 #endif
-				nToSlotIDX = this->m_Bank.Add_ITEM(sMoveITEM, BANKSLOT_PLATINUM_0, BANKSLOT_PLATINUM_0 + BANKSLOT_PLATINUM);
+			{
+				bPremiumStorage = true;
 			}
+
+#endif
+
+
+			// -------------------------------------------------
+			// PREMIUM STORAGE
+			// Keep old automatic placement behavior.
+			// -------------------------------------------------
+			if (bPremiumStorage)
+			{
+				nToSlotIDX =
+					this->m_Bank.Add_ITEM(
+						sMoveITEM,
+						BANKSLOT_PLATINUM_0,
+						BANKSLOT_TOTAL
+					);
+			}
+
+			// -------------------------------------------------
+			// ACCOUNT STORAGE
+			// -------------------------------------------------
 			else
-				if (this->m_GrowAbility.IsBankAddON(this->GetCurAbsSEC())) {
-					// 창고 확장슬롯 가능......
-					nToSlotIDX = this->m_Bank.Add_ITEM(sMoveITEM, 0, BANKSLOT_DEFAULT + BANKSLOT_ADDON);
+			{
+				if (nToIDX >= 0)
+				{
+					if (nToIDX >= BANKSLOT_ACCOUNT)
+					{
+						nToSlotIDX = -1;
+					}
+					else
+					{
+						const bool bStackable =
+							sMoveITEM.IsEnableDupCNT();
+
+						UINT uiRemainQty =
+							bStackable
+							? sMoveITEM.GetQuantity()
+							: 1;
+
+
+						// Planned additions.
+						// We don't modify bank state yet.
+						UINT uiAddQty[BANKSLOT_ACCOUNT];
+
+						for (short nI = 0;
+							nI < BANKSLOT_ACCOUNT;
+							++nI)
+						{
+							uiAddQty[nI] = 0;
+						}
+
+
+						// =========================================
+						// STACKABLE:
+						// First fill existing matching stacks
+						// anywhere across ALL 8 Account pages.
+						// =========================================
+						if (bStackable)
+						{
+							for (short nI = 0;
+								nI < BANKSLOT_ACCOUNT &&
+								uiRemainQty > 0;
+								++nI)
+							{
+								tagITEM& sBankItem =
+									this->m_Bank.m_ItemLIST[nI];
+
+								if (sBankItem.IsEmpty())
+									continue;
+
+								if (!sBankItem.IsEnableDupCNT())
+									continue;
+
+								if (sBankItem.GetHEADER() !=
+									sMoveITEM.GetHEADER())
+								{
+									continue;
+								}
+
+								const UINT uiBankQty =
+									sBankItem.GetQuantity();
+
+								if (uiBankQty >=
+									MAX_DUP_ITEM_QUANTITY)
+								{
+									continue;
+								}
+
+								const UINT uiFreeQty =
+									MAX_DUP_ITEM_QUANTITY -
+									uiBankQty;
+
+								const UINT uiAdd =
+									(uiRemainQty <= uiFreeQty)
+									? uiRemainQty
+									: uiFreeQty;
+
+								uiAddQty[nI] =
+									uiAdd;
+
+								uiRemainQty -=
+									uiAdd;
+							}
+						}
+
+
+						// =========================================
+						// Something remains.
+						//
+						// It must be placed into the exact
+						// empty slot selected by the player.
+						// =========================================
+						if (uiRemainQty > 0)
+						{
+							tagITEM& sDestinationItem =
+								this->m_Bank.m_ItemLIST[nToIDX];
+
+							if (!sDestinationItem.IsEmpty())
+							{
+								// We haven't committed anything yet,
+								// so failure is completely safe.
+								nToSlotIDX = -1;
+							}
+							else
+							{
+								// ---------------------------------
+								// COMMIT existing stack additions.
+								// ---------------------------------
+								for (short nI = 0;
+									nI < BANKSLOT_ACCOUNT;
+									++nI)
+								{
+									if (uiAddQty[nI] == 0)
+										continue;
+
+									this->m_Bank
+										.m_ItemLIST[nI]
+										.m_uiQuantity +=
+										uiAddQty[nI];
+
+									nChangedBankSlots[
+										nChangedBankSlotCount
+									] = nI;
+
+									++nChangedBankSlotCount;
+								}
+
+
+								// ---------------------------------
+								// Put remainder into exact drop slot.
+								// ---------------------------------
+								tagITEM sRemainingITEM =
+									sMoveITEM;
+
+								if (bStackable)
+								{
+									sRemainingITEM.m_uiQuantity =
+										uiRemainQty;
+								}
+
+								// IMPORTANT:
+								// Direct copy preserves complete
+								// tagITEM data for equipment.
+								sDestinationItem =
+									sRemainingITEM;
+
+
+								nChangedBankSlots[
+									nChangedBankSlotCount
+								] = nToIDX;
+
+								++nChangedBankSlotCount;
+
+
+								nToSlotIDX =
+									nToIDX;
+
+								bUseMultipleBankUpdates =
+									true;
+							}
+						}
+
+						// =========================================
+						// Everything fitted into existing stacks.
+						//
+						// Exact destination remains unused.
+						// =========================================
+						else
+						{
+							for (short nI = 0;
+								nI < BANKSLOT_ACCOUNT;
+								++nI)
+							{
+								if (uiAddQty[nI] == 0)
+									continue;
+
+								this->m_Bank
+									.m_ItemLIST[nI]
+									.m_uiQuantity +=
+									uiAddQty[nI];
+
+								nChangedBankSlots[
+									nChangedBankSlotCount
+								] = nI;
+
+								++nChangedBankSlotCount;
+							}
+
+
+							// nToSlotIDX is only used here
+							// as success indicator.
+							nToSlotIDX =
+								nToIDX;
+
+							bUseMultipleBankUpdates =
+								true;
+						}
+					}
 				}
-				else {
-					// 일반 창고....
-					nToSlotIDX = this->m_Bank.Add_ITEM(sMoveITEM, 0, BANKSLOT_DEFAULT);
+
+				// ---------------------------------------------
+				// Compatibility fallback.
+				// Old clients without exact destination.
+				// ---------------------------------------------
+				else
+				{
+					nToSlotIDX =
+						this->m_Bank.Add_ITEM(
+							sMoveITEM,
+							0,
+							BANKSLOT_ACCOUNT
+						);
 				}
 			}
-
-		if (nToSlotIDX < 0) {
-			// 실패 :: Add_ITEM 스롯번호의 아이템을 대체 해버리기때문에...사용하면 안됨 !!!
-			// this->Add_ITEM( pPacket->m_cli_MOVE_ITEM.m_btFromIDX, sMoveITEM );
-			*pSourITEM = sOriITEM;
 		}
+
+
+		// -------------------------------------------------
+		// Placement failed -> restore original inventory.
+		// -------------------------------------------------
+		if (nToSlotIDX < 0) {
+			*pSourITEM =
+				sOriITEM;
+		}
+
 		else {
-#ifdef	__NEW_LOG
-			g_pThreadLOG->When_TagItemLOG(LIA_DEPOSIT, this, &sMoveITEM, 0);
+
+#ifdef __NEW_LOG
+			g_pThreadLOG->When_TagItemLOG(
+				LIA_DEPOSIT,
+				this,
+				&sMoveITEM,
+				0
+			);
 #else
-			g_pThreadLOG->When_DEPOSIT(this, &sMoveITEM);
+			g_pThreadLOG->When_DEPOSIT(
+				this,
+				&sMoveITEM
+			);
 #endif
 
-			if (pPacket->m_cli_MOVE_ITEM.m_MoveITEM.IsEnableDupCNT()) {
-				if (iDupCnt != pPacket->m_cli_MOVE_ITEM.m_MoveITEM.GetQuantity())
-					iFee = CCal::Get_StorageFEE(
-						ITEM_BASE_PRICE(sMoveITEM.GetTYPE(), sMoveITEM.GetItemNO()),
-						ITEM_PRICE_RATE(sMoveITEM.GetTYPE(), sMoveITEM.GetItemNO()),
-						pPacket->m_cli_MOVE_ITEM.m_MoveITEM.GetQuantity());
+
+			if (pPacket->m_cli_MOVE_ITEM
+				.m_MoveITEM
+				.IsEnableDupCNT()) {
+
+				if (iDupCnt !=
+					pPacket->m_cli_MOVE_ITEM
+					.m_MoveITEM
+					.GetQuantity())
+				{
+					iFee =
+						CCal::Get_StorageFEE(
+							ITEM_BASE_PRICE(
+								sMoveITEM.GetTYPE(),
+								sMoveITEM.GetItemNO()
+							),
+							ITEM_PRICE_RATE(
+								sMoveITEM.GetTYPE(),
+								sMoveITEM.GetItemNO()
+							),
+							pPacket->m_cli_MOVE_ITEM
+							.m_MoveITEM
+							.GetQuantity()
+						);
+				}
 			}
 
-			this->Sub_CurMONEY(iFee);
+			this->Sub_CurMONEY(
+				iFee
+			);
 		}
 
-		pCPacket->m_HEADER.m_nSize = sizeof(gsv_MOVE_ITEM) + sizeof(__int64);
-		pCPacket->m_gsv_MOVE_ITEM.m_iCurMoney[0] = this->GetCur_MONEY();
-		pCPacket->m_gsv_MOVE_ITEM.m_nInvIDX = pPacket->m_cli_MOVE_ITEM.m_btFromIDX;
-		pCPacket->m_gsv_MOVE_ITEM.m_nBankIDX = nToSlotIDX;
-		break;
+
+		// -------------------------------------------------
+		// Main response
+		// -------------------------------------------------
+		pCPacket->m_HEADER.m_nSize =
+			sizeof(gsv_MOVE_ITEM) +
+			sizeof(__int64);
+
+		pCPacket
+			->m_gsv_MOVE_ITEM
+			.m_iCurMoney[0] =
+			this->GetCur_MONEY();
+
+
+		pCPacket
+			->m_gsv_MOVE_ITEM
+			.m_nInvIDX =
+			nFromIDX;
+
+
+		if (bUseMultipleBankUpdates)
+		{
+			// Bank slots are sent separately below.
+			pCPacket
+				->m_gsv_MOVE_ITEM
+				.m_nBankIDX =
+				-1;
 		}
+		else
+		{
+			// Premium/Japan/legacy behavior.
+			pCPacket
+				->m_gsv_MOVE_ITEM
+				.m_nBankIDX =
+				nToSlotIDX;
+		}
+
+
+		break;
+	}
 
 	case MOVE_ITEM_TYPE_BANK2INV:
 		// 꺼내 가는건 결제와 상관없다..
-		if (pPacket->m_cli_MOVE_ITEM.m_btFromIDX >= BANKSLOT_TOTAL) {
+		if (nFromIDX < 0 ||
+			nFromIDX >= BANKSLOT_TOTAL) {
 			bResult = false;
 			goto _RETURN;
 		}
-		pSourITEM = &this->m_Bank.m_ItemLIST[pPacket->m_cli_MOVE_ITEM.m_btFromIDX];
+		pSourITEM = &this->m_Bank.m_ItemLIST[nFromIDX];
 
 		// 렉이 발생하여 같은 아이템을 두번 옮길경우 있을수 있다.
 		if (pSourITEM->IsEmpty()) {
@@ -5909,7 +6456,10 @@ bool classUSER::Recv_cli_MOVE_ITEM(t_PACKET* pPacket)
 		sMoveITEM.m_iSN = pSourITEM->m_iSN;
 		sLogITEM = sMoveITEM;
 
-		this->m_Bank.Sub_ITEM(pPacket->m_cli_MOVE_ITEM.m_btFromIDX, sMoveITEM);
+		this->m_Bank.Sub_ITEM(
+			nFromIDX,
+			sMoveITEM
+		);
 		nToSlotIDX = this->Add_ITEM(sMoveITEM);
 		if (nToSlotIDX < 0) {
 			// 실패 :: Add_ITEM 스롯번호의 아이템을 대체 해버리기때문에...사용하면 안됨 !!!
@@ -5925,24 +6475,330 @@ bool classUSER::Recv_cli_MOVE_ITEM(t_PACKET* pPacket)
 		}
 
 		pCPacket->m_HEADER.m_nSize = sizeof(gsv_MOVE_ITEM);
-		pCPacket->m_gsv_MOVE_ITEM.m_nBankIDX = pPacket->m_cli_MOVE_ITEM.m_btFromIDX;
+		pCPacket->m_gsv_MOVE_ITEM.m_nBankIDX =
+			nFromIDX;
 		pCPacket->m_gsv_MOVE_ITEM.m_nInvIDX = nToSlotIDX;
 		break;
+
+	case MOVE_ITEM_TYPE_BANK2BANK:
+	{
+		// Source and destination must both be valid bank slots.
+		if (nFromIDX < 0 ||
+			nFromIDX >= BANKSLOT_TOTAL ||
+			nToIDX < 0 ||
+			nToIDX >= BANKSLOT_TOTAL)
+		{
+			bResult = false;
+			goto _RETURN;
+		}
+
+		// Moving onto the same slot does nothing.
+		if (nFromIDX == nToIDX)
+		{
+			goto _RETURN;
+		}
+
+		const bool bSourcePremium =
+			(nFromIDX >= BANKSLOT_PLATINUM_0);
+
+		const bool bDestinationPremium =
+			(nToIDX >= BANKSLOT_PLATINUM_0);
+
+		// Do not allow Account <-> Premium moves.
+		if (bSourcePremium != bDestinationPremium)
+		{
+			bResult = false;
+			goto _RETURN;
+		}
+
+		tagITEM* pSourceBankITEM =
+			&this->m_Bank.m_ItemLIST[nFromIDX];
+
+		tagITEM* pDestinationBankITEM =
+			&this->m_Bank.m_ItemLIST[nToIDX];
+
+		if (pSourceBankITEM->IsEmpty())
+		{
+			goto _RETURN;
+		}
+
+		// Validate that the client is still talking about
+		// the same source item.
+		if (pSourceBankITEM->GetHEADER() !=
+			pPacket->m_cli_MOVE_ITEM.m_MoveITEM.GetHEADER())
+		{
+			IS_HACKING(
+				this,
+				"Difference bank move item"
+			);
+
+			bResult = false;
+			goto _RETURN;
+		}
+
+		tagITEM sSourceOriginal =
+			*pSourceBankITEM;
+
+		tagITEM sDestinationOriginal =
+			*pDestinationBankITEM;
+
+		// -------------------------------------------------
+		// CASE 1: Empty destination -> simple move
+		// -------------------------------------------------
+		if (pDestinationBankITEM->IsEmpty())
+		{
+			*pDestinationBankITEM =
+				*pSourceBankITEM;
+
+			pSourceBankITEM->Clear();
+		}
+		else
+		{
+			bool bMerged = false;
+
+
+			// -------------------------------------------------
+			// CASE 2: Try native-style stack merge
+			// -------------------------------------------------
+			if (pSourceBankITEM->GetTYPE() >= ITEM_TYPE_USE &&
+				pDestinationBankITEM->GetTYPE() >= ITEM_TYPE_USE &&
+				pSourceBankITEM->GetHEADER() ==
+				pDestinationBankITEM->GetHEADER())
+			{
+				const UINT uiSourceQty =
+					pSourceBankITEM->GetQuantity();
+
+				const UINT uiDestinationQty =
+					pDestinationBankITEM->GetQuantity();
+
+
+				// Invalid/corrupt quantities should never be merged.
+				if (uiSourceQty <= MAX_DUP_ITEM_QUANTITY &&
+					uiDestinationQty <= MAX_DUP_ITEM_QUANTITY)
+				{
+					const UINT uiTotalQty =
+						uiSourceQty +
+						uiDestinationQty;
+
+
+					// Same behavior as the original bank Add_ITEM:
+					// only merge when the COMPLETE stack fits.
+					if (uiTotalQty <= MAX_DUP_ITEM_QUANTITY)
+					{
+						pDestinationBankITEM->m_uiQuantity =
+							uiTotalQty;
+
+						pSourceBankITEM->Clear();
+
+						bMerged = true;
+					}
+				}
+			}
+
+
+			// -------------------------------------------------
+			// CASE 3: Not mergeable -> swap
+			// -------------------------------------------------
+			if (!bMerged)
+			{
+				*pSourceBankITEM =
+					sDestinationOriginal;
+
+				*pDestinationBankITEM =
+					sSourceOriginal;
+			}
+		}
+
+		// We reuse GSV_MOVE_ITEM for now.
+		//
+		// Important:
+		// one response only contains one bank index/item pair,
+		// so for BANK2BANK we need two responses:
+		// source changed + destination changed.
+
+		{
+			classPACKET* pSourcePacket =
+				Packet_AllocNLock();
+
+			if (!pSourcePacket)
+			{
+				// Restore original bank state if packet allocation fails.
+				*pSourceBankITEM =
+					sSourceOriginal;
+
+				*pDestinationBankITEM =
+					sDestinationOriginal;
+
+				bResult = false;
+				goto _RETURN;
+			}
+
+			pSourcePacket->m_HEADER.m_wType =
+				GSV_MOVE_ITEM;
+
+			pSourcePacket->m_HEADER.m_nSize =
+				sizeof(gsv_MOVE_ITEM);
+
+			pSourcePacket->m_gsv_MOVE_ITEM.m_nInvIDX =
+				-1;
+
+			pSourcePacket->m_gsv_MOVE_ITEM.m_nBankIDX =
+				nFromIDX;
+
+			pSourcePacket->m_gsv_MOVE_ITEM.m_BankITEM =
+				this->m_Bank.m_ItemLIST[nFromIDX];
+
+			this->SendPacket(pSourcePacket);
+
+			Packet_ReleaseNUnlock(pSourcePacket);
+		}
+
+		{
+			classPACKET* pDestinationPacket =
+				Packet_AllocNLock();
+
+			if (!pDestinationPacket)
+			{
+				// The bank move itself is already valid at this point.
+				// Client will receive a full bank refresh later if needed.
+				this->m_btBankData = BANK_CHANGED;
+				goto _RETURN;
+			}
+
+			pDestinationPacket->m_HEADER.m_wType =
+				GSV_MOVE_ITEM;
+
+			pDestinationPacket->m_HEADER.m_nSize =
+				sizeof(gsv_MOVE_ITEM);
+
+			pDestinationPacket->m_gsv_MOVE_ITEM.m_nInvIDX =
+				-1;
+
+			pDestinationPacket->m_gsv_MOVE_ITEM.m_nBankIDX =
+				nToIDX;
+
+			pDestinationPacket->m_gsv_MOVE_ITEM.m_BankITEM =
+				this->m_Bank.m_ItemLIST[nToIDX];
+
+			this->SendPacket(pDestinationPacket);
+
+			Packet_ReleaseNUnlock(pDestinationPacket);
+		}
+
+		this->m_btBankData =
+			BANK_CHANGED;
+
+		// We already sent both BANK2BANK update packets ourselves.
+		goto _RETURN;
+	}
 
 	default:
 		bResult = false;
 	}
 
-	if (bResult) {
-		if (pCPacket->m_gsv_MOVE_ITEM.m_nInvIDX > 0)
-			pCPacket->m_gsv_MOVE_ITEM.m_InvItem = this->m_Inventory.m_ItemLIST[pCPacket->m_gsv_MOVE_ITEM.m_nInvIDX];
+	if (bResult)
+	{
+		// -------------------------------------------------
+		// Main inventory update
+		// -------------------------------------------------
+		if (pCPacket->m_gsv_MOVE_ITEM.m_nInvIDX >= 0)
+		{
+			pCPacket->m_gsv_MOVE_ITEM.m_InvItem =
+				this->m_Inventory.m_ItemLIST[
+					pCPacket->m_gsv_MOVE_ITEM.m_nInvIDX
+				];
+		}
 
+
+		// -------------------------------------------------
+		// Legacy / Premium / BANK2INV single bank update
+		// -------------------------------------------------
 		if (pCPacket->m_gsv_MOVE_ITEM.m_nBankIDX >= 0)
-			pCPacket->m_gsv_MOVE_ITEM.m_BankITEM = this->m_Bank.m_ItemLIST[pCPacket->m_gsv_MOVE_ITEM.m_nBankIDX];
+		{
+			pCPacket->m_gsv_MOVE_ITEM.m_BankITEM =
+				this->m_Bank.m_ItemLIST[
+					pCPacket->m_gsv_MOVE_ITEM.m_nBankIDX
+				];
+		}
 
-		this->SendPacket(pCPacket);
 
-		this->m_btBankData = BANK_CHANGED;
+		// Send normal MOVE_ITEM response first.
+		this->SendPacket(
+			pCPacket
+		);
+
+
+		// -------------------------------------------------
+		// Account INV -> BANK may have changed several
+		// existing stacks plus possibly one new slot.
+		//
+		// Send every changed bank slot separately.
+		// -------------------------------------------------
+		if (bUseMultipleBankUpdates)
+		{
+			for (short nI = 0;
+				nI < nChangedBankSlotCount;
+				++nI)
+			{
+				const short nBankIDX =
+					nChangedBankSlots[nI];
+
+
+				if (nBankIDX < 0 ||
+					nBankIDX >= BANKSLOT_ACCOUNT)
+				{
+					continue;
+				}
+
+
+				classPACKET* pBankPacket =
+					Packet_AllocNLock();
+
+				if (!pBankPacket)
+					continue;
+
+
+				pBankPacket->m_HEADER.m_wType =
+					GSV_MOVE_ITEM;
+
+				pBankPacket->m_HEADER.m_nSize =
+					sizeof(gsv_MOVE_ITEM);
+
+
+				// This packet changes no inventory slot.
+				pBankPacket
+					->m_gsv_MOVE_ITEM
+					.m_nInvIDX =
+					-1;
+
+
+				pBankPacket
+					->m_gsv_MOVE_ITEM
+					.m_nBankIDX =
+					nBankIDX;
+
+
+				pBankPacket
+					->m_gsv_MOVE_ITEM
+					.m_BankITEM =
+					this->m_Bank
+					.m_ItemLIST[nBankIDX];
+
+
+				this->SendPacket(
+					pBankPacket
+				);
+
+
+				Packet_ReleaseNUnlock(
+					pBankPacket
+				);
+			}
+		}
+
+
+		this->m_btBankData =
+			BANK_CHANGED;
 	}
 
 _RETURN:
@@ -10586,6 +11442,27 @@ int	 classUSER::Proc(void)
 
 	m_csRecvQ.Unlock();
 
+	// Periodically evaluate achievement conditions on the GameServer.
+	// The server remains authoritative; the client only displays results.
+	if (this->GetZONE() != NULL)
+	{
+		const DWORD dwAchievementNow =
+			this->GetZONE()->GetTimeGetTIME();
+
+		if (dwAchievementNow -
+			this->m_dwLastAchievementCheck >= 2000)
+		{
+			this->m_dwLastAchievementCheck =
+				dwAchievementNow;
+
+			g_AchievementManager.CheckAchievements(
+				this,
+				true
+			);
+		}
+	}
+
+
 
 #if defined(__N_PROTECT) && !defined(__NORTHUSA)
 	if (this->GetZONE()->GetTimeGetTIME() - this->m_dwCSASendTime >= 10000 /* 3 * 60 * 1000 */)
@@ -10839,4 +11716,148 @@ bool classUSER::Send_gsv_PLAYER_TITLE_LIST()
 	Packet_ReleaseNUnlock(pCPacket);
 
 	return true;
+}
+
+bool classUSER::Send_gsv_ACHIEVEMENT_UPDATE(
+	int iAchievementID,
+	int iCurrent,
+	bool bCompleted,
+	int iRewardTitleID,
+	bool bShowPopup
+)
+{
+	classPACKET* pCPacket =
+		Packet_AllocNLock();
+
+	if (pCPacket == NULL)
+		return false;
+
+	pCPacket->m_HEADER.m_wType =
+		GSV_ACHIEVEMENT_UPDATE;
+
+	pCPacket->m_HEADER.m_nSize =
+		sizeof(gsv_ACHIEVEMENT_UPDATE);
+
+	pCPacket->m_gsv_ACHIEVEMENT_UPDATE
+		.m_iAchievementID =
+		iAchievementID;
+
+	pCPacket->m_gsv_ACHIEVEMENT_UPDATE
+		.m_iCurrent =
+		iCurrent;
+
+	pCPacket->m_gsv_ACHIEVEMENT_UPDATE
+		.m_btCompleted =
+		bCompleted ? 1 : 0;
+
+	pCPacket->m_gsv_ACHIEVEMENT_UPDATE
+		.m_btShowPopup =
+		bShowPopup ? 1 : 0;
+
+	pCPacket->m_gsv_ACHIEVEMENT_UPDATE
+		.m_iRewardTitleID =
+		iRewardTitleID;
+
+	const bool bResult =
+		SendPacket(pCPacket);
+
+	Packet_ReleaseNUnlock(
+		pCPacket
+	);
+
+	return bResult;
+}
+
+void classUSER::ClearAchievementProgress()
+{
+	m_AchievementProgress.clear();
+}
+
+void classUSER::SetAchievementProgress(
+	int iAchievementID,
+	int iCurrent
+)
+{
+	if (iAchievementID <= 0)
+		return;
+
+	if (iCurrent < 0)
+		iCurrent = 0;
+
+	m_AchievementProgress[
+		iAchievementID
+	] = iCurrent;
+}
+
+int classUSER::GetAchievementProgress(
+	int iAchievementID
+) const
+{
+	std::map<int, int>::const_iterator it =
+		m_AchievementProgress.find(
+			iAchievementID
+		);
+
+	if (it ==
+		m_AchievementProgress.end())
+	{
+		return 0;
+	}
+
+	return it->second;
+}
+
+//-------------------------------------------------------------------------------------------------
+int classUSER::GetAchievementItemCount(
+	int iItemType,
+	int iItemID
+)
+{
+	if (iItemType <= 0 ||
+		iItemID <= 0)
+	{
+		return 0;
+	}
+
+
+	int iTotalQuantity = 0;
+
+
+	for (
+		int i = 0;
+		i < INVENTORY_TOTAL_SIZE;
+		++i
+		)
+	{
+		tagITEM* pItem =
+			&this->m_Inventory.m_ItemLIST[i];
+
+
+		if (pItem->GetTYPE() !=
+			iItemType)
+		{
+			continue;
+		}
+
+
+		if (pItem->GetItemNO() !=
+			iItemID)
+		{
+			continue;
+		}
+
+
+		const int iQuantity =
+			(int)pItem->GetQuantity();
+
+
+		if (iQuantity > 0)
+		{
+			iTotalQuantity +=
+				iQuantity;
+		}
+	}
+
+
+	return iTotalQuantity;
 }

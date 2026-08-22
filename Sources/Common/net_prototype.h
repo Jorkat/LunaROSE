@@ -619,6 +619,8 @@
 #define GSV_NO_EXPERIENCE_STATUS	0x07f5
 #define CLI_STOP_NO_EXPERIENCE		0x07f6
 
+#define GSV_ACHIEVEMENT_UPDATE		0x07f7
+
 enum EItemLinkMessageType
 {
 	ITEM_LINK_MSG_BOUGHT = 1,
@@ -1146,6 +1148,17 @@ struct gsv_NO_EXPERIENCE_STATUS
 	DWORD m_dwRemainingSeconds;
 };
 
+struct gsv_ACHIEVEMENT_UPDATE
+{
+	t_PACKETHEADER m_HEADER;
+	int  m_iAchievementID;
+	int  m_iCurrent;
+	BYTE m_btCompleted;
+	BYTE m_btShowPopup;
+	int  m_iRewardTitleID;
+};
+
+
 struct cli_SHOUT : public cli_CHAT {
 };
 struct gsv_SHOUT : public t_PACKETHEADER {
@@ -1545,6 +1558,12 @@ struct tag_SET_INVITEM {
 	tagBaseITEM	m_ITEM;
 };
 
+struct tag_SET_BANKITEM
+{
+	short       m_nBankIDX;
+	tagBaseITEM m_ITEM;
+};
+
 // 변경된 인벤토리 정보가 들어감...
 struct gsv_SET_MONEYnINV : public t_PACKETHEADER {
 	__int64			m_i64Money;
@@ -1681,17 +1700,28 @@ struct gsv_CHANGE_SKIN : public t_PACKETHEADER {
 	int		m_iValue;
 };
 
-struct cli_MOVE_ITEM : public t_PACKETHEADER {
-	BYTE		m_btMoveTYPE;
-	BYTE		m_btFromIDX;
-	tagBaseITEM	m_MoveITEM;						// <<-- 옮길 갯수만 있어도.. WORD m_wQuantity;
-#ifdef	__INC_PLATINUM
-	BYTE		m_btUseSpecialTAB;				// 값이 1이면 .. 프레티넘 서비스로 추가된 탭에 아이템 넣기..
+struct cli_MOVE_ITEM : public t_PACKETHEADER
+{
+	BYTE m_btMoveTYPE;
+
+	union
+	{
+		short m_nFromIDX;
+		short m_btFromIDX; // Temporary compatibility with old code.
+	};
+
+	short m_nToIDX;
+
+	tagBaseITEM m_MoveITEM;
+
+#ifdef __INC_PLATINUM
+	BYTE m_btUseSpecialTAB;
 #endif
 };
 
-#define	MOVE_ITEM_TYPE_INV2BANK		0x00		// ITEM :: Inventory --> Bank
-#define	MOVE_ITEM_TYPE_BANK2INV		0x01		// ITEM :: Bank --> Inventory
+#define MOVE_ITEM_TYPE_INV2BANK      0x00
+#define MOVE_ITEM_TYPE_BANK2INV      0x01
+#define MOVE_ITEM_TYPE_BANK2BANK     0x02
 
 // 패킷 사이즈 == gsv_MOVE_ITEM 이면				창고=>인벤토리 이동
 // 패킷 사이즈 == gsv_MOVE_ITEM+sizeof(__int64)면	인벤=>창고, m_iCurMoney[0]에 돈들어 있음
@@ -1730,10 +1760,12 @@ struct cli_BANK_LIST_REQ : public t_PACKETHEADER {
 #define	BANK_REPLY_INVALID_PASSWORD	0x04		// 창고 비번이 틀림
 #define	BANK_REPLY_CLEARED_PASSWORD	0x05		// 창고 비번 삭제됨
 #define	BANK_REPLY_PLATINUM			0x06		// 플레티넘 창고 내용( BANK_REPLY_INIT_DATA뒤에 이어서 전송됨 )
-struct gsv_BANK_LIST_REPLY : public t_PACKETHEADER {
-	BYTE			m_btREPLY;
-	BYTE			m_btItemCNT;
-	tag_SET_INVITEM	m_sInvITEM[0];			// 변경된 갯수 만큼 들어 있다...
+#define BANK_REPLY_ACCOUNT_DATA     0x07
+struct gsv_BANK_LIST_REPLY : public t_PACKETHEADER
+{
+	BYTE             m_btREPLY;
+	BYTE             m_btItemCNT;
+	tag_SET_BANKITEM m_sBankITEM[0];
 };
 
 struct cli_TELEPORT_REQ : public t_PACKETHEADER {
@@ -3337,6 +3369,8 @@ struct t_PACKET {
 		gsv_SET_PLAYER_TITLE		m_gsv_SET_PLAYER_TITLE;
 		gsv_PLAYER_TITLE_LIST		m_gsv_PLAYER_TITLE_LIST;
 		cli_SET_PLAYER_TITLE		m_cli_SET_PLAYER_TITLE;
+
+		gsv_ACHIEVEMENT_UPDATE		m_gsv_ACHIEVEMENT_UPDATE;
 
 		gsv_ITEM_LINK_MESSAGE		m_gsv_ITEM_LINK_MESSAGE;
 

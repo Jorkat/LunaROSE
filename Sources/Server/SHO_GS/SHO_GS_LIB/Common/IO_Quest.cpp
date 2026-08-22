@@ -205,6 +205,58 @@ inline bool Check_UserVAR (tQST_PARAM *pPARAM, STR_ABIL_DATA *pDATA)
 	int iValue = pPARAM->m_pOWNER->GetCur_AbilityValue( pDATA->iType );
 	return ::Check_QuestOP( pDATA->btOp, iValue, pDATA->iValue );
 }
+
+bool CQuestDATA::CheckAchievementStat(
+	CUserDATA* pUSER,
+	int iStatID,
+	BYTE btOperator,
+	int iValue
+)
+{
+	if (pUSER == NULL)
+		return false;
+
+
+	const int iCurrentValue =
+		pUSER->GetCur_AbilityValue(
+			iStatID
+		);
+
+
+	switch (btOperator)
+	{
+	case 0:		// ==
+		return iCurrentValue ==
+			iValue;
+
+	case 1:		// >
+		return iCurrentValue >
+			iValue;
+
+	case 2:		// >=
+		return iCurrentValue >=
+			iValue;
+
+	case 3:		// <
+		return iCurrentValue <
+			iValue;
+
+	case 4:		// <=
+		return iCurrentValue <=
+			iValue;
+
+	case 10:	// !=
+		return iCurrentValue !=
+			iValue;
+
+	default:
+		break;
+	}
+
+
+	return false;
+}
+
 static bool Check_QuestITEM (tQST_PARAM *pPARAM, STR_ITEM_DATA *pDATA)
 {
 	tagITEM sITEM;

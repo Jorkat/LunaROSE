@@ -1140,6 +1140,13 @@ public :
 
 	void CheckAllQuest( CUserDATA *pUSER );
 
+	bool CheckAchievementStat(
+		CUserDATA* pUSER,
+		int iStatID,
+		BYTE btOperator,
+		int iValue
+	);
+
 	bool IsEnable ()	
 	{
 		return m_bEnable;

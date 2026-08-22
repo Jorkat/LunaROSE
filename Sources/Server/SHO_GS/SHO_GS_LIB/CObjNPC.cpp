@@ -1,8 +1,14 @@
 #include "stdAFX.h"
 #include "CObjNPC.h"
 #include "GS_ThreadZONE.h"
+#include "GS_ThreadSQL.h"
 #include "IO_Quest.h"
+#include "AchievementManager.h"
 #include <new>
+#include <map>
+
+
+extern GS_CThreadSQL* g_pThreadSQL;
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
@@ -232,7 +238,22 @@ void CObjMOB::Sub_FromTargetLIST(CObjAVT* pAVTChar)
 bool CObjMOB::Dead(CObjCHAR* pKiller)
 {
 	if (CObjCHAR::Dead(NULL)) {
-		classDLLNODE< CObjAVT* >* pTargetNODE;
+		classDLLNODE<CObjAVT*>* pTargetNODE;
+
+
+		// Achievement kill event.
+		if (pKiller != NULL &&
+			pKiller->IsUSER())
+		{
+			classUSER* pKillerUSER =
+				(classUSER*)pKiller;
+
+			g_AchievementManager.OnMonsterKilled(
+				pKillerUSER,
+				this->Get_CharNO()
+			);
+		}
+
 
 		if (this->GetCallerUsrIDX()) {
 			// 소환수가 있으면 갯수 감소

@@ -374,4 +374,14 @@ public:
 	virtual bool Exec(CTObject* pObj);
 };
 
+/// Bank Storage 내부에서 item 이동
+class CTCmdMoveItemBank2Bank : public CTCommand
+{
+public:
+	CTCmdMoveItemBank2Bank() {}
+	virtual ~CTCmdMoveItemBank2Bank() {}
+
+	virtual bool Exec(CTObject* pObj);
+};
+
 #endif

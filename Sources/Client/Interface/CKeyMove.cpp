@@ -47,11 +47,14 @@ void CKeyMove::Proc()
 	bool bHeightUp = ( GetAsyncKeyState( VK_END ) < 0 )?true:false;
 	bool bHeightDown = ( GetAsyncKeyState( VK_HOME ) < 0 )?true:false;
 	
-	if( m_bLeftKeyDown )
-		g_pCamera->Add_YAW( CAMERA_MOVE_SPEED/2 );
+	if (!g_itMGR.IsDlgOpened(DLG_TYPE_BANK))
+	{
+		if (m_bLeftKeyDown)
+			g_pCamera->Add_YAW(CAMERA_MOVE_SPEED / 2);
 
-	if( m_bRightKeyDown )
-		g_pCamera->Add_YAW( -CAMERA_MOVE_SPEED/2 );
+		if (m_bRightKeyDown)
+			g_pCamera->Add_YAW(-CAMERA_MOVE_SPEED / 2);
+	}
 
 	/// 촬영 모드.
 	if( g_GameDATA.m_bFilmingMode )

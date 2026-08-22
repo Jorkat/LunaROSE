@@ -73,6 +73,22 @@ struct tagSqlPlayerTitle
 	short	m_nTitleID;
 };
 
+struct tagSqlPlayerAchievement
+{
+	int  m_iCharID;
+	int  m_iAchievementID;
+	int  m_iCurrent;
+	BYTE m_btCompleted;
+
+	tagSqlPlayerAchievement()
+	{
+		m_iCharID = 0;
+		m_iAchievementID = 0;
+		m_iCurrent = 0;
+		m_btCompleted = 0;
+	}
+};
+
 /**
  * \ingroup SHO_GS_LIB
  * \class	GS_CThreadSQL
@@ -95,6 +111,14 @@ private:
 	CCriticalSection				m_csPlayerTitleLIST;
 	classDLLIST< tagSqlPlayerTitle >	m_AddPlayerTitleLIST;
 	classDLLIST< tagSqlPlayerTitle >	m_RunPlayerTitleLIST;
+	classDLLIST<tagSqlPlayerAchievement>
+		m_AddPlayerAchievementLIST;
+
+	classDLLIST<tagSqlPlayerAchievement>
+		m_RunPlayerAchievementLIST;
+
+	CCriticalSection
+		m_csPlayerAchievementLIST;
 
 
 	short				 m_nDefaultDataCNT;
@@ -158,6 +182,12 @@ public :
 	bool Add_SqlPacketWithAVATAR  (classUSER *pUSER, t_PACKET *pPacket);
 	bool Add_BackUpUSER (classUSER *pUSER, BYTE btLogOutMODE=0);
 	bool Add_PlayerTitleUnlock(classUSER* pUSER, short nTitleID);
+	bool Add_PlayerAchievementUpdate(
+		classUSER* pUSER,
+		int iAchievementID,
+		int iCurrent,
+		bool bCompleted
+	);
 	bool Sql_TEST ();
 
 	bool IsWaiting()		{	return m_bWaiting;						}

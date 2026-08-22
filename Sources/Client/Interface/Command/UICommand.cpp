@@ -7,6 +7,7 @@
 #include "../../System/CGame.h"
 
 #include "../Dlgs/CNumberInputDlg.h"
+#include "../Dlgs/CBankDlg.h"
 #include "../Dlgs/QuickToolBAR.h"
 #include "../Dlgs/CUpgradeDlg.h"
 #include "../Dlgs/DeliveryStoreDlg.h"
@@ -289,10 +290,38 @@ CTCmdOpenNumberInputDlg::CTCmdOpenNumberInputDlg(void)
 	m_i64Maximum = 0;
 }
 
-bool CTCmdOpenNumberInputDlg::Exec( CTObject* pObj )
+bool CTCmdOpenNumberInputDlg::Exec(CTObject* pObj)
 {
+	// -------------------------------------------------
+	// Capture exact Bank drop destination NOW.
+	//
+	// This must happen before the number-input dialog
+	// opens, because the mouse can move afterwards.
+	// -------------------------------------------------
+	if (m_pCmd)
+	{
+		short nBankDestinationIndex = -1;
+
+		CTDialog* pBankDlg =
+			g_itMGR.FindDlg(DLG_TYPE_BANK);
+
+		if (pBankDlg)
+		{
+			CBankDlg* pBank =
+				(CBankDlg*)pBankDlg;
+
+			nBankDestinationIndex =
+				(short)pBank->GetDropBankIndex();
+		}
+
+		m_pCmd->SetBankDestinationIndex(
+			nBankDestinationIndex
+		);
+	}
+
+
 	CTDialog* pDlg = NULL;
-	pDlg = g_itMGR.FindDlg( DLG_TYPE_N_INPUT );
+	pDlg = g_itMGR.FindDlg(DLG_TYPE_N_INPUT);
 	if( pDlg )
 	{
 		CNumberInputDlg* pNInputDlg = (CNumberInputDlg*)pDlg;
@@ -771,6 +800,153 @@ bool CTCmdStopNoExperience::Exec(CTObject* pObj)
 		return true;
 
 	g_pNet->Send_cli_STOP_NO_EXPERIENCE();
+
+	return true;
+}
+
+bool CTCmdMoveItemBank2Bank::Exec(CTObject* pObj)
+{
+	if (pObj == NULL)
+	{
+		assert(
+			pObj &&
+			"pObj is NULL @CTCmdMoveItemBank2Bank"
+		);
+
+		return true;
+	}
+
+
+	CItem* pItem = NULL;
+
+
+	// Drag&Drop normally gives us a CIcon.
+	if (strcmp(
+		pObj->toString(),
+		"CIcon") == 0)
+	{
+		CIconItem* pIconItem =
+			(CIconItem*)pObj;
+
+		pItem =
+			pIconItem->GetCItem();
+	}
+	else if (strcmp(
+		pObj->toString(),
+		"CItem") == 0)
+	{
+		pItem =
+			(CItem*)pObj;
+	}
+	else
+	{
+		assert(
+			0 &&
+			"Invalid TObject Type @CTCmdMoveItemBank2Bank"
+		);
+
+		return true;
+	}
+
+
+	if (pItem == NULL)
+		return true;
+
+
+	// -------------------------------------------------
+	// Absolute source index.
+	//
+	// VERY IMPORTANT:
+	// This comes from the dragged item itself,
+	// NOT from the currently visible bank page.
+	// -------------------------------------------------
+	const short nSourceBankIndex =
+		(short)pItem->GetIndex();
+
+
+	// -------------------------------------------------
+	// Find exact destination slot currently under mouse.
+	// -------------------------------------------------
+	short nDestinationBankIndex = -1;
+
+	CTDialog* pDlg =
+		g_itMGR.FindDlg(
+			DLG_TYPE_BANK
+		);
+
+	if (pDlg)
+	{
+		CBankDlg* pBankDlg =
+			(CBankDlg*)pDlg;
+
+		nDestinationBankIndex =
+			(short)pBankDlg
+			->GetDropBankIndex();
+	}
+
+
+	if (nDestinationBankIndex < 0)
+	{
+		return true;
+	}
+
+
+	// Same slot -> nothing to do.
+	if (nSourceBankIndex ==
+		nDestinationBankIndex)
+	{
+		return true;
+	}
+
+
+	// -------------------------------------------------
+	// Basic client-side bank range validation.
+	// Server validates everything again.
+	// -------------------------------------------------
+	if (nSourceBankIndex < 0 ||
+		nSourceBankIndex >=
+		g_iTotalBankSlotCount)
+	{
+		return true;
+	}
+
+	if (nDestinationBankIndex < 0 ||
+		nDestinationBankIndex >=
+		g_iTotalBankSlotCount)
+	{
+		return true;
+	}
+
+
+	const bool bSourcePremium =
+		(nSourceBankIndex >=
+			g_iPremiumStartIndex);
+
+	const bool bDestinationPremium =
+		(nDestinationBankIndex >=
+			g_iPremiumStartIndex);
+
+
+	// Account <-> Premium is not allowed.
+	if (bSourcePremium !=
+		bDestinationPremium)
+	{
+		return true;
+	}
+
+
+	tagITEM Item =
+		pItem->GetItem();
+
+
+	g_pNet->Send_cli_MOVE_ITEM(
+		MOVE_ITEM_TYPE_BANK2BANK,
+		nSourceBankIndex,
+		Item,
+		false,
+		nDestinationBankIndex
+	);
+
 
 	return true;
 }

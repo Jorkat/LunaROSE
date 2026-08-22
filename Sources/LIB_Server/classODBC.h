@@ -13,12 +13,12 @@
 //-------------------------------------------------------------------------------------------------
 
 
-#define	MAX_ODBC_COLUMN_CNT			64
-#define	MAX_ODBC_COLUMN_LEN			4096
-#define	MAX_ODBC_COLUMN_NAME		64
+#define MAX_ODBC_COLUMN_CNT         64
+#define MAX_ODBC_COLUMN_LEN         8192
+#define MAX_ODBC_COLUMN_NAME        64
 
-#define MAX_ODBC_BIND_PARAMETER		64
-#define	MAX_ODBC_QUERY_BUFFER		8192
+#define MAX_ODBC_BIND_PARAMETER     64
+#define MAX_ODBC_QUERY_BUFFER       8192
 
 struct tagODBCCOL {
 	SQLCHAR	    m_Name[ MAX_ODBC_COLUMN_NAME ];

@@ -48,14 +48,17 @@ void CDelayedExp::GetExp( int iOwnerIndex )
 			///long lDiff = expData.iExp - g_pAVATAR->GetCur_EXP();
 
 			/// lDiff의 경험치를 획득했다... 메세지출력..
+			/// lDiff의 경험치를 획득했다... 메세지출력..
 			char szMsg[256];
-			sprintf( szMsg, STR_GET_EXP, expData.iAddExp );
-			g_itMGR.AppendChatMsg( szMsg, IT_MGR::CHAT_TYPE_SYSTEM );	
+			__int64 lNeedEXP = g_pAVATAR->Get_NeedEXP(g_pAVATAR->Get_LEVEL());
+			float fPercent = (lNeedEXP > 0) ? (float)((double)expData.iAddExp / (double)lNeedEXP * 100.0) : 0.0f;
+			sprintf(szMsg, "You have earned %d (%.2f%%) experience points.", expData.iAddExp, fPercent);
+			g_itMGR.AppendChatMsg(szMsg, IT_MGR::CHAT_TYPE_SYSTEM);
 
-			g_pAVATAR->SetCur_EXP( expData.iExp );
-			g_pAVATAR->SetCur_STAMINA( expData.iStamina );
+			g_pAVATAR->SetCur_EXP(expData.iExp);
+			g_pAVATAR->SetCur_STAMINA(expData.iStamina);
 
-			m_ExpData.erase( begin );
+			m_ExpData.erase(begin);
 			break;
 		}
 	}
@@ -89,15 +92,18 @@ void CDelayedExp::Proc()
 		}
 
 		/// erase exp
-		if( bProcessExp )
-		{			
+		/// erase exp
+		if (bProcessExp)
+		{
 			/// lDiff의 경험치를 획득했다... 메세지출력..
 			char szMsg[256];
-			sprintf( szMsg, STR_GET_EXP, expData.iAddExp );
-			g_itMGR.AppendChatMsg( szMsg, IT_MGR::CHAT_TYPE_SYSTEM );	
+			__int64 lNeedEXP = g_pAVATAR->Get_NeedEXP(g_pAVATAR->Get_LEVEL());
+			float fPercent = (lNeedEXP > 0) ? (float)((double)expData.iAddExp / (double)lNeedEXP * 100.0) : 0.0f;
+			sprintf(szMsg, "You have earned %d (%.2f%%) experience points.", expData.iAddExp, fPercent);
+			g_itMGR.AppendChatMsg(szMsg, IT_MGR::CHAT_TYPE_SYSTEM);
 
-			g_pAVATAR->SetCur_EXP( expData.iExp );	
-			g_pAVATAR->SetCur_STAMINA( expData.iStamina );
+			g_pAVATAR->SetCur_EXP(expData.iExp);
+			g_pAVATAR->SetCur_STAMINA(expData.iStamina);
 
 		}
 	}

@@ -71,74 +71,74 @@ MiniDumper g_MiniDump;
 
 
 //-------------------------------------------------------------------------------------------------
-bool Init_DEVICE (void)
+bool Init_DEVICE(void)
 {
 	bool bRet = false;
 
 	//--------------------------[ engine related ]-----------------------//
-	::initZnzin();	
+	::initZnzin();
 	::openFileSystem("data.idx");
 
 
 	::doScript("scripts/init.lua");
 
 	t_OptionResolution Resolution = g_ClientStorage.GetResolution();
-	::setDisplayQualityLevel( c_iPeformances[g_ClientStorage.GetVideoPerformance()] );
+	::setDisplayQualityLevel(c_iPeformances[g_ClientStorage.GetVideoPerformance()]);
 	t_OptionVideo Video;
 	g_ClientStorage.GetVideoOption(Video);
-	setFullSceneAntiAliasing( Video.iAntiAlising );
+	setFullSceneAntiAliasing(Video.iAntiAlising);
 
 
-	if(!g_pCApp->IsFullScreenMode()) 
+	if (!g_pCApp->IsFullScreenMode())
 	{
 		RECT ClientRt;
-		GetClientRect(g_pCApp->GetHWND(),&ClientRt);
-		::setScreen(ClientRt.right, ClientRt.bottom, Resolution.iDepth, g_pCApp->IsFullScreenMode() );		
+		GetClientRect(g_pCApp->GetHWND(), &ClientRt);
+		::setScreen(ClientRt.right, ClientRt.bottom, Resolution.iDepth, g_pCApp->IsFullScreenMode());
 	}
 	else
-		::setScreen(g_pCApp->GetWIDTH(), g_pCApp->GetHEIGHT(), Resolution.iDepth, g_pCApp->IsFullScreenMode() );
+		::setScreen(g_pCApp->GetWIDTH(), g_pCApp->GetHEIGHT(), Resolution.iDepth, g_pCApp->IsFullScreenMode());
 
 
 	bRet = ::attachWindow((const void*)g_pCApp->GetHWND());
 
 
-	CD3DUtil::Init( );
+	CD3DUtil::Init();
 
-	g_pSoundLIST = new CSoundLIST( g_pCApp->GetHWND() );
-	g_pSoundLIST->Load ( "3DDATA\\STB\\FILE_SOUND.stb" );
+	g_pSoundLIST = new CSoundLIST(g_pCApp->GetHWND());
+	g_pSoundLIST->Load("3DDATA\\STB\\FILE_SOUND.stb");
 
 	return bRet;
 }
 
 //-------------------------------------------------------------------------------------------------
-void Free_DEVICE (void)
-{	
+void Free_DEVICE(void)
+{
 	delete g_pSoundLIST;
 
-	CD3DUtil::Free ();
+	CD3DUtil::Free();
 
 	//--------------------------[ engine related ]-----------------------//
 	::detachWindow();
 
 	::closeFileSystem();
-	::destZnzin();  
+	::destZnzin();
 }
 //------------------------------------------------------------------------------------------------
 // 2005. 5. 6. 조호동
 // 중복 실행 체크용 소켓 해제
 SOCKET listener;
 
-void CloseDuplicateAppSocket (void)
+void CloseDuplicateAppSocket(void)
 {
 	closesocket(listener);
 	::WSACleanup();
 }
 
 // 중복 실행 체크 : 특정 포트가 중복 생성 안되는 점을 이용.
-bool IsDuplicateApp (void)
+bool IsDuplicateApp(void)
 {
 	WSADATA wsadata;
-	::WSAStartup( MAKEWORD( 2, 2 ), &wsadata );
+	::WSAStartup(MAKEWORD(2, 2), &wsadata);
 
 	// socket 생성
 	listener = ::socket(AF_INET, SOCK_STREAM, 0);
@@ -149,13 +149,13 @@ bool IsDuplicateApp (void)
 	addr.sin_addr.S_un.S_addr = INADDR_ANY;
 	addr.sin_port = htons(7777);
 
-	int result = ::bind(listener, (sockaddr*) &addr, sizeof(sockaddr_in));
+	int result = ::bind(listener, (sockaddr*)&addr, sizeof(sockaddr_in));
 	result = ::listen(listener, 5);
 
-	if( result == SOCKET_ERROR )
+	if (result == SOCKET_ERROR)
 	{
 		CloseDuplicateAppSocket();
-		MessageBox(NULL, "This game is already running!", "Error", MB_OK );
+		MessageBox(NULL, "This game is already running!", "Error", MB_OK);
 		return TRUE;
 	}
 
@@ -163,22 +163,22 @@ bool IsDuplicateApp (void)
 }
 
 //-------------------------------------------------------------------------------------------------
-int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLine, int nCmdShow)
+int APIENTRY WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLine, int nCmdShow)
 {
 #ifdef _USE_BG
 	SetExceptionReport();
 #endif
 
-// #ifdef AROSE
-// #define initval 5465463
-// 	if(!InitVFS(0x536577))
-// 		MessageBox(NULL, "Init Error", "VFS Init Error", 0);
-// #endif // AROSE
+	// #ifdef AROSE
+	// #define initval 5465463
+	// 	if(!InitVFS(0x536577))
+	// 		MessageBox(NULL, "Init Error", "VFS Init Error", 0);
+	// #endif // AROSE
 
-	// *-------------------------------------------------------------------* //
-	// 2005. 5. 6. 조호동
+		// *-------------------------------------------------------------------* //
+		// 2005. 5. 6. 조호동
 #ifndef _DE
-	if( IsDuplicateApp() )
+	if (IsDuplicateApp())
 		return FALSE;
 #endif
 	// *-------------------------------------------------------------------* //
@@ -208,7 +208,7 @@ int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmd
 	//홍근 : 디버깅시 게임가드 실행 시키지 않는다.
 	/*#ifndef _DEBUG
 	if( !m_nProtectSys.InitProtect() )
-	return 0; 
+	return 0;
 	#endif*/
 
 	//KeyCrypt 실행 
@@ -223,48 +223,48 @@ int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmd
 	//-------------------------------------------------------------------------------
 	/// Init Trigger VFS
 	//-------------------------------------------------------------------------------
-	VHANDLE hVFS = OpenVFS( "data.idx", (iWindowVersion == WINDOWS_98)?"r":"mr" );	
-	(CVFSManager::GetSingleton()).SetVFS( hVFS );
-	(CVFSManager::GetSingleton()).InitVFS( VFS_TRIGGER_VFS );	
+	VHANDLE hVFS = OpenVFS("data.idx", (iWindowVersion == WINDOWS_98) ? "r" : "mr");
+	(CVFSManager::GetSingleton()).SetVFS(hVFS);
+	(CVFSManager::GetSingleton()).InitVFS(VFS_TRIGGER_VFS);
 
 
 	//-------------------------------------------------------------------------------
 	/// Get Time
 	//-------------------------------------------------------------------------------
-	GetLocalTime(	&g_GameDATA.m_SystemTime );	
+	GetLocalTime(&g_GameDATA.m_SystemTime);
 
 
 	//-------------------------------------------------------------------------------
 	/// Init System object
 	//-------------------------------------------------------------------------------
-	g_pCApp		= CApplication::Instance ();
-	g_pNet		= CNetwork::Instance (hInstance);
-	g_pCRange	= CRangeTBL::Instance ();
+	g_pCApp = CApplication::Instance();
+	g_pNet = CNetwork::Instance(hInstance);
+	g_pCRange = CRangeTBL::Instance();
 
 
 	//-------------------------------------------------------------------------------
 	/// Load Range table
 	//-------------------------------------------------------------------------------
-	if ( !g_pCRange->Load_TABLE ("3DDATA\\TERRAIN\\O_Range.TBL") ) {
-		g_pCApp->ErrorBOX ( "3DDATA\\TERRAIN\\O_Range.TBL file open error", CUtil::GetCurrentDir (), MB_OK);
+	if (!g_pCRange->Load_TABLE("3DDATA\\TERRAIN\\O_Range.TBL")) {
+		g_pCApp->ErrorBOX("3DDATA\\TERRAIN\\O_Range.TBL file open error", CUtil::GetCurrentDir(), MB_OK);
 		return 0;
-	}	
+	}
 
 
 	//-------------------------------------------------------------------------------
 	/// IP/Port Setting
 	//-------------------------------------------------------------------------------
 	g_GameDATA.m_wServerPORT = TCP_LSV_PORT;
-	g_GameDATA.m_ServerIP.Set( TCP_LSV_IP );
+	g_GameDATA.m_ServerIP.Set(TCP_LSV_IP);
 
-	if ( !g_pCApp->ParseArgument( lpCmdLine ) )
+	if (!g_pCApp->ParseArgument(lpCmdLine))
 		return 0;
 
 	//-------------------------------------------------------------------------------
 	/// 윈도우 생성시 해상도에 관한 Data가 필요하여 이곳에서 로드한다.
 	//-------------------------------------------------------------------------------	
-	g_TblResolution.Load2( "3DDATA\\STB\\RESOLUTION.STB",	false, false );
-	g_TblCamera.Load2( "3DDATA\\STB\\LIST_CAMERA.STB" ,false, false );
+	g_TblResolution.Load2("3DDATA\\STB\\RESOLUTION.STB", false, false);
+	g_TblCamera.Load2("3DDATA\\STB\\LIST_CAMERA.STB", false, false);
 
 	//-------------------------------------------------------------------------------
 	///클라이언트에 저장된 Data를 로드한다.
@@ -280,25 +280,25 @@ int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmd
 	/// 범위값 체크 
 	UINT iFullScreen = g_ClientStorage.GetVideoFullScreen();
 
-	g_pCApp->SetFullscreenMode( iFullScreen );
-	g_pCApp->CreateWND ("classCLIENT", "LunaROSE", Resolution.iWidth, Resolution.iHeight,Resolution.iDepth, hInstance);
+	g_pCApp->SetFullscreenMode(iFullScreen);
+	g_pCApp->CreateWND("classCLIENT", "LunaROSE", Resolution.iWidth, Resolution.iHeight, Resolution.iDepth, hInstance);
 
 
 
 #ifndef _DEBUG
 	// 시스템 정보를 모음
-	TI_ReadSysInfoFile ();
+	TI_ReadSysInfoFile();
 
 #endif
 
 
 	// *-------------------------------------------------------------------* //
-	g_pObjMGR = CObjectMANAGER::Instance ();
+	g_pObjMGR = CObjectMANAGER::Instance();
 	g_pCApp->ResetExitGame();
 
 	bool bDeviceInitialized = Init_DEVICE();
 
-	if ( bDeviceInitialized ) {
+	if (bDeviceInitialized) {
 
 		///nProtect				박 지호
 		//m_nProtectSys.Set_hWnd(g_pCApp->GetHWND());
@@ -313,28 +313,28 @@ int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmd
 
 		/// 중복실행 체크...		2004. 9. 30 by icarus
 #ifdef	_DEBUG
-		if ( !g_GameDATA.m_bCheckDupRUN ) 
+		if (!g_GameDATA.m_bCheckDupRUN)
 		{
 			CGame::GetInstance().GameLoop();
-		} 
+		}
 		else
 #endif
 		{
-			hMUTEX = ::CreateMutex( NULL, true, szMUTEX );
-			switch( GetLastError() ) {
-				case ERROR_SUCCESS	:
-					CGame::GetInstance().GameLoop();
+			hMUTEX = ::CreateMutex(NULL, true, szMUTEX);
+			switch (GetLastError()) {
+			case ERROR_SUCCESS:
+				CGame::GetInstance().GameLoop();
 
-					::ReleaseMutex( hMUTEX );
-					::CloseHandle( hMUTEX );
-					break;
-				case ERROR_ALREADY_EXISTS :
-					// 이미 다른 클라이언트가 실행중이다..
-				default :
-					// 뭐냐 ???
-					break;
-			}				
-			/*	
+				::ReleaseMutex(hMUTEX);
+				::CloseHandle(hMUTEX);
+				break;
+			case ERROR_ALREADY_EXISTS:
+				// 이미 다른 클라이언트가 실행중이다..
+			default:
+				// 뭐냐 ???
+				break;
+			}
+			/*
 			hMUTEX = ::OpenMutex( MUTEX_ALL_ACCESS, false, szMUTEX );
 			if ( NULL == hMUTEX ) {
 			hMUTEX = ::CreateMutex( NULL, true, szMUTEX );
@@ -350,7 +350,7 @@ int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmd
 	}
 	else {
 #ifdef _USE_BG
-		ReportZnzinLog( "초기화에 실패하였습니다. 오류원인을 전송하시겠습니까?", 10 );
+		ReportZnzinLog("초기화에 실패하였습니다. 오류원인을 전송하시겠습니까?", 10);
 #endif
 	}
 
@@ -362,7 +362,7 @@ int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmd
 #endif
 	// *-------------------------------------------------------------------* //
 
-	Free_DEVICE ();
+	Free_DEVICE();
 
 
 	// *-------------------------------------------------------------------* //
@@ -370,14 +370,14 @@ int APIENTRY WinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmd
 	g_TblResolution.Free();
 	// *-------------------------------------------------------------------* //
 
-	g_pCApp->Destroy ();
-	g_pNet->Destroy ();
+	g_pCApp->Destroy();
+	g_pNet->Destroy();
 
 	//-------------------------------------------------------------------------------
 	///2004/3/26/nAvy:Release 구성에서 Debug Mode(F5로실행)로 실행시 로그인 화면에서 취소하면
 	///Error난다. 이유 모름 , 하지만 그냥 실행시에는 (bat파일로 혹은 ctrl+f5) Error가 안난다.
 	//-------------------------------------------------------------------------------		
-	g_pCRange->Destroy ();	
+	g_pCRange->Destroy();
 
 	/*if( g_hUnicows )
 	{

@@ -29,6 +29,13 @@ const int c_iRepresentBulletItemNo[MAX_SHOT_TYPE] = { 301, 321, 341 };
 CAvatarInfoDlg::CAvatarInfoDlg( int iType )
 {
 	SetDialogType( iType );
+
+	m_bAchievementPopupVisible = false;
+	m_dwAchievementPopupStartTime = 0;
+	m_iAchievementPopupIconModule = 0;
+	m_iAchievementPopupIconID = 0;
+
+
 	POINT ptOffset = { 186, 36 };
 
 	m_Slot.SetHeight( 40 );
@@ -66,6 +73,8 @@ void CAvatarInfoDlg::Draw()
 	if( !IsVision() ) return;
 
 	CTDialog::Draw();
+
+	DrawAchievementPopup();
 
 #ifdef _NEWUI
 #else
@@ -117,6 +126,183 @@ void CAvatarInfoDlg::Draw()
 #endif
 	
 
+}
+
+void CAvatarInfoDlg::ShowAchievementPopup(
+	const char* pszTitle,
+	int iIconModule,
+	int iIconID,
+	const char* pszRewardTitle)
+{
+	m_strAchievementPopupTitle =
+		pszTitle ? pszTitle : "";
+
+	m_iAchievementPopupIconModule =
+		iIconModule;
+
+	m_iAchievementPopupIconID =
+		iIconID;
+
+	m_strAchievementPopupRewardTitle =
+		pszRewardTitle ? pszRewardTitle : "";
+
+	m_dwAchievementPopupStartTime =
+		GetTickCount();
+
+	m_bAchievementPopupVisible =
+		true;
+}
+
+void CAvatarInfoDlg::DrawAchievementPopup()
+{
+	if (!m_bAchievementPopupVisible)
+		return;
+
+	const DWORD dwElapsed =
+		GetTickCount() -
+		m_dwAchievementPopupStartTime;
+
+	const DWORD dwDisplayTime = 10000;
+
+	if (dwElapsed >= dwDisplayTime)
+	{
+		m_bAchievementPopupVisible = false;
+		return;
+	}
+
+	const int iPopupWidth = 460;
+	const int iPopupHeight = 94;
+
+	const int iPopupX =
+		(getScreenWidth() - iPopupWidth) / 2;
+
+	const int iPopupY = 55;
+
+	CResourceMgr* pResourceMgr =
+		CResourceMgr::GetInstance();
+
+	// Eerst neutrale transform voor de achtergrond.
+	D3DXMATRIX matPopup;
+
+	D3DXMatrixTranslation(
+		&matPopup,
+		0.0f,
+		0.0f,
+		0.0f
+	);
+
+	::setTransformSprite(matPopup);
+
+	const int iBackgroundGID =
+		pResourceMgr->GetImageNID(
+			IMAGE_RES_UI,
+			"ACH_POPUP_BG"
+		);
+
+	if (iBackgroundGID > 0)
+	{
+		g_DrawImpl.Draw(
+			iPopupX,
+			iPopupY,
+			IMAGE_RES_UI,
+			iBackgroundGID
+		);
+	}
+
+	// Teksttransform naar de positie van de popup.
+	D3DXMATRIX matText;
+
+	D3DXMatrixTranslation(
+		&matText,
+		(float)iPopupX,
+		(float)iPopupY,
+		0.0f
+	);
+
+	::setTransformSprite(matText);
+
+	RECT rcUnlocked = {
+		65,
+		19,
+		iPopupWidth,
+		36
+	};
+
+	::drawFont(
+		g_GameDATA.m_hFONT[FONT_OUTLINE_11_BOLD],
+		true,
+		&rcUnlocked,
+		D3DCOLOR_ARGB(255, 255, 215, 0),
+		DT_CENTER | DT_VCENTER,
+		"ACHIEVEMENT UNLOCKED!"
+	);
+
+	RECT rcTitle = {
+		65,
+		36,
+		iPopupWidth,
+		55
+	};
+
+	::drawFont(
+		g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE],
+		true,
+		&rcTitle,
+		D3DCOLOR_ARGB(255, 255, 255, 255),
+		DT_CENTER | DT_VCENTER,
+		m_strAchievementPopupTitle.c_str()
+	);
+
+	if (!m_strAchievementPopupRewardTitle.empty())
+	{
+		char szReward[256];
+
+		sprintf(
+			szReward,
+			"Title unlocked: <%s>",
+			m_strAchievementPopupRewardTitle.c_str()
+		);
+
+		RECT rcReward = {
+			65,
+			55,
+			iPopupWidth,
+			73
+		};
+
+		::drawFont(
+			g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE],
+			true,
+			&rcReward,
+			D3DCOLOR_ARGB(255, 170, 255, 170),
+			DT_CENTER | DT_VCENTER,
+			szReward
+		);
+	}
+
+	// Transform terugzetten voor het icoon.
+	D3DXMatrixTranslation(
+		&matPopup,
+		0.0f,
+		0.0f,
+		0.0f
+	);
+
+	::setTransformSprite(matPopup);
+
+	// Icoon altijd als laatste tekenen.
+	if (
+		m_iAchievementPopupIconModule >= 0 &&
+		m_iAchievementPopupIconID > 0
+		)
+	{
+		g_DrawImpl.Draw(
+			iPopupX + 26,
+			iPopupY + 27,
+			m_iAchievementPopupIconModule,
+			m_iAchievementPopupIconID
+		);
+	}
 }
 
 void CAvatarInfoDlg::Update( POINT ptMouse )

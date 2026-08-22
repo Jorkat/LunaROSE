@@ -202,9 +202,9 @@ bool CITStateNormal::ProcessHotKeyNormalInput( unsigned uiMsg, WPARAM wParam, LP
 						g_itMGR.OpenDialog( DLG_TYPE_CLAN );
 						return true;
 					}
-			/*	case 0x58:
-					g_itMGR.OpenDialog( DLG_TYPE_SYSTEM );
-					return true;*/
+				case 0x57: // 'w'
+					g_itMGR.OpenDialog(DLG_TYPE_ACHIEVEMENT);
+					return true;
 				case 0x4f:
 					g_itMGR.OpenDialog( DLG_TYPE_OPTION );
 					return true;
@@ -280,6 +280,9 @@ bool CITStateNormal::ProcessHotKeyAutoEnter( unsigned uiMsg, WPARAM wParam, LPAR
 					g_itMGR.OpenDialog( DLG_TYPE_CLAN );
 					return true;
 				}
+			case 0x57: // 'w'
+				g_itMGR.OpenDialog(DLG_TYPE_ACHIEVEMENT);
+				return true;
 			case 0x58: //'x'
 				g_itMGR.OpenDialog( DLG_TYPE_SYSTEM );
 				return true;

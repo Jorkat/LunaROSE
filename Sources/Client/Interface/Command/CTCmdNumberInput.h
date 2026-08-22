@@ -8,10 +8,24 @@
 class CTCmdNumberInput : public CTCommand
 {
 public:
-	CTCmdNumberInput(void){};
-	~CTCmdNumberInput(void){};
-	virtual bool Exec( CTObject* pObj) { return true; }
-	void SetNumber( __int64 iNumber ){ m_iNumber = iNumber; }
+	CTCmdNumberInput(void) {};
+	virtual ~CTCmdNumberInput(void) {};
+
+	virtual bool Exec(CTObject* pObj)
+	{
+		return true;
+	}
+
+	void SetNumber(__int64 iNumber)
+	{
+		m_iNumber = iNumber;
+	}
+
+	// Default: commands that have nothing to do with Bank
+	// simply ignore this.
+	virtual void SetBankDestinationIndex(short nBankIndex)
+	{
+	}
 
 protected:
 	__int64	m_iNumber;
@@ -78,9 +92,23 @@ public:
 class CTCmdMoveItemInv2Bank : public CTCmdNumberInput
 {
 public:
-	CTCmdMoveItemInv2Bank(void){}
-	virtual ~CTCmdMoveItemInv2Bank(void){}
-	virtual bool Exec( CTObject* pObj );
+	CTCmdMoveItemInv2Bank(void)
+	{
+		m_nDestinationBankIndex = -1;
+	}
+
+	virtual ~CTCmdMoveItemInv2Bank(void) {}
+
+	virtual bool Exec(CTObject* pObj);
+
+	virtual void SetBankDestinationIndex(short nBankIndex)
+	{
+		m_nDestinationBankIndex =
+			nBankIndex;
+	}
+
+private:
+	short m_nDestinationBankIndex;
 };
 
 /// 창고에서 인벤토리로 아이템 이동

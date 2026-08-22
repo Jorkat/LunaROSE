@@ -184,6 +184,9 @@
     <ClCompile Include="md5.cpp">
       <Filter>Source Files\srv_COMMON</Filter>
     </ClCompile>
+    <ClCompile Include="Common\AchievementManager.cpp">
+      <Filter>Source Files\cli_COMMON</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AlphabetCvt\AlphabetCvt.h">
@@ -356,6 +359,9 @@
     </ClInclude>
     <ClInclude Include="..\..\..\Common\SRV_Prototype.h">
       <Filter>Source Files\srv_COMMON</Filter>
+    </ClInclude>
+    <ClInclude Include="Common\AchievementManager.h">
+      <Filter>Source Files\cli_COMMON</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

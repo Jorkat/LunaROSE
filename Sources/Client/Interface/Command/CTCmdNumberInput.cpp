@@ -205,100 +205,191 @@ bool CTCmdRemoveMyItemFromExchange::Exec( CTObject *pObj )
 }
 /*-----------------------------------------------------------------------------------------------*/
 /// 계정창고 관련
-bool CTCmdMoveItemInv2Bank::Exec( CTObject* pObj )
+bool CTCmdMoveItemInv2Bank::Exec(CTObject* pObj)
 {
-	if( pObj == NULL )
+	if (pObj == NULL)
 	{
-		assert( pObj && "pObj is NULL @CTCmdMoveItemInv2Bank" );
+		assert(
+			pObj &&
+			"pObj is NULL @CTCmdMoveItemInv2Bank"
+		);
+
 		return true;
 	}
 
-	if( strcmp( pObj->toString(), "CItem" ) )
+	if (strcmp(
+		pObj->toString(),
+		"CItem"))
 	{
-		assert( 0 && "Invalid TObject Type @CTCmdMoveItemInv2Bank" );	
+		assert(
+			0 &&
+			"Invalid TObject Type @CTCmdMoveItemInv2Bank"
+		);
+
 		return true;
 	}
 
-	CItem* pItem = (CItem*)pObj;
-	
-	tagITEM Item = pItem->GetItem();
 
-	/// 보관 가능한 아이템인가?
-	if( !Item.IsEnableKEEPING() )
+	CItem* pItem =
+		(CItem*)pObj;
+
+	tagITEM Item =
+		pItem->GetItem();
+
+
+	// 보관 가능한 아이템인가?
+	if (!Item.IsEnableKEEPING())
 	{
-		g_itMGR.OpenMsgBox(STR_BANK_CANT_STORE_ITEM);
+		g_itMGR.OpenMsgBox(
+			STR_BANK_CANT_STORE_ITEM
+		);
+
 		return true;
 	}
 
 
 	bool bPlatinum = false;
-	int  iSlotNum = 0;
 	BOOL bFullFirstTab = FALSE;
-	
-	if( CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_BANK ) )
+
+	short nDestinationBankIndex =
+		m_nDestinationBankIndex;
+
+
+	if (CTDialog* pDlg =
+		g_itMGR.FindDlg(
+			DLG_TYPE_BANK))
 	{
-		CBankDlg* p = (CBankDlg*)pDlg;
+		CBankDlg* pBankDlg =
+			(CBankDlg*)pDlg;
 
-		iSlotNum= p->GetCurrentTab();
+		bPlatinum =
+			pBankDlg->IsPremiumStorage();
 
-		bFullFirstTab = p->IsFullFirstTab();
+		bFullFirstTab =
+			pBankDlg->IsFullFirstTab();
 
-		if( iSlotNum == 3 )
+		// Fallback for calls that did not pass through
+		// CTCmdOpenNumberInputDlg.
+		if (nDestinationBankIndex < 0)
 		{
-			bPlatinum = true;
+			nDestinationBankIndex =
+				(short)pBankDlg
+				->GetDropBankIndex();
 		}
 	}
 
 
-	if( CCountry::GetSingleton().IsJapan() )
+	// No exact bank slot under the mouse.
+	if (nDestinationBankIndex < 0)
 	{
-		if( bFullFirstTab )
+		return true;
+	}
+
+
+	// Validate destination range.
+	if (bPlatinum)
+	{
+		if (nDestinationBankIndex <
+			g_iPremiumStartIndex ||
+			nDestinationBankIndex >=
+			g_iTotalBankSlotCount)
 		{
-			if( !(CGame::GetInstance().GetPayType() & PLAY_FLAG_EXTRA_STOCK) )
+			return true;
+		}
+	}
+	else
+	{
+		if (nDestinationBankIndex < 0 ||
+			nDestinationBankIndex >=
+			g_iAccountSlotCount)
+		{
+			return true;
+		}
+	}
+
+
+	if (CCountry::GetSingleton().IsJapan())
+	{
+		if (bFullFirstTab)
+		{
+			if (!(
+				CGame::GetInstance()
+				.GetPayType() &
+				PLAY_FLAG_EXTRA_STOCK))
 			{
-				g_itMGR.OpenMsgBox( STR_JP_BILL_CANT_USE_BANK_EXTRASPACE );
+				g_itMGR.OpenMsgBox(
+					STR_JP_BILL_CANT_USE_BANK_EXTRASPACE
+				);
+
 				return true;
 			}
-		}		
+		}
 	}
-	else if( bPlatinum )///일본이 아닌경우 플래티넘 탭은 플래티넘 사용자만 물건을 넣을수 있다.
+	else if (bPlatinum)
 	{
-		if( CGame::GetInstance().GetPayType() != CGame::PAY_PLATINUM )
+		// 일본이 아닌경우 플래티넘 탭은
+		// 플래티넘 사용자만 물건을 넣을수 있다.
+		if (CGame::GetInstance()
+			.GetPayType() !=
+			CGame::PAY_PLATINUM)
 		{
-			g_itMGR.OpenMsgBox( STR_ONLY_PLATINUM_TAB_BANK );
+			g_itMGR.OpenMsgBox(
+				STR_ONLY_PLATINUM_TAB_BANK
+			);
+
 			return true;
-		}	
-	}
-	
-	
-	/// 빈슬롯이 있는가?///현재는 모두 True이다
-	if( !CBank::GetInstance().HasEmptySlot( bPlatinum ) )
-	{
-		g_itMGR.OpenMsgBox(STR_BANK_NOT_ENOUGH_SPACE);
-		return true;
+		}
 	}
 
 
 	int iCount = 1;
-	if( Item.IsEnableDupCNT())
+
+	if (Item.IsEnableDupCNT())
 	{
-		Item.m_uiQuantity = (unsigned)m_iNumber;
-		iCount = (int)m_iNumber;
+		Item.m_uiQuantity =
+			(unsigned)m_iNumber;
+
+		iCount =
+			(int)m_iNumber;
 	}
 
-	
-	int iStorageFee = CCal::Get_StorageFEE( ITEM_BASE_PRICE( Item.GetTYPE(), Item.GetItemNO() ),
-											ITEM_PRICE_RATE( Item.GetTYPE(), Item.GetItemNO() ),
-											iCount 
-										);
-	///보관료가 있는가?
-	if( iStorageFee > g_pAVATAR->Get_MONEY() )
+
+	int iStorageFee =
+		CCal::Get_StorageFEE(
+			ITEM_BASE_PRICE(
+				Item.GetTYPE(),
+				Item.GetItemNO()
+			),
+			ITEM_PRICE_RATE(
+				Item.GetTYPE(),
+				Item.GetItemNO()
+			),
+			iCount
+		);
+
+
+	// 보관료가 있는가?
+	if (iStorageFee >
+		g_pAVATAR->Get_MONEY())
 	{
-		g_itMGR.OpenMsgBox(STR_BANK_NOT_ENOUGH_MONEY);
+		g_itMGR.OpenMsgBox(
+			STR_BANK_NOT_ENOUGH_MONEY
+		);
+
 		return true;
 	}
 
-	g_pNet->Send_cli_MOVE_ITEM( MOVE_ITEM_TYPE_INV2BANK, pItem->GetIndex() ,Item, bPlatinum);
+
+	g_pNet->Send_cli_MOVE_ITEM(
+		MOVE_ITEM_TYPE_INV2BANK,
+		(short)pItem->GetIndex(),
+		Item,
+		bPlatinum,
+		nDestinationBankIndex
+	);
+
+	m_nDestinationBankIndex = -1;
+
 	return true;
 }
 
@@ -347,19 +438,39 @@ bool CTCmdMoveItemBank2Inv::Exec( CTObject* pObj )
 		}		
 	}
 
-	CItem* pItem = (CItem*)pObj;
-	
-	tagITEM& Item = pItem->GetItem();
-	
-	if( Item.IsEnableDupCNT())
-		Item.m_uiQuantity = (unsigned)m_iNumber;
+	CItem* pItem =
+		(CItem*)pObj;
+
+
+	// IMPORTANT:
+	// Make a COPY of the bank item.
+	// Do not modify the actual client-side bank item
+	// while preparing the requested quantity.
+	tagITEM Item =
+		pItem->GetItem();
+
+
+	if (Item.IsEnableDupCNT())
+	{
+		Item.m_uiQuantity =
+			(unsigned)m_iNumber;
+	}
+
 
 	std::list< tagITEM > appendItems;
-	appendItems.push_back( Item );
-//	if( g_pAVATAR->IsInventoryFull( appendItems ) )
-//		g_itMGR.OpenMsgBox( STR_NOT_ENOUGH_INVENTORY_SPACE );
-//	else
-	g_pNet->Send_cli_MOVE_ITEM( MOVE_ITEM_TYPE_BANK2INV, pItem->GetIndex() ,Item , true );
+	appendItems.push_back(Item);
+
+
+	// Server will send back the real remaining
+	// quantity for the bank slot.
+	g_pNet->Send_cli_MOVE_ITEM(
+		MOVE_ITEM_TYPE_BANK2INV,
+		(short)pItem->GetIndex(),
+		Item,
+		true
+	);
+
+	return true;
 	return true;
 }
 ///*-----------------------------------------------------------------------------------------------*/

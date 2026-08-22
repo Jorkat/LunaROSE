@@ -1117,9 +1117,11 @@ void CGameStateMain::UpdateCheckFrame()
 			int iCheckFlag = CheckMouseRegion( ptMouse.x, ptMouse.y );
 
 			if( iCheckFlag & SCREEN_LEFT )
-				refCursor.SetCursorType( CCursor::CURSOR_LEFT );
+				//refCursor.SetCursorType( CCursor::CURSOR_LEFT );
+				refCursor.SetCursorType(CCursor::CURSOR_DEFAULT);
 			else if( iCheckFlag & SCREEN_RIGHT )
-				refCursor.SetCursorType( CCursor::CURSOR_RIGHT );
+				//refCursor.SetCursorType( CCursor::CURSOR_RIGHT );
+				refCursor.SetCursorType(CCursor::CURSOR_DEFAULT);
 			else if( g_itMGR.IsMouseOnInterface() )
 				refCursor.SetCursorType( CCursor::CURSOR_DEFAULT );
 			else if( m_bPickedPOS && (m_iPickedOBJ > 0) )
@@ -1218,15 +1220,15 @@ void CGameStateMain::UpdateCameraPositionByMouse()
 
 	if( iCheckFlag & SCREEN_LEFT )
 	{
-		g_pCamera->Add_YAW( -CAMERA_MOVE_SPEED );
-		return;
+		//g_pCamera->Add_YAW( -CAMERA_MOVE_SPEED );
+		//return;
 
 	}
 
 	if( iCheckFlag & SCREEN_RIGHT )
 	{
-		g_pCamera->Add_YAW( CAMERA_MOVE_SPEED );
-		return;
+		//g_pCamera->Add_YAW( CAMERA_MOVE_SPEED );
+		//return;
 	}
 /*
 	if( iCheckFlag & SCREEN_UP )

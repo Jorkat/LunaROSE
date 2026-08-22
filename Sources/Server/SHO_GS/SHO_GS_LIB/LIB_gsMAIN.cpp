@@ -12,6 +12,9 @@
 #include "IO_Skill.h"
 #include "IO_Quest.h"
 #include "IO_PAT.h"
+
+#include "AchievementManager.h"
+
 #include "classTIME.h"
 #include "ioDataPOOL.h"
 #include "GS_SocketLSV.h"
@@ -979,29 +982,14 @@ bool CLIB_GameSRV::Load_BasicDATA()
 	g_TblWEAPON.Load(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_Weapon.STB"), true, true);
 	g_TblSUBWPN.Load(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_SUBWPN.STB"), true, true);
 	g_TblEFFECT.Load(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_EFFECT.STB"), false, false);
-	if (!g_TblDropITEM.Load(
+	g_TblDropITEM.Load(
 		CStr::Printf(
 			"%s%s",
 			BASE_DATA_DIR,
 			"3DDATA\\STB\\ITEM_DROP.STB"
 		),
 		false,
-		false))
-	{
-		g_LOG.CS_ODS(
-			0xffff,
-			"[DROP] ERROR: ITEM_DROP.STB could not be loaded!\n"
-		);
-
-		return false;
-	}
-
-	g_LOG.CS_ODS(
-		0xffff,
-		"[DROP] ITEM_DROP.STB loaded: Rows=%d Cols=%d\n",
-		g_TblDropITEM.m_nDataCnt,
-		g_TblDropITEM.m_nColCnt
-	);
+		false);
 
 	g_TblPRODUCT.Load(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_PRODUCT.STB"), true, false);
 	g_TblNATUAL.Load(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_NATURAL.STB"), true, true);
@@ -1017,29 +1005,6 @@ bool CLIB_GameSRV::Load_BasicDATA()
 		true,
 		false
 	);
-
-	if (g_TblBAGS.m_nDataCnt > 1)
-	{
-		g_LOG.CS_ODS(
-			0xffff,
-			"[BAGS] Row 1: BagID=%d RewardCount=%d "
-			"Item1=%d Count1=%d "
-			"Item2=%d Count2=%d "
-			"Item3=%d Count3=%d\n",
-
-			BAG_ID(1),
-			BAG_REWARD_COUNT(1),
-
-			BAG_ITEM(1, 0),
-			BAG_ITEM_COUNT(1, 0),
-
-			BAG_ITEM(1, 1),
-			BAG_ITEM_COUNT(1, 1),
-
-			BAG_ITEM(1, 2),
-			BAG_ITEM_COUNT(1, 2)
-		);
-	}
 	g_TblBACKITEM.Load(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_BACK.STB"), true, true);
 	g_TblGEMITEM.Load(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_JEMITEM.STB"), true, true);
 	g_TblJEWELITEM.Load(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_JEWEL.STB"), true, true);
@@ -1151,6 +1116,34 @@ bool CLIB_GameSRV::Load_BasicDATA()
 	CheckSTB_Motion();
 	CheckSTB_GemITEM();
 	CheckSTB_ListPRODUCT();
+
+	char szAchievementPath[MAX_PATH];
+
+	sprintf(
+		szAchievementPath,
+		"%s%s",
+		BASE_DATA_DIR,
+		"3DDATA\\Achievements\\Achievements.xml"
+	);
+
+	if (!g_AchievementManager.LoadFromXML(
+		szAchievementPath))
+	{
+		g_LOG.CS_ODS(
+			0xffff,
+			"[ACHIEVEMENT] WARNING: Could not load %s\n",
+			szAchievementPath
+		);
+	}
+	else
+	{
+		g_LOG.CS_ODS(
+			0xffff,
+			"[ACHIEVEMENT] Loaded %d achievement(s) from %s\n",
+			g_AchievementManager.GetAchievementCount(),
+			szAchievementPath
+		);
+	}
 
 #ifdef __SHO_GS1
 	char* file_name = CStr::Printf("%\\SHO_GS_INIT.ini", BASE_DATA_DIR);
@@ -1374,6 +1367,10 @@ bool CLIB_GameSRV::Start(HWND hMainWND, char* szServerName, char* szClientListen
 	}
 
 	srand(timeGetTime());
+
+	srand(timeGetTime());
+
+	
 
 #ifndef	__INC_WORLD
 	if (_strnicmp(szServerName, "TEST", 4))

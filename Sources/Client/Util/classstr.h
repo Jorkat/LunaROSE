@@ -5,6 +5,7 @@
 #define	__CLASSSTR_H
 
 #include <cstdio>
+#include <windows.h>
 
 #define	CSTRING_BUFFER_CNT	20
 #define	CSTRING_BUFFER_LEN	256	// MAX_PATH = 260

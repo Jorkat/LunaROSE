@@ -85,6 +85,7 @@
 #include "CNameBox.h"
 
 #include "Dlgs/CMonsterDatabaseDlg.h"
+#include "Dlgs/CAchievementDlg.h"
 
 #include "cursor/CCursor.h"
 
@@ -559,6 +560,17 @@ void IT_MGR::InitDLG()
 		DLG_TYPE_MONSTER_DATABASE,
 		pMonsterDatabaseDlg,
 		pMonsterDatabaseDlg->GetControlID()
+	);
+
+	CAchievementDlg* pAchievementDlg =
+		new CAchievementDlg;
+
+	pAchievementDlg->Create("DlgAchievement");
+
+	AppendDlg(
+		DLG_TYPE_ACHIEVEMENT,
+		pAchievementDlg,
+		pAchievementDlg->GetControlID()
 	);
 
 	CBagPreviewDlg* pBagPreviewDlg =

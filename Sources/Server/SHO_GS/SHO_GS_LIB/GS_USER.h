@@ -17,6 +17,7 @@
 
 #include <vector>
 #include <string>
+#include <map>
 
 #ifdef	__INC_WORLD
 #include "CDLList.h"
@@ -123,6 +124,32 @@ public:
 		return m_UnlockedPlayerTitles;
 	}
 
+	bool Send_gsv_ACHIEVEMENT_UPDATE(
+		int iAchievementID,
+		int iCurrent,
+		bool bCompleted,
+		int iRewardTitleID,
+		bool bShowPopup
+	);
+
+	void ClearAchievementProgress();
+
+	void SetAchievementProgress(
+		int iAchievementID,
+		int iCurrent
+	);
+
+	int GetAchievementProgress(
+		int iAchievementID
+	) const;
+
+	int GetAchievementItemCount(
+		int iItemType,
+		int iItemID
+	);
+
+private:
+
 private:
 	CCriticalSection		m_csSrvRECV;
 	CSLList< t_PACKET* >	m_SrvRecvQ;
@@ -140,6 +167,8 @@ private:
 
 	std::vector<short> m_UnlockedPlayerTitles;
 	std::vector<tagOfflineVendingItemLog> m_OfflineVendingItemLogs;
+
+	std::map<int, int> m_AchievementProgress;
 
 	short GuildCMD(char* szCMD);
 	short Parse_CheatCODE(char* szCode);
@@ -214,6 +243,8 @@ private:
 	bool IsNoExperienceActive() const;
 	__int64 GetNoExperienceTimeRemaining() const;
 	void AddNoExperienceTime(int iSeconds);
+
+
 
 	short Recv_cli_PARTY_CHAT(t_PACKET* pPacket);
 
@@ -694,6 +725,7 @@ public:
 	BYTE		m_btPlatinumCHAR;
 	BYTE		m_btLogOutMODE;
 	DWORD		m_dwBackUpTIME;
+	DWORD		m_dwLastAchievementCheck;
 	DWORD		m_dwLoginTIME;
 	__int64		m_i64StartMoney;
 	int			m_iClanCreateMoney;
@@ -801,6 +833,7 @@ public:
 
 		m_nPlayerTitleID = 0;
 		m_UnlockedPlayerTitles.clear();
+		m_AchievementProgress.clear();
 
 		this->Clear_SummonCNT();		// 소환된 갯수 0으로..
 
@@ -826,6 +859,7 @@ public:
 
 		m_btLogOutMODE = 0;
 		m_dwBackUpTIME = 0;
+		m_dwLastAchievementCheck = 0;
 
 		m_btBankData = BANK_UNLOADED;
 		m_pShotITEM = NULL;

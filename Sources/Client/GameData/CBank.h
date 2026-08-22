@@ -5,8 +5,22 @@
 #include "../common/citem.h"
 
 #include <map>
-const int g_iSlotCountPerPage = 40 ;///페이지당 슬롯 갯수
-const int g_iPageCount = 4;
+const int g_iSlotCountPerPage = 40;
+
+// Account Storage
+const int g_iAccountPageCount = 8;
+const int g_iAccountSlotCount =
+g_iSlotCountPerPage * g_iAccountPageCount;
+
+// Premium Storage
+const int g_iPremiumSlotCount = 40;
+
+// Absolute bank ranges
+const int g_iPremiumStartIndex =
+g_iAccountSlotCount;
+
+const int g_iTotalBankSlotCount =
+g_iAccountSlotCount + g_iPremiumSlotCount;
 class CItem;
 
 

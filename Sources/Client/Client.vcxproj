@@ -91,7 +91,7 @@
     </Midl>
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)interface;$(SolutionDir)engine\include;$(SolutionDir)TGameCtrl;$(SolutionDir)Tools\TriggerVFS\include;$(SolutionDir)Tools\TriggerInfo\src;$(SolutionDir)Common;$(SolutionDir)3rdParty\DX_SDK\Include;$(SolutionDir)3rdParty\lua-4.0.1\include;$(SolutionDir)3rdParty\zlib123;$(SolutionDir)3rdParty\sqlite;$(SolutionDir)3rdParty\expat-2.0.1\lib;$(SolutionDir)3rdParty\libvorbis-1.2.0\include;$(SolutionDir)3rdParty\libogg-1.1.3\include;$(SolutionDir)3rdParty\ijl15;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)interface;$(SolutionDir)engine\include;$(SolutionDir)TGameCtrl;$(SolutionDir)Tools\TriggerVFS\include;$(SolutionDir)Tools\TriggerInfo\src;$(SolutionDir)Common;$(SolutionDir)3rdParty\DX_SDK\Include;$(SolutionDir)3rdParty\lua-4.0.1\include;$(SolutionDir)3rdParty\zlib123;$(SolutionDir)3rdParty\sqlite;$(SolutionDir)3rdParty\expat-2.0.1\lib;$(SolutionDir)3rdParty\libvorbis-1.2.0\include;$(SolutionDir)3rdParty\libogg-1.1.3\include;$(SolutionDir)3rdParty\ijl15;$(SolutionDir)3rdParty\discord-rpc\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_NONSTDC_NO_WARNINGS;_CRT_SECURE_NO_WARNINGS;_DE;NOMINMAX;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
@@ -111,8 +111,8 @@
       <Culture>0x0412</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>legacy_stdio_definitions.lib;d3d9.lib;d3dx9.lib;dxerr9.lib;dxguid.lib;dsound.lib;Strmiids.lib;version.lib;ws2_32.lib;winmm.lib;wininet.lib;shlwapi.lib;ijl15.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)3rdParty\DX_SDK\Lib;$(SolutionDir)3rdParty\ijl15;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>legacy_stdio_definitions.lib;d3d9.lib;d3dx9.lib;dxerr9.lib;dxguid.lib;dsound.lib;Strmiids.lib;version.lib;ws2_32.lib;winmm.lib;wininet.lib;shlwapi.lib;ijl15.lib;discord-rpc.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)3rdParty\DX_SDK\Lib;$(SolutionDir)3rdParty\ijl15;$(SolutionDir)3rdParty\discord-rpc\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -133,7 +133,7 @@
     </Midl>
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)interface;$(SolutionDir)engine\include;$(SolutionDir)TGameCtrl;$(SolutionDir)Tools\TriggerVFS\include;$(SolutionDir)Tools\TriggerInfo\src;$(SolutionDir)Common;$(SolutionDir)3rdParty\DX_SDK\Include;$(SolutionDir)3rdParty\lua-4.0.1\include;$(SolutionDir)3rdParty\zlib123;$(SolutionDir)3rdParty\sqlite;$(SolutionDir)3rdParty\expat-2.0.1\lib;$(SolutionDir)3rdParty\libvorbis-1.2.0\include;$(SolutionDir)3rdParty\libogg-1.1.3\include;$(SolutionDir)3rdParty\ijl15;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)interface;$(SolutionDir)engine\include;$(SolutionDir)TGameCtrl;$(SolutionDir)Tools\TriggerVFS\include;$(SolutionDir)Tools\TriggerInfo\src;$(SolutionDir)Common;$(SolutionDir)3rdParty\DX_SDK\Include;$(SolutionDir)3rdParty\lua-4.0.1\include;$(SolutionDir)3rdParty\zlib123;$(SolutionDir)3rdParty\sqlite;$(SolutionDir)3rdParty\expat-2.0.1\lib;$(SolutionDir)3rdParty\libvorbis-1.2.0\include;$(SolutionDir)3rdParty\libogg-1.1.3\include;$(SolutionDir)3rdParty\ijl15;$(SolutionDir)3rdParty\discord-rpc\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_NONSTDC_NO_WARNINGS;_CRT_SECURE_NO_WARNINGS;_DE;NOMINMAX;_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
@@ -153,8 +153,8 @@
       <Culture>0x0412</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>legacy_stdio_definitions.lib;d3d9.lib;d3dx9.lib;dxerr9.lib;dxguid.lib;dsound.lib;Strmiids.lib;version.lib;ws2_32.lib;winmm.lib;wininet.lib;shlwapi.lib;ijl15.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)3rdParty\DX_SDK\Lib;$(SolutionDir)3rdParty\ijl15;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>legacy_stdio_definitions.lib;d3d9.lib;d3dx9.lib;dxerr9.lib;dxguid.lib;dsound.lib;Strmiids.lib;version.lib;ws2_32.lib;winmm.lib;wininet.lib;shlwapi.lib;ijl15.lib;discord-rpc.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)3rdParty\DX_SDK\Lib;$(SolutionDir)3rdParty\ijl15;$(SolutionDir)3rdParty\discord-rpc\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -176,7 +176,7 @@
     </Midl>
     <ClCompile>
       <Optimization>MaxSpeed</Optimization>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)interface;$(SolutionDir)engine\include;$(SolutionDir)TGameCtrl;$(SolutionDir)Tools\TriggerVFS\include;$(SolutionDir)Tools\TriggerInfo\src;$(SolutionDir)Common;$(SolutionDir)3rdParty\DX_SDK\Include;$(SolutionDir)3rdParty\lua-4.0.1\include;$(SolutionDir)3rdParty\zlib123;$(SolutionDir)3rdParty\sqlite;$(SolutionDir)3rdParty\expat-2.0.1\lib;$(SolutionDir)3rdParty\libvorbis-1.2.0\include;$(SolutionDir)3rdParty\libogg-1.1.3\include;$(SolutionDir)3rdParty\ijl15;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)interface;$(SolutionDir)engine\include;$(SolutionDir)TGameCtrl;$(SolutionDir)Tools\TriggerVFS\include;$(SolutionDir)Tools\TriggerInfo\src;$(SolutionDir)Common;$(SolutionDir)3rdParty\DX_SDK\Include;$(SolutionDir)3rdParty\lua-4.0.1\include;$(SolutionDir)3rdParty\zlib123;$(SolutionDir)3rdParty\sqlite;$(SolutionDir)3rdParty\expat-2.0.1\lib;$(SolutionDir)3rdParty\libvorbis-1.2.0\include;$(SolutionDir)3rdParty\libogg-1.1.3\include;$(SolutionDir)3rdParty\ijl15;$(SolutionDir)3rdParty\discord-rpc\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;_WINDOWS;_CRT_NONSTDC_NO_WARNINGS;_CRT_SECURE_NO_WARNINGS;_DE;NOMINMAX;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PrecompiledHeader>Use</PrecompiledHeader>
       <WarningLevel>Level3</WarningLevel>
@@ -200,8 +200,8 @@
       <Culture>0x0412</Culture>
     </ResourceCompile>
     <Link>
-      <AdditionalDependencies>legacy_stdio_definitions.lib;d3d9.lib;d3dx9.lib;dxerr9.lib;dxguid.lib;dsound.lib;Strmiids.lib;version.lib;ws2_32.lib;winmm.lib;wininet.lib;shlwapi.lib;ijl15.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>$(SolutionDir)3rdParty\DX_SDK\Lib;$(SolutionDir)3rdParty\ijl15;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>legacy_stdio_definitions.lib;d3d9.lib;d3dx9.lib;dxerr9.lib;dxguid.lib;dsound.lib;Strmiids.lib;version.lib;ws2_32.lib;winmm.lib;wininet.lib;shlwapi.lib;ijl15.lib;discord-rpc.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)3rdParty\DX_SDK\Lib;$(SolutionDir)3rdParty\ijl15;$(SolutionDir)3rdParty\discord-rpc\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <IgnoreSpecificDefaultLibraries>
       </IgnoreSpecificDefaultLibraries>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -265,6 +265,7 @@
     <ClCompile Include="CSkyDOME.cpp" />
     <ClCompile Include="CViewMSG.cpp" />
     <ClCompile Include="Debug.cpp" />
+    <ClCompile Include="DiscordPresence.cpp" />
     <ClCompile Include="Event\CEvent.cpp" />
     <ClCompile Include="Event\Gf_effect.cpp" />
     <ClCompile Include="Event\Gf_item.cpp" />
@@ -378,6 +379,7 @@
     <ClCompile Include="Interface\DamageEffect.cpp" />
     <ClCompile Include="Interface\DLGs\AvatarInfoDlg.cpp" />
     <ClCompile Include="Interface\DLGs\BasePAN.cpp" />
+    <ClCompile Include="Interface\DLGs\CAchievementDLG.cpp" />
     <ClCompile Include="Interface\DLGs\CAddFriendDlg.cpp" />
     <ClCompile Include="Interface\DLGs\CAvatarStore.cpp" />
     <ClCompile Include="Interface\DLGs\CAvatarStoreDlg.cpp" />
@@ -632,6 +634,7 @@
     <ClInclude Include="CSkyDOME.h" />
     <ClInclude Include="CViewMSG.h" />
     <ClInclude Include="Debug.h" />
+    <ClInclude Include="DiscordPresence.h" />
     <ClInclude Include="Event\CEvent.h" />
     <ClInclude Include="Event\QuestRewardQueue.h" />
     <ClInclude Include="Event\Quest_FUNC.h" />
@@ -741,6 +744,7 @@
     <ClInclude Include="Interface\DamageEffect.h" />
     <ClInclude Include="Interface\DLGs\AvatarInfoDlg.h" />
     <ClInclude Include="Interface\DLGs\BasePAN.h" />
+    <ClInclude Include="Interface\DLGs\CAchievementDLG.h" />
     <ClInclude Include="Interface\DLGs\CAddFriendDlg.h" />
     <ClInclude Include="Interface\DLGs\CAvatarStore.h" />
     <ClInclude Include="Interface\DLGs\CAvatarStoreDlg.h" />

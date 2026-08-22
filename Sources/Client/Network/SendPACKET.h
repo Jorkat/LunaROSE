@@ -121,7 +121,13 @@ public   :
 	void Send_cli_ITEM_RESULT_REPORT( BYTE btREPORT, BYTE btItemType, short nItemNo );
 
 	///창고 관련
-	void Send_cli_MOVE_ITEM( BYTE btMoveTYPE,BYTE btFromIDX,tagITEM& MoveITEM ,bool bPlatinum );
+	void Send_cli_MOVE_ITEM(
+		BYTE btMoveTYPE,
+		short nFromIDX,
+		tagITEM& MoveITEM,
+		bool bPlatinum,
+		short nToIDX = -1
+	);
 	void Send_cli_BANK_LIST_REQ( BYTE btREQ, char* pszPassword );
 	///소모탄 관련
 	void Send_cli_SET_BULLET( BYTE btShotType, short nInvenIdx );

@@ -496,7 +496,7 @@ void CItem::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 	if(INFO_STATUS_DETAIL & dwType) 
 		bIsDetail = true;
 	else 
-		bIsDetail = false;
+		bIsDetail = true;
 
 
 	DWORD dwTextColor = 0;
@@ -658,16 +658,13 @@ void CItem::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 
 			if(bIsDetail) 
 			{
+				AddItemSpecialJob( sItem, ToolTip );
+				AddItemSpecialUnion( sItem, ToolTip );
+				AddItemOption( sItem, ToolTip );
 				if (sItem.HasSocket() && sItem.GetOption() == 0)
 				{
 					ToolTip.AddString("[Empty Gem Socket]", g_dwGRAY, g_GameDATA.m_hFONT[FONT_NORMAL]);
 				}
-				AddItemSpecialJob( sItem, ToolTip );
-				AddItemSpecialUnion( sItem, ToolTip );
-
-				AddItemOption( sItem, ToolTip );
-
-
 				AddItemEquipRequireJob( sItem, ToolTip );
 				AddItemEquipRequireUnion( sItem, ToolTip );
 				AddItemEquipRequireCondition( sItem, ToolTip );
@@ -695,13 +692,13 @@ void CItem::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 
 			if(bIsDetail) 
 			{
+				AddItemSpecialJob( sItem , ToolTip );
+				AddItemSpecialUnion( sItem, ToolTip );
+				AddItemOption( sItem, ToolTip );
 				if (sItem.HasSocket() && sItem.GetOption() == 0)
 				{
 					ToolTip.AddString("[Empty Gem Socket]", g_dwGRAY, g_GameDATA.m_hFONT[FONT_NORMAL]);
 				}
-				AddItemSpecialJob( sItem , ToolTip );
-				AddItemSpecialUnion( sItem, ToolTip );
-				AddItemOption( sItem, ToolTip );
 				AddItemEquipRequireJob( sItem, ToolTip );
 				AddItemEquipRequireUnion( sItem, ToolTip );
 				AddItemEquipRequireCondition( sItem, ToolTip );
@@ -801,14 +798,15 @@ void CItem::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 
 			if( bIsDetail )
 			{
+				
+
+
+				AddItemOption( sItem, ToolTip );
+				AddJewelAdditionalStats(sItem, ToolTip);
 				if (sItem.HasSocket() && sItem.GetOption() == 0)
 				{
 					ToolTip.AddString("[Empty Gem Socket]", g_dwGRAY, g_GameDATA.m_hFONT[FONT_NORMAL]);
 				}
-				AddItemSpecialJob( sItem , ToolTip );
-				AddItemSpecialUnion( sItem, ToolTip );
-				AddItemOption( sItem, ToolTip );
-			
 				AddItemEquipRequireJob( sItem, ToolTip );
 				AddItemEquipRequireUnion( sItem, ToolTip );
 				AddItemEquipRequireCondition( sItem, ToolTip );
@@ -1640,38 +1638,119 @@ void CItem::AddItemMoveSpeed( tagITEM& sItem, CInfo& Info )
 		break;
 	}
 }
-void CItem::AddItemOption( tagITEM& sItem, CInfo& Info )
+void CItem::AddItemOption(tagITEM& sItem, CInfo& Info)
 {
-	//무기에 제밍된 보석혹은 옵션에 따른 무기의 효과상승 표시
+	// 무기에 제밍된 보석혹은 옵션에 따른 무기의 효과상승 표시
 	char* pszBuf = NULL;
 	short nOption = sItem.GetOption();
 
-	if( nOption != 0 )
+	if (nOption != 0)
 	{
-		if( nOption <= 300 && sItem.IsAppraisal() == false )
+		if (nOption <= 300 && sItem.IsAppraisal() == false)
 		{
-			Info.AddString(STR_REQUIRE_IDENTIFY,g_dwRED );
+			Info.AddString(STR_REQUIRE_IDENTIFY, g_dwRED);
 		}
 		else
 		{
-			if( nOption > 300 )///제밍된경우
-				Info.AddString( ITEM_NAME( ITEM_TYPE_GEM, nOption ), g_dwYELLOW );
+			if (nOption > 300) // 제밍된경우
+				Info.AddString(
+					ITEM_NAME(ITEM_TYPE_GEM, nOption),
+					g_dwYELLOW
+				);
 
-			for( int j = 0; j < 2 ; j++ )
+			for (int j = 0; j < 2; ++j)
 			{
-				short nAttribute = GEMITEM_ADD_DATA_TYPE( nOption, j );
-				if( nAttribute != 0 )
+				const short nAttribute =
+					GEMITEM_ADD_DATA_TYPE(nOption, j);
+
+				if (nAttribute == 0)
+					continue;
+
+				const int nValue =
+					GetOption(sItem, nOption, j);
+
+				if (nValue == 0)
+					continue;
+
+				const DWORD dwStatColor =
+					nValue < 0
+					? D3DCOLOR_ARGB(255, 100, 100, 245)
+					: (nOption > 300
+						? g_dwYELLOW
+						: g_dwBlueToolTip);
+
+				if (nAttribute == AT_SAVE_MP)
 				{
-					if( nAttribute == AT_SAVE_MP )
-						pszBuf = CStr::Printf( "[%s %d%%]", CStringManager::GetSingleton().GetAbility( nAttribute ), GetOption( sItem, nOption, j ) );
-					else
-						pszBuf = CStr::Printf( "[%s %d]", CStringManager::GetSingleton().GetAbility( nAttribute ), GetOption( sItem, nOption, j ) );
-					if( nOption > 300 )
-						Info.AddString( pszBuf, g_dwYELLOW );
-					else
-						Info.AddString( pszBuf, g_dwBlueToolTip );
+					pszBuf = CStr::Printf(
+						"[%s %d%%]",
+						CStringManager::GetSingleton().GetAbility(nAttribute),
+						nValue
+					);
 				}
-			}						
+				else
+				{
+					pszBuf = CStr::Printf(
+						"[%s %d]",
+						CStringManager::GetSingleton().GetAbility(nAttribute),
+						nValue
+					);
+				}
+
+				Info.AddString(
+					pszBuf,
+					dwStatColor
+				);
+			}
+		}
+	}
+}
+
+void CItem::AddJewelAdditionalStats(tagITEM& sItem, CInfo& Info)
+{
+	if (sItem.GetTYPE() != ITEM_TYPE_JEWEL)
+		return;
+
+	const int itemNo = sItem.GetItemNO();
+
+	for (int i = 0; i < 4; ++i)
+	{
+		const int statType =
+			JEWEL_ADD_DATA_TYPE(itemNo, i);
+
+		const int statValue =
+			JEWEL_ADD_DATA_VALUE(itemNo, i);
+
+		if (statType <= 0 || statValue == 0)
+			continue;
+
+		const DWORD statColor =
+			statValue < 0
+			? D3DCOLOR_ARGB(255, 100, 100, 245)
+			: g_dwBlueToolTip;
+
+		if (statType == AT_SAVE_MP)
+		{
+			Info.AddString(
+				CStr::Printf(
+					"[%s %d%%]",
+					CStringManager::GetSingleton().GetAbility(statType),
+					statValue
+				),
+				statColor,
+				g_GameDATA.m_hFONT[FONT_NORMAL_BOLD]
+			);
+		}
+		else
+		{
+			Info.AddString(
+				CStr::Printf(
+					"[%s %d]",
+					CStringManager::GetSingleton().GetAbility(statType),
+					statValue
+				),
+				statColor,
+				g_GameDATA.m_hFONT[FONT_NORMAL_BOLD]
+			);
 		}
 	}
 }

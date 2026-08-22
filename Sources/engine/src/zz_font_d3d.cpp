@@ -1,12 +1,19 @@
-/** 
- * @file zz_font_d3d.CPP
- * @brief d3d font class.
- * @author Jiho Choi (zho@korea.com)
- * @version 1.0
- * @date    14-nov-2003
- *
- * $Header: /engine/src/zz_font_d3d.cpp 44    06-09-15 5:56p Choo0219 $
- */
+/**
+
+@file zz_font_d3d.CPP
+
+@brief d3d font class.
+
+@author Jiho Choi (zho@korea.com)
+
+@version 1.0
+
+@date    14-nov-2003
+
+
+
+$Header: /engine/src/zz_font_d3d.cpp 44    06-09-15 5:56p Choo0219 $
+*/
 
 #include "zz_tier0.h"
 #include "zz_algebra.h"
@@ -33,7 +40,7 @@ zz_font_d3d::~zz_font_d3d()
 }
 
 // create managed objects
-bool zz_font_d3d::init_device_objects ()
+bool zz_font_d3d::init_device_objects()
 {
 	if (!znzin) return true;
 	if (!znzin->renderer) return true;
@@ -44,34 +51,34 @@ bool zz_font_d3d::init_device_objects ()
 
 	D3DXFONT_DESC fontDesc;
 
-	ZeroMemory( &fontDesc, sizeof( D3DXFONT_DESC ) );
+	ZeroMemory(&fontDesc, sizeof(D3DXFONT_DESC));
 
-	HDC hDC = GetDC( NULL );
-	_logical_pixels_y = GetDeviceCaps( hDC, LOGPIXELSY );
-	ReleaseDC( NULL, hDC );
-	font_height = (unsigned int)MulDiv( font_size, _logical_pixels_y, 72 ); // why minus in other documents? -MulDiv(?)
+	HDC hDC = GetDC(NULL);
+	_logical_pixels_y = GetDeviceCaps(hDC, LOGPIXELSY);
+	ReleaseDC(NULL, hDC);
+	font_height = (unsigned int)MulDiv(font_size, _logical_pixels_y, 72); // why minus in other documents? -MulDiv(?)
 
-	fontDesc.Height					= font_height;
-	fontDesc.Width					= 0;
-	fontDesc.Weight					= this->get_bold() ? FW_BOLD : FW_THIN; 
-	fontDesc.MipLevels				= 1;
-	fontDesc.Italic						= this->get_italic();
-	fontDesc.CharSet					= this->font_charset;
-	fontDesc.OutputPrecision		= OUT_DEFAULT_PRECIS;	
-	fontDesc.Quality					= PROOF_QUALITY;
-	fontDesc.PitchAndFamily		= FIXED_PITCH | FF_MODERN;
-	strcpy( fontDesc.FaceName, font_name.get() );
+	fontDesc.Height = font_height;
+	fontDesc.Width = 0;
+	fontDesc.Weight = this->get_bold() ? FW_BOLD : FW_THIN;
+	fontDesc.MipLevels = 1;
+	fontDesc.Italic = this->get_italic();
+	fontDesc.CharSet = this->font_charset;
+	fontDesc.OutputPrecision = OUT_DEFAULT_PRECIS;
+	fontDesc.Quality = PROOF_QUALITY;
+	fontDesc.PitchAndFamily = FIXED_PITCH | FF_MODERN;
+	strcpy(fontDesc.FaceName, font_name.get());
 
 	HRESULT hr;
 
 	try {
-		if (FAILED(hr = D3DXCreateFontIndirect( _d3d_device, &fontDesc, &_d3d_font))) {
+		if (FAILED(hr = D3DXCreateFontIndirect(_d3d_device, &fontDesc, &_d3d_font))) {
 			ZZ_LOG("zz_font_d3d: init_device_objects(%s, %d, %d) failed. [%s]\n",
 				font_name.get(), font_height, font_charset,
-				zz_renderer_d3d::get_hresult_string(hr) );
+				zz_renderer_d3d::get_hresult_string(hr));
 			zz_msgbox(zz_error::get_text(zz_error::MSG_ERROR), zz_error::get_text(zz_error::CREATE_FONT_FAIL));
-			
-			strcat(znzin->sysinfo.video_string," <Font failed>");
+
+			strcat(znzin->sysinfo.video_string, " <Font failed>");
 
 			zz_msgboxf(zz_error::get_text(zz_error::MSG_ERROR), zz_error::get_text(zz_error::MSG_EXIT_D3DERROR), znzin->sysinfo.video_string);
 			exit(EXIT_FAILURE);
@@ -90,10 +97,11 @@ bool zz_font_d3d::init_device_objects ()
 	}
 
 	return true;
+
 }
 
 // destroy unmanaged objects
-bool zz_font_d3d::invalidate_device_objects ()
+bool zz_font_d3d::invalidate_device_objects()
 {
 	if (_num_font_textures) {
 		if (!_d3d_font_texture.invalidate_device_objects()) {
@@ -105,10 +113,11 @@ bool zz_font_d3d::invalidate_device_objects ()
 	_d3d_font->OnLostDevice();
 
 	return true;
+
 }
 
 // create unmanaged objects
-bool zz_font_d3d::restore_device_objects ()
+bool zz_font_d3d::restore_device_objects()
 {
 	if (_num_font_textures) {
 		if (!_d3d_font_texture.restore_device_objects()) {
@@ -120,10 +129,11 @@ bool zz_font_d3d::restore_device_objects ()
 	if (!_d3d_font) return true;
 	_d3d_font->OnResetDevice();
 	return true;
+
 }
 
 // destroy managed objects
-bool zz_font_d3d::delete_device_objects ()
+bool zz_font_d3d::delete_device_objects()
 {
 	if (_num_font_textures) {
 		if (!_d3d_font_texture.delete_device_objects()) {
@@ -133,9 +143,10 @@ bool zz_font_d3d::delete_device_objects ()
 
 	SAFE_RELEASE(_d3d_font);
 	return true;
+
 }
 
-bool zz_font_d3d::load ()
+bool zz_font_d3d::load()
 {
 	if (init_device_objects()) {
 		if (restore_device_objects()) {
@@ -145,7 +156,7 @@ bool zz_font_d3d::load ()
 	return false;
 }
 
-bool zz_font_d3d::unload ()
+bool zz_font_d3d::unload()
 {
 	if (delete_device_objects()) {
 		if (invalidate_device_objects()) {
@@ -155,11 +166,11 @@ bool zz_font_d3d::unload ()
 	return false;
 }
 
-void zz_font_d3d::draw_text_prim_outline_simple (const zz_font_text& text_item)
+void zz_font_d3d::draw_text_prim_outline_simple(const zz_font_text& text_item)
 {
 	assert(!text_item.to_texture);
 
-	zz_renderer_d3d * r = static_cast<zz_renderer_d3d*>(znzin->renderer);
+	zz_renderer_d3d* r = static_cast<zz_renderer_d3d*>(znzin->renderer);
 
 	if (!text_item.use_sprite) { // begin sprite
 		zz_assert(!r->sprite_began());
@@ -174,11 +185,11 @@ void zz_font_d3d::draw_text_prim_outline_simple (const zz_font_text& text_item)
 
 	// overwrite color with outline color
 	item.color = font_color_outline;
-	
-	draw_text_prim_offset(item,	-.5f,	-.5f);
-	draw_text_prim_offset(item,	.5f,	.5f);
-	draw_text_prim_offset(item,	-.5f,	.5f);
-	draw_text_prim_offset(item,	.5f,	-.5f);
+
+	draw_text_prim_offset(item, -.5f, -.5f);
+	draw_text_prim_offset(item, .5f, .5f);
+	draw_text_prim_offset(item, -.5f, .5f);
+	draw_text_prim_offset(item, .5f, -.5f);
 
 	item.color = font_color;
 	draw_text_prim_offset(item, 0, 0);
@@ -186,13 +197,14 @@ void zz_font_d3d::draw_text_prim_outline_simple (const zz_font_text& text_item)
 	if (!text_item.use_sprite) { // end sprite
 		r->end_sprite();
 	}
+
 }
 
-void zz_font_d3d::draw_text_prim_shadow_simple (const zz_font_text& text_item)
+void zz_font_d3d::draw_text_prim_shadow_simple(const zz_font_text& text_item)
 {
 	assert(!text_item.to_texture);
 
-	zz_renderer_d3d * r = static_cast<zz_renderer_d3d*>(znzin->renderer);
+	zz_renderer_d3d* r = static_cast<zz_renderer_d3d*>(znzin->renderer);
 
 	if (!text_item.use_sprite) { // begin sprite
 		zz_assert(!r->sprite_began());
@@ -207,7 +219,7 @@ void zz_font_d3d::draw_text_prim_shadow_simple (const zz_font_text& text_item)
 
 	// overwrite color with outline color
 	item.color = font_color_outline;
-	draw_text_prim_offset(item,	1.0f, 1.0f);
+	draw_text_prim_offset(item, 1.0f, 1.0f);
 
 	item.color = font_color;
 	draw_text_prim_offset(item, 0, 0);
@@ -215,25 +227,27 @@ void zz_font_d3d::draw_text_prim_shadow_simple (const zz_font_text& text_item)
 	if (!text_item.use_sprite) { // end sprite
 		r->end_sprite();
 	}
+
 }
 
-INT zz_font_d3d::_draw_text ( LPD3DXSPRITE pSprite, const char * pString, INT Count, LPRECT pRect, DWORD Format, D3DCOLOR Color )
+INT zz_font_d3d::_draw_text(LPD3DXSPRITE pSprite, const char* pString, INT Count, LPRECT pRect, DWORD Format, D3DCOLOR Color)
 {
 	assert(_d3d_font);
 	INT result;
-	
+
 	try {
-		result = _d3d_font->DrawText( pSprite, pString, Count, pRect, Format, Color );
+		result = _d3d_font->DrawText(pSprite, pString, Count, pRect, Format, Color);
 	}
 	catch (...) {
 		result = -1; // error
 		ZZ_LOG("font_d3d: exception occured in _draw_text(%x, %s, %d)", pSprite, pString, Count);
 		// reset sprite and font
-		zz_renderer_d3d * r = static_cast<zz_renderer_d3d *>(znzin->renderer);
+		zz_renderer_d3d* r = static_cast<zz_renderer_d3d*>(znzin->renderer);
 		r->recreate_default_sprite();
 
 		// we dont't know that we should recreate font itself when the exception was occured rendering sprite
 		// so, we keep font-recreating in comments until we find that the exception occures in font, too.
+
 #if (0) // uncomment this if exception is still occured here.
 		unload();
 		load();
@@ -242,17 +256,17 @@ INT zz_font_d3d::_draw_text ( LPD3DXSPRITE pSprite, const char * pString, INT Co
 	return result;
 }
 
-void zz_font_d3d::draw_text_prim_offset (const zz_font_text& text_item, float offsetx, float offsety)
+void zz_font_d3d::draw_text_prim_offset(const zz_font_text& text_item, float offsetx, float offsety)
 {
 	zz_assert(!text_item.to_texture);
 	zz_assert(text_item.msg.get());
 	zz_assert(text_item.msg.size());
 	zz_assert(_d3d_font);
-	
+
 	if (!_d3d_font)
 		return;
 
-	zz_renderer_d3d * r = (zz_renderer_d3d *)(znzin->renderer);
+	zz_renderer_d3d* r = (zz_renderer_d3d*)(znzin->renderer);
 
 	assert(r->is_a(ZZ_RUNTIME_TYPE(zz_renderer_d3d)));
 
@@ -292,18 +306,19 @@ void zz_font_d3d::draw_text_prim_offset (const zz_font_text& text_item, float of
 	if (FAILED(hr = _draw_text(
 		sprite,
 		text_item.msg.get(), -1,
-		&rect, 
+		&rect,
 		text_item.format,
-		text_item.color )))
+		text_item.color)))
 	{
 		ZZ_LOG("font_d3d: DrawText() failed\n", zz_renderer_d3d::get_hresult_string(hr));
 	}
 
 	sprite->SetTransform(&saved_tm); // restore tm
+
 }
 
 // called after clear_text_texture
-void zz_font_d3d::draw_text_prim (const zz_font_text& text_item)
+void zz_font_d3d::draw_text_prim(const zz_font_text& text_item)
 {
 	if (!text_item.msg.get()) return;
 
@@ -311,35 +326,35 @@ void zz_font_d3d::draw_text_prim (const zz_font_text& text_item)
 	length = text_item.msg.size();
 
 	if (length <= 0) return; // draw nothing
-	
+
 	assert(_d3d_font);
 	if (!_d3d_font)
 		return;
-	
-	zz_renderer_d3d * r = static_cast<zz_renderer_d3d*>(znzin->renderer);
+
+	zz_renderer_d3d* r = static_cast<zz_renderer_d3d*>(znzin->renderer);
 	LPD3DXSPRITE sprite = r->get_sprite();
 	assert(sprite);
 
 	if (!text_item.use_sprite) { // begin sprite
-		
+
 		zz_assert(!r->sprite_began());
 		r->begin_sprite(ZZ_SPRITE_ALPHABLEND, "draw_text_prim");  //조성현 2006 04 25 Text출력..
 		// we assumes that identity matrix transform is the default
-	   D3DXMATRIX mat, mat2;
-	   D3DXMatrixIdentity(&mat2);
-	   sprite->GetTransform(&mat);
-	   
-	   mat2._41 = mat._41;
-	   mat2._42 = mat._42;
-	   mat2._43 = mat._43;
-	
-	   sprite->SetTransform(&mat2);
+		D3DXMATRIX mat, mat2;
+		D3DXMatrixIdentity(&mat2);
+		sprite->GetTransform(&mat);
 
-		
+		mat2._41 = mat._41;
+		mat2._42 = mat._42;
+		mat2._43 = mat._43;
+
+		sprite->SetTransform(&mat2);
+
+
 	}
 	else {
 		zz_assert(r->sprite_began());
-	  
+
 	}
 
 	HRESULT hr;
@@ -367,13 +382,13 @@ void zz_font_d3d::draw_text_prim (const zz_font_text& text_item)
 		if (FAILED(hr = _draw_text(
 			sprite,
 			text_item.msg.get(), -1,
-			&new_rect, 
+			&new_rect,
 			text_item.format,
-			frontcolor )))
+			frontcolor)))
 		{
 			ZZ_LOG("font_d3d: DrawText() failed\n", zz_renderer_d3d::get_hresult_string(hr));
 		}
-		
+
 		// restore states
 		r->enable_zbuffer(true);
 		r->enable_zwrite(true);
@@ -383,9 +398,9 @@ void zz_font_d3d::draw_text_prim (const zz_font_text& text_item)
 		if (FAILED(hr = _draw_text(
 			sprite,
 			text_item.msg.get(), -1,
-			&rect, 
+			&rect,
 			text_item.format,
-			text_item.color )))
+			text_item.color)))
 		{
 			ZZ_LOG("font_d3d: DrawText() failed\n", zz_renderer_d3d::get_hresult_string(hr));
 		}
@@ -394,14 +409,15 @@ void zz_font_d3d::draw_text_prim (const zz_font_text& text_item)
 	if (!text_item.use_sprite) { // end sprite
 		r->end_sprite();
 	}
+
 }
 
-bool zz_font_d3d::get_text_extent (const char * text, zz_size * extent)
+bool zz_font_d3d::get_text_extent(const char* text, zz_size* extent)
 {
 	assert(_d3d_font);
 	assert(extent);
 
-	if (!_d3d_font) 
+	if (!_d3d_font)
 		return false;
 
 	HDC hDC = _d3d_font->GetDC(); // Do not get the device context from ::GedDC(NULL), use d3d font's.
@@ -409,15 +425,16 @@ bool zz_font_d3d::get_text_extent (const char * text, zz_size * extent)
 	D3DXFONT_DESC font_desc;
 	_d3d_font->GetDesc(&font_desc);
 
-	SelectObject( hDC, (HFONT)GetStockObject( font_desc.PitchAndFamily ) );
-	GetTextExtentPoint32( hDC, text, (int)strlen(text), extent );
+	SelectObject(hDC, (HFONT)GetStockObject(font_desc.PitchAndFamily));
+	GetTextExtentPoint32(hDC, text, (int)strlen(text), extent);
 
 	ReleaseDC(NULL, hDC);
 
 	return true;
+
 }
 
-void zz_font_d3d::set_cache_property (int num_textures_in, int texture_width_in, int texture_height_in)
+void zz_font_d3d::set_cache_property(int num_textures_in, int texture_width_in, int texture_height_in)
 {
 	_num_font_textures = num_textures_in;
 	_d3d_font_texture.set_tex_size(texture_width_in, texture_height_in);

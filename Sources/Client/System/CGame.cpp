@@ -18,6 +18,7 @@
 #include "GameStateMovePlanet.h"
 #include "CGameStateReLogin.h"
 #include "SqliteDB.h"
+#include "../DiscordPresence.h"
 
 #include "../Country.h"
 #include "../Debug.h"
@@ -105,33 +106,33 @@ bool g_bDontDeleteCapFile = false;
 
 CGame::CGame(void)
 {
-	m_GameStates[ GS_NULL ] = new CGameStateNull( GS_NULL );
+	m_GameStates[GS_NULL] = new CGameStateNull(GS_NULL);
 
-	for( int i = GS_TITLE; i < GS_MAX; ++i )
-		m_GameStates[ i ]			= NULL;
+	for (int i = GS_TITLE; i < GS_MAX; ++i)
+		m_GameStates[i] = NULL;
 
-	m_pCurrState = m_GameStates[ GS_NULL ];
+	m_pCurrState = m_GameStates[GS_NULL];
 
-//	m_iCurrentCursorType = 4;
-	m_iCheckFrame		 = 0;
+	//	m_iCurrentCursorType = 4;
+	m_iCheckFrame = 0;
 	g_bDontDeleteCapFile = false;
 
-	
+
 	m_ptCurrMouse.x = 0;
 	m_ptCurrMouse.y = 0;
-	m_iRepairMode		= REPAIR_NONE;
+	m_iRepairMode = REPAIR_NONE;
 	m_bLoadedBasicData2 = false;
 
-	m_iJoinChannelNo    = 0;
+	m_iJoinChannelNo = 0;
 	m_uiSelectedServerID = 0;
-	m_bAutoRun			= false;
+	m_bAutoRun = false;
 }
 
 CGame::~CGame(void)
 {
-	for( int i = 0 ; i < GS_MAX; ++i)
+	for (int i = 0; i < GS_MAX; ++i)
 	{
-		if( m_GameStates[i] )
+		if (m_GameStates[i])
 		{
 			delete m_GameStates[i];
 			m_GameStates[i] = NULL;
@@ -145,96 +146,98 @@ CGame& CGame::GetInstance()
 	return s_Instance;
 }
 
-CGameState* CGame::MakeState( int iState )
+CGameState* CGame::MakeState(int iState)
 {
 	CGameState* pState = NULL;
-	switch( iState )
+	switch (iState)
 	{
 	case GS_TITLE:
-		pState = new CGameStateTitle( GS_TITLE );
+		pState = new CGameStateTitle(GS_TITLE);
 		break;
 	case GS_LOGIN:
-		pState = new CGameStateLogin( GS_LOGIN );
+		pState = new CGameStateLogin(GS_LOGIN);
 		break;
 	case GS_WARNING:
-		pState = new CGameStateWarning( GS_WARNING );
+		pState = new CGameStateWarning(GS_WARNING);
 		break;
 	case GS_SELECTSVR:
-		pState = new CGameStateSelectSvr( GS_SELECTSVR );
+		pState = new CGameStateSelectSvr(GS_SELECTSVR);
 		break;
 	case GS_PREPARESELECTAVATAR:
-		pState = new CGameStatePrepareSelectAvatar( GS_PREPARESELECTAVATAR );
+		pState = new CGameStatePrepareSelectAvatar(GS_PREPARESELECTAVATAR);
 		break;
 	case GS_SELECTAVATAR:
-		pState = new CGameStateSelectAvatar( GS_SELECTAVATAR );
+		pState = new CGameStateSelectAvatar(GS_SELECTAVATAR);
 		break;
 	case GS_LOGINVIRTUAL:
-		pState = new CGameStateLoginVirtual( GS_LOGINVIRTUAL );
+		pState = new CGameStateLoginVirtual(GS_LOGINVIRTUAL);
 		break;
 	case GS_CREATEAVATAR:
-		pState = new CGameStateCreateAvatar( GS_CREATEAVATAR );
+		pState = new CGameStateCreateAvatar(GS_CREATEAVATAR);
 		break;
 	case GS_PREPAREMAIN:
-		pState = new CGameStatePrepareMain( GS_PREPAREMAIN );
+		pState = new CGameStatePrepareMain(GS_PREPAREMAIN);
 		break;
 	case GS_MAIN:
-		pState = new CGameStateMain( GS_MAIN );
+		pState = new CGameStateMain(GS_MAIN);
 		break;
 	case GS_WARP:
-		pState = new CGameStateWarp( GS_WARP );
+		pState = new CGameStateWarp(GS_WARP);
 		break;
 	case GS_EXITMAIN:
-		pState = new CGameStateExitMain( GS_EXITMAIN );
+		pState = new CGameStateExitMain(GS_EXITMAIN);
 		break;
 	case GS_MOVEMAIN:
-		pState = new CGameStateMoveMain( GS_MOVEMAIN );
+		pState = new CGameStateMoveMain(GS_MOVEMAIN);
 		break;
 
 	case GS_MOVEPLANET:
-		pState = new CGameStateMovePlanet( GS_MOVEPLANET );
+		pState = new CGameStateMovePlanet(GS_MOVEPLANET);
 		break;
 
 	case GS_RELOGIN:
-		pState = new CGameStateReLogin( GS_RELOGIN );
+		pState = new CGameStateReLogin(GS_RELOGIN);
 		break;
 
 	default:
 		break;
 	}
-	assert( pState != NULL );
+	assert(pState != NULL);
 	return pState;
 }
 
-void CGame::ChangeState( int newState )
+void CGame::ChangeState(int newState)
 {
-	if( m_GameStates[ newState ] == NULL )
-		m_GameStates[ newState ] = MakeState( newState );
+	if (m_GameStates[newState] == NULL)
+		m_GameStates[newState] = MakeState(newState);
 
-	m_pCurrState->Leave( newState );
+	m_pCurrState->Leave(newState);
 	int oldState = m_pCurrState->GetStateID();
-	
-	m_pCurrState = m_GameStates[ newState ];
-	m_pCurrState->Enter( oldState );
+
+	m_pCurrState = m_GameStates[newState];
+	m_pCurrState->Enter(oldState);
 }
 
 void CGame::GameLoop()
 {
-	if( Init() != 0 )
-		return ;	
+	if (Init() != 0)
+		return;
 
-	ChangeState( GS_TITLE );
+	CDiscordPresence::Initialize();
 
-	do 
+	ChangeState(GS_TITLE);
+
+	do
 	{
-		bool bLostFocus = g_pCApp->GetMessage ();
+		bool bLostFocus = g_pCApp->GetMessage();
 
 		g_GameDATA.Update();
 
-		
-		g_pNet->Proc ();
+
+		g_pNet->Proc();
 		ProcInput();
-		
-		m_pCurrState->Update( bLostFocus );
+
+		m_pCurrState->Update(bLostFocus);
 
 		m_MouseTargetEffect.Proc();
 
@@ -245,7 +248,11 @@ void CGame::GameLoop()
 		//if( m_nProtectSys.IsGameExit() )
 			//g_pCApp->SetExitGame();
 
-	} while( !g_pCApp->IsExitGame() );
+		CDiscordPresence::Update();
+
+	} while (!g_pCApp->IsExitGame());
+
+	CDiscordPresence::Shutdown();
 
 	Exit();
 }
@@ -261,64 +268,64 @@ void CGame::GameLoop()
 int CGame::Init()
 {
 	/// Get current code page
-	( CLocalizing::GetSingleton() ).GetCurrentCodePage();
-	if( !(CStringManager::GetSingleton()).LoadTables( ( CLocalizing::GetSingleton() ).GetCurrentCharSet() ) )
+	(CLocalizing::GetSingleton()).GetCurrentCodePage();
+	if (!(CStringManager::GetSingleton()).LoadTables((CLocalizing::GetSingleton()).GetCurrentCharSet()))
 		return false;
 
 #ifdef _USE_BG
-	g_CrashMsg.assign( STR_CRASH_MSG );
+	g_CrashMsg.assign(STR_CRASH_MSG);
 #endif
-	::activateLog (true);
+	::activateLog(true);
 
 #ifdef	_DEBUG
-	CLOG::SetLogMODE ( LOG_NORMAL,	LOG_SCR );
-	CLOG::SetLogMODE ( LOG_NORMAL,	LOG_DBGOUT );
+	CLOG::SetLogMODE(LOG_NORMAL, LOG_SCR);
+	CLOG::SetLogMODE(LOG_NORMAL, LOG_DBGOUT);
 #else
-	CLOG::SetLogMODE ( 0,			LOG_SCR );
-	CLOG::SetLogMODE ( 0,			LOG_DBGOUT );
+	CLOG::SetLogMODE(0, LOG_SCR);
+	CLOG::SetLogMODE(0, LOG_DBGOUT);
 #endif
-	CLOG::SetLogMODE ( 0,	LOG_FILE );
+	CLOG::SetLogMODE(0, LOG_FILE);
 
-	LogString (LOG_DEBUG, "tagBasicINFO: %d, tagBasicAbility: %d, tagGrowAbility: %d, tagSkillAbility: %d, tagQuestData: %d, CInventory: %d = %d \n",
-			sizeof(tagBasicINFO),
-			sizeof(tagBasicAbility),
-			sizeof(tagGrowAbility),
-			sizeof(tagSkillAbility),
-			sizeof(tagQuestData),
-			sizeof(CInventory),
-			sizeof(tagBasicINFO) + sizeof(tagBasicAbility) + sizeof(tagGrowAbility) + sizeof(tagSkillAbility) + sizeof(tagQuestData) + sizeof(CInventory) );
+	LogString(LOG_DEBUG, "tagBasicINFO: %d, tagBasicAbility: %d, tagGrowAbility: %d, tagSkillAbility: %d, tagQuestData: %d, CInventory: %d = %d \n",
+		sizeof(tagBasicINFO),
+		sizeof(tagBasicAbility),
+		sizeof(tagGrowAbility),
+		sizeof(tagSkillAbility),
+		sizeof(tagQuestData),
+		sizeof(CInventory),
+		sizeof(tagBasicINFO) + sizeof(tagBasicAbility) + sizeof(tagGrowAbility) + sizeof(tagSkillAbility) + sizeof(tagQuestData) + sizeof(CInventory));
 
 	//g_GameDATA.m_nScrWidth  = getScreenWidth();
-    //g_GameDATA.m_nScrHeight = getScreenHeight();
+	//g_GameDATA.m_nScrHeight = getScreenHeight();
 
 	g_GameDATA.m_bWireMode = false;
 
-	if ( g_pNet == NULL ) {
-		g_pCApp->ErrorBOX( "init socket failed", "error", MB_OK);
+	if (g_pNet == NULL) {
+		g_pCApp->ErrorBOX("init socket failed", "error", MB_OK);
 		return 1;
 	}
 
 
 	g_pEventLIST = new CEventLIST;
-	g_pBltMGR  = CBulletMANAGER::Instance();
-	g_pViewMSG = CViewMSG::Instance ();
-	g_pObjMGR = CObjectMANAGER::Instance ();
+	g_pBltMGR = CBulletMANAGER::Instance();
+	g_pViewMSG = CViewMSG::Instance();
+	g_pObjMGR = CObjectMANAGER::Instance();
 
 	g_pObjMGR->ReserverViewObjectList();
 
-	g_pTerrain = CTERRAIN::Instance ();
+	g_pTerrain = CTERRAIN::Instance();
 
 
-	it_Init( g_pCApp->GetHWND(), &g_DrawImpl,&g_SoundImpl ,&g_FontImpl );
+	it_Init(g_pCApp->GetHWND(), &g_DrawImpl, &g_SoundImpl, &g_FontImpl);
 
 	//--------------------------------------------------------------------------------
 	/// 현재 코드페이지를 새로 구할경우 항상 TGameCtrl에 알려줄것
 	//--------------------------------------------------------------------------------
 	CLocalizing::GetSingleton().GetCurrentCodePage();
-	it_SetCodePage( CLocalizing::GetSingleton().GetCurrentCodePageNO() );
+	it_SetCodePage(CLocalizing::GetSingleton().GetCurrentCodePageNO());
 
 	SIZE sizeScreen = { g_pCApp->GetWIDTH(), g_pCApp->GetHEIGHT() };
-	CTIme::GetInstance().Initialize( sizeScreen );
+	CTIme::GetInstance().Initialize(sizeScreen);
 	//--------------------------------------------------------------------------------
 
 
@@ -331,21 +338,22 @@ int CGame::Init()
 	//--------------------------------------------------------------------------------
 	// Music init
 	//--------------------------------------------------------------------------------
-	CMusicMgr& musicMgr = CMusicMgr::GetSingleton();		
-	if( musicMgr.Init( OGG_MUSIC_TYPE ) )
-	{				
-		//musicMgr.Play ( "Sound\\BGM\\Prologue.mp3" );
-		musicMgr.Play ( "Sound\\BGM\\Prologue.ogg" );
-		musicMgr.SetVolume( g_ClientStorage.GetBgmVolumeByIndex( g_ClientStorage.GetBgmVolumeIndex() ));		
-	}else
+	CMusicMgr& musicMgr = CMusicMgr::GetSingleton();
+	if (musicMgr.Init(OGG_MUSIC_TYPE))
 	{
-		MessageBox( g_pCApp->GetHWND(), "사운드 카드에 문제가 있습니다.", "ERROR", MB_OK );
+		//musicMgr.Play ( "Sound\\BGM\\Prologue.mp3" );
+		musicMgr.Play("Sound\\BGM\\Prologue.ogg");
+		musicMgr.SetVolume(g_ClientStorage.GetBgmVolumeByIndex(g_ClientStorage.GetBgmVolumeIndex()));
+	}
+	else
+	{
+		MessageBox(g_pCApp->GetHWND(), "사운드 카드에 문제가 있습니다.", "ERROR", MB_OK);
 	}
 
 	//--------------------------------------------------------------------------------
 	/// sound
 	//--------------------------------------------------------------------------------
-	g_pSoundLIST->SetVolume( -10000 );
+	g_pSoundLIST->SetVolume(-10000);
 
 
 
@@ -353,26 +361,26 @@ int CGame::Init()
 
 	//--------------------------------------------------------------------------------
 	/// Loading class
-	MakeFont();	
-//	LoadUserCursor();
-	
-//	SetUserCursor(CURSOR_DEFAULT);
+	MakeFont();
+	//	LoadUserCursor();
+
+	//	SetUserCursor(CURSOR_DEFAULT);
 #ifdef	__VIRTUAL_SERVER
-	g_pCApp->SetStatus( AS_MAIN_GAME );
+	g_pCApp->SetStatus(AS_MAIN_GAME);
 #endif	
-	g_pCApp->Show ();
+	g_pCApp->Show();
 
 
-	g_TblString.Load				( "3DDATA\\STB\\LIST_STRING.STB",		true, false );
-//	if( CreateAllStringTables( &g_TblString ) == false )
-//		return false;
+	g_TblString.Load("3DDATA\\STB\\LIST_STRING.STB", true, false);
+	//	if( CreateAllStringTables( &g_TblString ) == false )
+	//		return false;
 
 
 
 	CSystemProcScript::GetSingleton().InitSystem();
 
 	CCursor::GetInstance().Initialize();
-	CCursor::GetInstance().SetCursorType( CCursor::CURSOR_DEFAULT );
+	CCursor::GetInstance().SetCursorType(CCursor::CURSOR_DEFAULT);
 
 
 	/// skill dealy
@@ -380,39 +388,39 @@ int CGame::Init()
 
 
 	/// Tutorial Event
-	if( CTutorialEventManager::GetSingleton().Init() == false )
+	if (CTutorialEventManager::GetSingleton().Init() == false)
 	{
-		MessageBox( NULL, "Load tutorial failed", "ERROR", MB_OK );	
+		MessageBox(NULL, "Load tutorial failed", "ERROR", MB_OK);
 		return 0;
 	}
 
 	//CSqliteDB::GetInstance()
-	if( CSqliteDB::GetInstance().Open( "Rose.db") == 0 )
+	if (CSqliteDB::GetInstance().Open("Rose.db") == 0)
 	{
 		const char* sqlCreateMemoTable = "create table memo ( name string, sender string, content string, time int )";
-		CSqliteDB::GetInstance().Exec( sqlCreateMemoTable, NULL );
+		CSqliteDB::GetInstance().Exec(sqlCreateMemoTable, NULL);
 	}
 
 	CSFXFont* sfx_font = new CSFXFont;
-	CSFXManager::GetSingleton().AddSFX( sfx_font );
+	CSFXManager::GetSingleton().AddSFX(sfx_font);
 
 
 	///클라이언트 실행시에 필요한 디렉토리를 만든다.
-	CreateDirectory( CClanMarkUserDefined::ClanMarkFileDirectory.c_str(), NULL );
-	CreateDirectory( "Chat", NULL );
+	CreateDirectory(CClanMarkUserDefined::ClanMarkFileDirectory.c_str(), NULL);
+	CreateDirectory("Chat", NULL);
 
-	wchar_t *commandLine = GetCommandLineW();
+	wchar_t* commandLine = GetCommandLineW();
 	int argc = 0;
-	wchar_t **argv = CommandLineToArgvW(commandLine, &argc);
+	wchar_t** argv = CommandLineToArgvW(commandLine, &argc);
 
 	m_ClientFileVersion.GetVersionInfo(argv[0]);
 	LocalFree(argv);
 
 	m_ClientFileVersion.m_strFileVersion = CStr::Printf("%d.%d.%d.%d",
-		m_ClientFileVersion.m_iMajorVersion, 
-		m_ClientFileVersion.m_MinorVersion, 
-		m_ClientFileVersion.m_BuildNumber, 
-		m_ClientFileVersion.m_RevisionNumber );
+		m_ClientFileVersion.m_iMajorVersion,
+		m_ClientFileVersion.m_MinorVersion,
+		m_ClientFileVersion.m_BuildNumber,
+		m_ClientFileVersion.m_RevisionNumber);
 
 #ifdef _TAIWAN
 	m_ClientFileVersion.m_strFileVersion.append("T");
@@ -435,7 +443,7 @@ void CGame::Exit()
 
 	m_MouseTargetEffect.Clear();
 
-	CSkyDOME::Free ();
+	CSkyDOME::Free();
 
 	g_itMGR.Free();
 
@@ -443,35 +451,35 @@ void CGame::Exit()
 	CResourceMgr::GetInstance()->UnLoadResource(IMAGE_RES_EXUI);
 	CResourceMgr::GetInstance()->UnLoadResource(IMAGE_RES_UI);
 	CResourceMgr::GetInstance()->UnLoadResource(IMAGE_RES_ITEM);
-//	CResourceMgr::GetInstance()->UnLoadResource(IMAGE_RES_FACE);
+	//	CResourceMgr::GetInstance()->UnLoadResource(IMAGE_RES_FACE);
 
 
 
-	for( int i =0; i < MAX_FONT ; i++ )
+	for (int i = 0; i < MAX_FONT; i++)
 	{
-		if( g_GameDATA.m_hFONT[ i ] != NULL ) 
+		if (g_GameDATA.m_hFONT[i] != NULL)
 		{
-			::unloadFont( g_GameDATA.m_hFONT[ i ] );
-			g_GameDATA.m_hFONT[ i ] = NULL;
+			::unloadFont(g_GameDATA.m_hFONT[i]);
+			g_GameDATA.m_hFONT[i] = NULL;
 		}
-	}	
+	}
 
-	
+
 	//----------------------------------------------------------------------------------------
 	/// clear music resource
 	//----------------------------------------------------------------------------------------
-	if( CMusicMgr::GetSingleton().bIsReady() )
+	if (CMusicMgr::GetSingleton().bIsReady())
 		CMusicMgr::GetSingleton().Clear();
 
 
-	
-	g_pTerrain->Destroy ();
-	g_pObjMGR->Destroy ();
-	g_pViewMSG->Destroy ();
 
-	Free_BasicDATA ();
+	g_pTerrain->Destroy();
+	g_pObjMGR->Destroy();
+	g_pViewMSG->Destroy();
+
+	Free_BasicDATA();
 	it_Destroy();
-	SAFE_DELETE( g_pEventLIST );
+	SAFE_DELETE(g_pEventLIST);
 	CObjectMANAGER::Destroy();
 
 	CSystemProcScript::GetSingleton().ClearSystem();
@@ -488,29 +496,29 @@ void CGame::Load_NewVersionData()
 {
 	/// NPC FACE TABLE( 지역변수로 자동 해제 )
 	STBDATA	stbNPCFACE;
-	stbNPCFACE.Load2("3DData\\STB\\LIST_NPCFACE.STB", false, false );
+	stbNPCFACE.Load2("3DData\\STB\\LIST_NPCFACE.STB", false, false);
 
-	if( stbNPCFACE.m_nDataCnt < 1 || stbNPCFACE.m_nColCnt < 2 )
+	if (stbNPCFACE.m_nDataCnt < 1 || stbNPCFACE.m_nColCnt < 2)
 	{
-		_RPT0( _CRT_WARN,"LIST_NPCFACE STB's schima mismatch\n");
+		_RPT0(_CRT_WARN, "LIST_NPCFACE STB's schima mismatch\n");
 		return;
 	}
 
 	std::string directory;
-	
-	if( stbNPCFACE.m_ppVALUE[0][1].GetSTR() )
+
+	if (stbNPCFACE.m_ppVALUE[0][1].GetSTR())
 		directory = stbNPCFACE.m_ppVALUE[0][1].GetSTR();
 
 	std::string file;
-	for( int row = 1 ; row < stbNPCFACE.m_nDataCnt; row++ )
+	for (int row = 1; row < stbNPCFACE.m_nDataCnt; row++)
 	{
 		file = directory;
-		if( stbNPCFACE.m_ppVALUE[row][1].GetSTR() )
+		if (stbNPCFACE.m_ppVALUE[row][1].GetSTR())
 		{
-			file.append( stbNPCFACE.m_ppVALUE[row][1].GetSTR() );
-			CImageResManager::GetSingleton().Add_NpcFaceFileInfo( 
+			file.append(stbNPCFACE.m_ppVALUE[row][1].GetSTR());
+			CImageResManager::GetSingleton().Add_NpcFaceFileInfo(
 				stbNPCFACE.m_ppVALUE[row][0].GetSHORT(),
-				file.c_str() );
+				file.c_str());
 		}
 	}
 
@@ -529,7 +537,7 @@ void CGame::Load_NewVersionData()
 }
 bool CGame::Load_BasicDATA2()
 {
-	if( m_bLoadedBasicData2 ) 
+	if (m_bLoadedBasicData2)
 		return true;
 
 
@@ -539,53 +547,53 @@ bool CGame::Load_BasicDATA2()
 	m_bLoadedBasicData2 = true;
 
 	DWORD dwStartTime = timeGetTime();
-	g_SkillList.LoadSkillTable	( "3DData\\STB\\LIST_SKILL.STB" );
+	g_SkillList.LoadSkillTable("3DData\\STB\\LIST_SKILL.STB");
 
 	///NEW VERSION 용 데이타 로딩
-	if( CCountry::GetSingleton().IsApplyNewVersion() )
+	if (CCountry::GetSingleton().IsApplyNewVersion())
 		Load_NewVersionData();
 
 	/// NPC 테이블
-	g_TblNPC.Load2				( "3DDATA\\STB\\LIST_NPC.STB",		true, false );
-	g_MOBandNPC.Load_MOBorNPC	( "3DDATA\\NPC\\LIST_NPC.CHR");
-	g_QuestList.LoadQuestTable	(  "3DDATA\\STB\\LIST_QUEST.STB", "3DDATA\\STB\\LIST_QuestDATA.STB" );
+	g_TblNPC.Load2("3DDATA\\STB\\LIST_NPC.STB", true, false);
+	g_MOBandNPC.Load_MOBorNPC("3DDATA\\NPC\\LIST_NPC.CHR");
+	g_QuestList.LoadQuestTable("3DDATA\\STB\\LIST_QUEST.STB", "3DDATA\\STB\\LIST_QuestDATA.STB");
 
 
-	g_TblFACEITEM.Load	( "3DDATA\\STB\\LIST_FACEITEM.STB",	true, true	);	
-////g_TblHELMET.Load	( "3DDATA\\STB\\LIST_Cap.STB",		true, true  );=>Load_BasicDATA()로 이,선택할 아바타를 만들기 위해서 필요한 테이블
-	g_TblARMOR.Load		( "3DDATA\\STB\\LIST_Body.STB",		true, true  );
-	g_TblGAUNTLET.Load	( "3DDATA\\STB\\LIST_Arms.STB",		true, true  );
-	g_TblBOOTS.Load		( "3DDATA\\STB\\LIST_Foot.STB",		true, true  );
-	g_TblBACKITEM.Load  ( "3DDATA\\STB\\LIST_BACK.STB",		true, true	);	
-	g_TblJEWELITEM.Load ( "3DDATA\\STB\\LIST_JEWEL.STB",	true, true	);	
-	g_TblWEAPON.Load	( "3DDATA\\STB\\LIST_Weapon.STB",	true, true  );
-	g_TblSUBWPN.Load	( "3DDATA\\STB\\LIST_SUBWPN.STB",	true, true  );
-	g_TblUSEITEM.Load   ( "3DDATA\\STB\\LIST_USEITEM.STB",	true, true	);	
-	g_TblBAGS.Load		("3DDATA\\STB\\LIST_BAGS.STB",		false, false	);
+	g_TblFACEITEM.Load("3DDATA\\STB\\LIST_FACEITEM.STB", true, true);
+	////g_TblHELMET.Load	( "3DDATA\\STB\\LIST_Cap.STB",		true, true  );=>Load_BasicDATA()로 이,선택할 아바타를 만들기 위해서 필요한 테이블
+	g_TblARMOR.Load("3DDATA\\STB\\LIST_Body.STB", true, true);
+	g_TblGAUNTLET.Load("3DDATA\\STB\\LIST_Arms.STB", true, true);
+	g_TblBOOTS.Load("3DDATA\\STB\\LIST_Foot.STB", true, true);
+	g_TblBACKITEM.Load("3DDATA\\STB\\LIST_BACK.STB", true, true);
+	g_TblJEWELITEM.Load("3DDATA\\STB\\LIST_JEWEL.STB", true, true);
+	g_TblWEAPON.Load("3DDATA\\STB\\LIST_Weapon.STB", true, true);
+	g_TblSUBWPN.Load("3DDATA\\STB\\LIST_SUBWPN.STB", true, true);
+	g_TblUSEITEM.Load("3DDATA\\STB\\LIST_USEITEM.STB", true, true);
+	g_TblBAGS.Load("3DDATA\\STB\\LIST_BAGS.STB", false, false);
 
 
-	g_TblGEMITEM.Load	( "3DDATA\\STB\\LIST_JEMITEM.STB",	true, true	);	
-	g_TblNATUAL.Load	( "3DDATA\\STB\\LIST_NATURAL.STB",	true, true	);
-	g_TblQUESTITEM.Load ( "3DDATA\\STB\\LIST_QUESTITEM.STB",	true, true	);	
-	if ( !g_PatITEM.LoadPatITEM( "3DDATA\\STB\\LIST_PAT.STB") )
+	g_TblGEMITEM.Load("3DDATA\\STB\\LIST_JEMITEM.STB", true, true);
+	g_TblNATUAL.Load("3DDATA\\STB\\LIST_NATURAL.STB", true, true);
+	g_TblQUESTITEM.Load("3DDATA\\STB\\LIST_QUESTITEM.STB", true, true);
+	if (!g_PatITEM.LoadPatITEM("3DDATA\\STB\\LIST_PAT.STB"))
 		return false;
 
-	g_pTblSTBs[ ITEM_TYPE_FACE_ITEM ] = &g_TblFACEITEM;
-	g_pTblSTBs[ ITEM_TYPE_HELMET	] = &g_TblHELMET;
-	g_pTblSTBs[ ITEM_TYPE_ARMOR		] =	&g_TblARMOR;
-	g_pTblSTBs[ ITEM_TYPE_GAUNTLET	] = &g_TblGAUNTLET;
-	g_pTblSTBs[ ITEM_TYPE_BOOTS		] = &g_TblBOOTS;
-	g_pTblSTBs[ ITEM_TYPE_KNAPSACK	] = &g_TblBACKITEM;
-	g_pTblSTBs[ ITEM_TYPE_JEWEL		] = &g_TblJEWELITEM;
-	g_pTblSTBs[ ITEM_TYPE_WEAPON	] = &g_TblWEAPON;
-	g_pTblSTBs[ ITEM_TYPE_SUBWPN	] = &g_TblSUBWPN;
-	g_pTblSTBs[ ITEM_TYPE_USE		] = &g_TblUSEITEM;
-	g_pTblSTBs[ ITEM_TYPE_GEM		] = &g_TblGEMITEM;
-	g_pTblSTBs[ ITEM_TYPE_NATURAL	] = &g_TblNATUAL;
-	g_pTblSTBs[ ITEM_TYPE_QUEST     ] = &g_TblQUESTITEM;
-	g_pTblSTBs[ ITEM_TYPE_RIDE_PART ] = &g_PatITEM.m_ItemDATA;
+	g_pTblSTBs[ITEM_TYPE_FACE_ITEM] = &g_TblFACEITEM;
+	g_pTblSTBs[ITEM_TYPE_HELMET] = &g_TblHELMET;
+	g_pTblSTBs[ITEM_TYPE_ARMOR] = &g_TblARMOR;
+	g_pTblSTBs[ITEM_TYPE_GAUNTLET] = &g_TblGAUNTLET;
+	g_pTblSTBs[ITEM_TYPE_BOOTS] = &g_TblBOOTS;
+	g_pTblSTBs[ITEM_TYPE_KNAPSACK] = &g_TblBACKITEM;
+	g_pTblSTBs[ITEM_TYPE_JEWEL] = &g_TblJEWELITEM;
+	g_pTblSTBs[ITEM_TYPE_WEAPON] = &g_TblWEAPON;
+	g_pTblSTBs[ITEM_TYPE_SUBWPN] = &g_TblSUBWPN;
+	g_pTblSTBs[ITEM_TYPE_USE] = &g_TblUSEITEM;
+	g_pTblSTBs[ITEM_TYPE_GEM] = &g_TblGEMITEM;
+	g_pTblSTBs[ITEM_TYPE_NATURAL] = &g_TblNATUAL;
+	g_pTblSTBs[ITEM_TYPE_QUEST] = &g_TblQUESTITEM;
+	g_pTblSTBs[ITEM_TYPE_RIDE_PART] = &g_PatITEM.m_ItemDATA;
 
-	_RPT1(_CRT_WARN,"Loading Time Basic Data2 %d \n", timeGetTime() - dwStartTime );
+	_RPT1(_CRT_WARN, "Loading Time Basic Data2 %d \n", timeGetTime() - dwStartTime);
 
 	return true;
 }
@@ -603,104 +611,104 @@ bool CGame::Load_BasicDATA()
 
 	DWORD dwStartTime = timeGetTime();
 
-	CObjITEM::SetMotion( "3DData\\Motion\\item_ani.ZMO" );
+	CObjITEM::SetMotion("3DData\\Motion\\item_ani.ZMO");
 
-	
-	int iCurrentLang = CStringManager::GetSingleton().GetLanguageIDInGame( CLocalizing::GetSingleton().GetCurrentCharSet() );
 
-	g_AI_LIST.Load		( NULL, "3DDATA\\STB\\FILE_AI.STB", "3DDATA\\AI\\AI_S.stb", iCurrentLang );
-	g_pEffectLIST = new CEffectLIST( "3ddata\\stb\\FILE_EFFECT.stb" );	// shader 설정된후 로드해야 함..
+	int iCurrentLang = CStringManager::GetSingleton().GetLanguageIDInGame(CLocalizing::GetSingleton().GetCurrentCharSet());
 
-	if ( !g_DATA.Load3DDATA () )		// shader 설정된후 로드해야 함..
+	g_AI_LIST.Load(NULL, "3DDATA\\STB\\FILE_AI.STB", "3DDATA\\AI\\AI_S.stb", iCurrentLang);
+	g_pEffectLIST = new CEffectLIST("3ddata\\stb\\FILE_EFFECT.stb");	// shader 설정된후 로드해야 함..
+
+	if (!g_DATA.Load3DDATA())		// shader 설정된후 로드해야 함..
 		return false;
 
-	g_TblHAIR.Load		( "3DDATA\\STB\\LIST_Hair.STB",		true, false );
-	g_TblFACE.Load		( "3DDATA\\STB\\LIST_Face.STB",		true, false );
-	g_TblEFFECT.Load	( "3DDATA\\STB\\LIST_EFFECT.STB",	false,false );
-	g_TblDropITEM.Load	( "3DDATA\\STB\\ITEM_DROP.STB",		false, false);
+	g_TblHAIR.Load("3DDATA\\STB\\LIST_Hair.STB", true, false);
+	g_TblFACE.Load("3DDATA\\STB\\LIST_Face.STB", true, false);
+	g_TblEFFECT.Load("3DDATA\\STB\\LIST_EFFECT.STB", false, false);
+	g_TblDropITEM.Load("3DDATA\\STB\\ITEM_DROP.STB", false, false);
 
 	// *-------------------------------------------------------------------* //
-	g_TblPRODUCT.Load	( "3DDATA\\STB\\LIST_PRODUCT.STB",	true, false );///2004 / 2 /4 :nAvy 수정 PRODUCT.STB => LIST_PRODUCT.STB
+	g_TblPRODUCT.Load("3DDATA\\STB\\LIST_PRODUCT.STB", true, false);///2004 / 2 /4 :nAvy 수정 PRODUCT.STB => LIST_PRODUCT.STB
 
 
-	g_TblStore.Load2	( "3DDATA\\STB\\LIST_SELL.STB",	false, false);
-	g_TblAniTYPE.Load	( "3DDATA\\STB\\TYPE_MOTION.STB",	false, false);
-	g_TblEVENT.Load2	( "3DDATA\\STB\\LIST_EVENT.STB",	false, true );
-	g_TblSKY.Load2		( "3DDATA\\STB\\LIST_Sky.STB",		false, false);
-	g_TblWARP.Load2		( "3DDATA\\STB\\WARP.STB",			true, false);
-	g_TblZONE.Load2		( "3DDATA\\STB\\LIST_ZONE.STB",		true, false );
-	
-	g_TblHitSound.Load	( "3DDATA\\STB\\LIST_HITSOUND.STB",	false, false );	
-	g_TblAVATAR.Load	( "3DDATA\\STB\\INIT_AVATAR.STB",	false, false );
-	g_TblRangeSet.Load	( "3DDATA\\STB\\RangeSet.STB",		false, false );
+	g_TblStore.Load2("3DDATA\\STB\\LIST_SELL.STB", false, false);
+	g_TblAniTYPE.Load("3DDATA\\STB\\TYPE_MOTION.STB", false, false);
+	g_TblEVENT.Load2("3DDATA\\STB\\LIST_EVENT.STB", false, true);
+	g_TblSKY.Load2("3DDATA\\STB\\LIST_Sky.STB", false, false);
+	g_TblWARP.Load2("3DDATA\\STB\\WARP.STB", true, false);
+	g_TblZONE.Load2("3DDATA\\STB\\LIST_ZONE.STB", true, false);
+
+	g_TblHitSound.Load("3DDATA\\STB\\LIST_HITSOUND.STB", false, false);
+	g_TblAVATAR.Load("3DDATA\\STB\\INIT_AVATAR.STB", false, false);
+	g_TblRangeSet.Load("3DDATA\\STB\\RangeSet.STB", false, false);
 	g_TblPLAYER_TITLES.Load2(
 		"3DDATA\\STB\\PLAYER_TITLES.STB",
 		false,
 		false
 	);
 
-	g_TblSTATE.Load2	( "3DData\\STB\\LIST_STATUS.STB",	false, false );	
-	g_TblUnion.Load2	( "3DDATA\\STB\\LIST_UNION.STB",	false, false );
-	g_TblClass.Load2	( "3DDATA\\STB\\LIST_CLASS.STB",	false, false );
-	
-	g_TblStepSound.Load	( "3DDATA\\STB\\LIST_STEPSOUND.STB");
-	g_TblItemGRADE.Load	( "3DDATA\\STB\\LIST_GRADE.STB");		
-	g_TblHELMET.Load	( "3DDATA\\STB\\LIST_Cap.STB",		true, true  );
+	g_TblSTATE.Load2("3DData\\STB\\LIST_STATUS.STB", false, false);
+	g_TblUnion.Load2("3DDATA\\STB\\LIST_UNION.STB", false, false);
+	g_TblClass.Load2("3DDATA\\STB\\LIST_CLASS.STB", false, false);
 
-	g_TblFoulWord.Load2	( "3DDATA\\STB\\BADWORDS.STB",		false, false );
-	g_TblBadNames.Load2	( "3DDATA\\STB\\BADNAMES.STB",		false, false );
+	g_TblStepSound.Load("3DDATA\\STB\\LIST_STEPSOUND.STB");
+	g_TblItemGRADE.Load("3DDATA\\STB\\LIST_GRADE.STB");
+	g_TblHELMET.Load("3DDATA\\STB\\LIST_Cap.STB", true, true);
 
-	if( g_MotionFILE.Load	( "3DDATA\\STB\\FILE_MOTION.stb" ) == false )
+	g_TblFoulWord.Load2("3DDATA\\STB\\BADWORDS.STB", false, false);
+	g_TblBadNames.Load2("3DDATA\\STB\\BADNAMES.STB", false, false);
+
+	if (g_MotionFILE.Load("3DDATA\\STB\\FILE_MOTION.stb") == false)
 		return false;
 
-	if( g_LngTBL.Load ( iCurrentLang ) == false )
+	if (g_LngTBL.Load(iCurrentLang) == false)
 		return false;
 
 
 	MakeBadWordTable();
-	InitScript ();
+	InitScript();
 	g_UserInputSystem.Init();
 
 
-	_RPT1(_CRT_WARN,"Loading Time Basic Data %d \n", timeGetTime() - dwStartTime );
+	_RPT1(_CRT_WARN, "Loading Time Basic Data %d \n", timeGetTime() - dwStartTime);
 	return true;
 }
 
 
 bool CGame::Load_DataNotUseThread()///쓰레드를 사용해서 읽으면 안되는 Data를 Load하는 Method: 순서상 제일먼저해야한다.
 {
-	g_pCamera = CCamera::Instance ();
+	g_pCamera = CCamera::Instance();
 
-	::doScript( "scripts/load.lua" );
+	::doScript("scripts/load.lua");
 
-	g_pCamera->Init ( findNode( "motion_camera" ) );
+	g_pCamera->Init(findNode("motion_camera"));
 	g_GameDATA.m_nSightRange = 30;
 	//g_ClientStorage.ApplyCameraOption( g_TblCamera.m_nDataCnt - 1 );
 
-	g_GameDATA.m_hShader_nolit_skin		= ::findNode( "shader_nolit_skin" );	
-	g_GameDATA.m_hShader_nolit			= ::findNode( "shader_nolit" );		
-	g_GameDATA.m_hShader_terrain		= ::findNode( "shader_terrain" );	
-	g_GameDATA.m_hShader_terrain_Rough	= ::findNode( "shader_terrain_rough" );	
-	g_GameDATA.m_hShader_lightmap		= ::findNode( "shader_lightmap_nolit" );	
-	g_GameDATA.m_hShader_ocean			= ::findNode( "shader_ocean" );
-	g_GameDATA.m_hShader_specular		= ::findNode( "shader_specular" );	
-	g_GameDATA.m_hShader_specular_skin	= ::findNode( "shader_specular_skin" );
-	g_GameDATA.m_hShader_lit_skin		= ::findNode( "shader_lit_skin" );	
-	g_GameDATA.m_hShader_lit			= ::findNode( "shader_lit" );		
-	g_GameDATA.m_hShader_sky			= ::findNode( "shader_sky" );
-		
-	g_GameDATA.m_hLight					= ::findNode( "light_01" );
-	g_GameDATA.m_hCharacterLight		= ::findNode( "light_02" );
-	g_GameDATA.m_hCharacterLight2		= ::findNode( "light_03" );
+	g_GameDATA.m_hShader_nolit_skin = ::findNode("shader_nolit_skin");
+	g_GameDATA.m_hShader_nolit = ::findNode("shader_nolit");
+	g_GameDATA.m_hShader_terrain = ::findNode("shader_terrain");
+	g_GameDATA.m_hShader_terrain_Rough = ::findNode("shader_terrain_rough");
+	g_GameDATA.m_hShader_lightmap = ::findNode("shader_lightmap_nolit");
+	g_GameDATA.m_hShader_ocean = ::findNode("shader_ocean");
+	g_GameDATA.m_hShader_specular = ::findNode("shader_specular");
+	g_GameDATA.m_hShader_specular_skin = ::findNode("shader_specular_skin");
+	g_GameDATA.m_hShader_lit_skin = ::findNode("shader_lit_skin");
+	g_GameDATA.m_hShader_lit = ::findNode("shader_lit");
+	g_GameDATA.m_hShader_sky = ::findNode("shader_sky");
 
-	g_GameDATA.m_TrailTexture.Set( "3DDATA\\Effect\\trail.dds" );
+	g_GameDATA.m_hLight = ::findNode("light_01");
+	g_GameDATA.m_hCharacterLight = ::findNode("light_02");
+	g_GameDATA.m_hCharacterLight2 = ::findNode("light_03");
 
-	if( g_UIMed.InitMediator() == false )
+	g_GameDATA.m_TrailTexture.Set("3DDATA\\Effect\\trail.dds");
+
+	if (g_UIMed.InitMediator() == false)
 	{
-		g_pCApp->ErrorBOX( "Load UIMED failed", "ERROR" );
-		return false;	
+		g_pCApp->ErrorBOX("Load UIMED failed", "ERROR");
+		return false;
 	}
-	
+
 	return true;
 }
 
@@ -711,191 +719,191 @@ void CGame::MakeFont()
 	//CFileVersionInfo versionInfo;
 	//versionInfo.GetVersionInfo( "d_client.exe" );
 
-	for( int i =0; i < MAX_FONT ; i++ )
-	{		
-		g_GameDATA.m_hFONT[ i ] = NULL;
+	for (int i = 0; i < MAX_FONT; i++)
+	{
+		g_GameDATA.m_hFONT[i] = NULL;
 	}
 
 	int iCharSet = CLocalizing::GetSingleton().GetCurrentCharSet();
-	const char* szFont = CStringManager::GetSingleton().GetFontNameByCharSet( iCharSet );	
+	const char* szFont = CStringManager::GetSingleton().GetFontNameByCharSet(iCharSet);
 
 	//const char* szFont = "Verdana";
 
 	int iFontSize = 9;
-	if( iCharSet == 0 )
+	if (iCharSet == 0)
 		iFontSize = 11;
 
 	/// Normal
-	g_GameDATA.m_hFONT[ FONT_NORMAL ] = ::loadFont( "Normal_Font",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													iFontSize,
-													0,
-													0,
-													255,
-													255,
-													255,
-													255 );
+	g_GameDATA.m_hFONT[FONT_NORMAL] = ::loadFont("Normal_Font",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		iFontSize,
+		0,
+		0,
+		255,
+		255,
+		255,
+		255);
 
 	/// Normal bold
-	g_GameDATA.m_hFONT[ FONT_NORMAL_BOLD ] = ::loadFont( "Normal_Font_B",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													iFontSize,
-													1,
-													0,
-													255,
-													255,
-													255,
-													255 );
+	g_GameDATA.m_hFONT[FONT_NORMAL_BOLD] = ::loadFont("Normal_Font_B",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		iFontSize,
+		1,
+		0,
+		255,
+		255,
+		255,
+		255);
 
 
 	/// Small
 	iFontSize = 8;
-	if( iCharSet == 0 )
+	if (iCharSet == 0)
 		iFontSize = 10;
 
-	g_GameDATA.m_hFONT[ FONT_SMALL ] = ::loadFont( 	"Small_Font",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													iFontSize,
-													0,
-													0,
-													255,
-													255,
-													255,
-													255 );
+	g_GameDATA.m_hFONT[FONT_SMALL] = ::loadFont("Small_Font",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		iFontSize,
+		0,
+		0,
+		255,
+		255,
+		255,
+		255);
 
 	/// Small bold
-	g_GameDATA.m_hFONT[ FONT_SMALL_BOLD ] = ::loadFont( 	"Small_Font_B",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													iFontSize,
-													1,
-													0,
-													255,
-													255,
-													255,
-													255 );	
+	g_GameDATA.m_hFONT[FONT_SMALL_BOLD] = ::loadFont("Small_Font_B",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		iFontSize,
+		1,
+		0,
+		255,
+		255,
+		255,
+		255);
 
 
 
 	/// Large
-	g_GameDATA.m_hFONT[ FONT_LARGE ] = ::loadFont( 	"Large_Font",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													12,
-													0,
-													0,
-													255,
-													255,
-													255,
-													255 );
+	g_GameDATA.m_hFONT[FONT_LARGE] = ::loadFont("Large_Font",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		12,
+		0,
+		0,
+		255,
+		255,
+		255,
+		255);
 
 	/// Large bold
-	g_GameDATA.m_hFONT[ FONT_LARGE_BOLD ] = ::loadFont( 	"Large_Font_B",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													12,
-													1,
-													0,
-													255,
-													255,
-													255,
-													255 );
-
-
-	
-	g_GameDATA.m_hFONT[ FONT_OUTLINE_18_BOLD ] = ::loadFontOutline( "FONT_OUTLINE_18",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													18,
-													1,
-													0,
-													1,
-													D3DCOLOR_ARGB( 255,255,255,255 ),
-													D3DCOLOR_ARGB( 255,0,0,0 ) );
-
-	g_GameDATA.m_hFONT[ FONT_OUTLINE_14_BOLD ] = ::loadFontOutline( 	"FONT_OUTLINE_14",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													14,
-													1,
-													0,
-													1,
-													D3DCOLOR_ARGB( 255,255,255,255 ),
-													D3DCOLOR_ARGB( 255,0,0,0 ) );
+	g_GameDATA.m_hFONT[FONT_LARGE_BOLD] = ::loadFont("Large_Font_B",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		12,
+		1,
+		0,
+		255,
+		255,
+		255,
+		255);
 
 
 
-	g_GameDATA.m_hFONT[ FONT_OUTLINE_24_BOLD ] = ::loadFontOutline( "FONT_OUTLINE_24",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													24,
-													1,
-													0,
-													1,
-													D3DCOLOR_ARGB( 255,255,255,255 ),
-													D3DCOLOR_ARGB( 255,0,0,0 ) );
+	g_GameDATA.m_hFONT[FONT_OUTLINE_18_BOLD] = ::loadFontOutline("FONT_OUTLINE_18",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		18,
+		1,
+		0,
+		1,
+		D3DCOLOR_ARGB(255, 255, 255, 255),
+		D3DCOLOR_ARGB(255, 0, 0, 0));
 
-	g_GameDATA.m_hFONT[ FONT_OUTLINE_16_BOLD ] = ::loadFontOutline( 	"FONT_OUTLINE_16",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													16,
-													1,
-													0,
-													1,
-													D3DCOLOR_ARGB( 255,255,255,255 ),
-													D3DCOLOR_ARGB( 255,0,0,0 ) );
+	g_GameDATA.m_hFONT[FONT_OUTLINE_14_BOLD] = ::loadFontOutline("FONT_OUTLINE_14",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		14,
+		1,
+		0,
+		1,
+		D3DCOLOR_ARGB(255, 255, 255, 255),
+		D3DCOLOR_ARGB(255, 0, 0, 0));
+
+
+
+	g_GameDATA.m_hFONT[FONT_OUTLINE_24_BOLD] = ::loadFontOutline("FONT_OUTLINE_24",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		24,
+		1,
+		0,
+		1,
+		D3DCOLOR_ARGB(255, 255, 255, 255),
+		D3DCOLOR_ARGB(255, 0, 0, 0));
+
+	g_GameDATA.m_hFONT[FONT_OUTLINE_16_BOLD] = ::loadFontOutline("FONT_OUTLINE_16",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		16,
+		1,
+		0,
+		1,
+		D3DCOLOR_ARGB(255, 255, 255, 255),
+		D3DCOLOR_ARGB(255, 0, 0, 0));
 
 	iFontSize = 9;
-	if(  0 == iCharSet )
+	if (0 == iCharSet)
 		iFontSize = 11;
-	g_GameDATA.m_hFONT[ FONT_NORMAL_OUTLINE ] = loadFontOutline( "Normal_Font_Outline",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													iFontSize,
-													0,
-													0,
-													1,
-													D3DCOLOR_ARGB( 255,255,255,255 ),
-													D3DCOLOR_ARGB( 255,0,0,0 ) );
+	g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE] = loadFontOutline("Normal_Font_Outline",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		iFontSize,
+		0,
+		0,
+		1,
+		D3DCOLOR_ARGB(255, 255, 255, 255),
+		D3DCOLOR_ARGB(255, 0, 0, 0));
 
 
-	g_GameDATA.m_hFONT[ FONT_OUTLINE_11_BOLD ] = loadFontOutline( "FONT_OUTLINE_11_BOLD",
-													szFont,
-													CLocalizing::GetSingleton().GetCurrentCharSet(),
-													11,
-													1,
-													0,
-													1,
-													D3DCOLOR_ARGB( 255,255,255,255 ),
-													D3DCOLOR_ARGB( 255,0,0,0 ) );
+	g_GameDATA.m_hFONT[FONT_OUTLINE_11_BOLD] = loadFontOutline("FONT_OUTLINE_11_BOLD",
+		szFont,
+		CLocalizing::GetSingleton().GetCurrentCharSet(),
+		11,
+		1,
+		0,
+		1,
+		D3DCOLOR_ARGB(255, 255, 255, 255),
+		D3DCOLOR_ARGB(255, 0, 0, 0));
 
 }
 
-void CGame::Free_BasicDATA ()
+void CGame::Free_BasicDATA()
 {
-	CObjITEM::ClearMotion( );
+	CObjITEM::ClearMotion();
 
 	g_UIMed.FreeResource();
 	CImageResManager::GetSingletonPtr()->ReleaseResources();
 
-	FreeScript ();
+	FreeScript();
 
 	g_TblBadNames.Free();
 	g_TblFoulWord.Free();
-	g_TblNPC.Free ();
-	g_TblWEAPON.Free ();
-	g_TblHELMET.Free ();
-	g_TblBOOTS.Free ();
-	g_TblGAUNTLET.Free ();
-	g_TblARMOR.Free ();
-	g_TblFACE.Free ();
-	g_TblHAIR.Free ();
+	g_TblNPC.Free();
+	g_TblWEAPON.Free();
+	g_TblHELMET.Free();
+	g_TblBOOTS.Free();
+	g_TblGAUNTLET.Free();
+	g_TblARMOR.Free();
+	g_TblFACE.Free();
+	g_TblHAIR.Free();
 
 	// *----------------------* //
-	g_TblDropITEM.Free ();
+	g_TblDropITEM.Free();
 	g_TblPRODUCT.Free();
 	g_TblNATUAL.Free();
 	g_TblFACEITEM.Free();
@@ -904,49 +912,49 @@ void CGame::Free_BasicDATA ()
 	g_TblBACKITEM.Free();
 	g_TblGEMITEM.Free();
 	g_TblJEWELITEM.Free();
-	g_TblStore.Free ();
+	g_TblStore.Free();
 	g_TblPLAYER_TITLES.Free();
 	// *----------------------* //
 	g_TblClass.Free();
 	g_TblUnion.Free();
-	g_TblSKY.Free ();
-	g_TblEVENT.Free ();
-	g_TblWARP.Free ();
-	g_TblAniTYPE.Free ();
-	g_TblZONE.Free ();
+	g_TblSKY.Free();
+	g_TblEVENT.Free();
+	g_TblWARP.Free();
+	g_TblAniTYPE.Free();
+	g_TblZONE.Free();
 
-	g_MatFILE.Free ();
-	g_MeshFILE.Free ();
-	g_MotionFILE.Free ();
-	
-	g_MOBandNPC.Free ();
+	g_MatFILE.Free();
+	g_MeshFILE.Free();
+	g_MotionFILE.Free();
+
+	g_MOBandNPC.Free();
 	g_PatITEM.Free();
 
-	g_DATA.Free3DDATA ();
+	g_DATA.Free3DDATA();
 
-	SAFE_DELETE( g_pEffectLIST );
+	SAFE_DELETE(g_pEffectLIST);
 
-	g_pCamera->Destroy ();
+	g_pCamera->Destroy();
 
 	g_UserInputSystem.Clear();
 }
 
-bool CGame::AddWndMsgQ( UINT uiMsg, WPARAM wParam, LPARAM lParam )
+bool CGame::AddWndMsgQ(UINT uiMsg, WPARAM wParam, LPARAM lParam)
 {
-	if( uiMsg == WM_MOUSEMOVE )
+	if (uiMsg == WM_MOUSEMOVE)
 	{
-		m_ptPrevMouse	= m_ptCurrMouse;
+		m_ptPrevMouse = m_ptCurrMouse;
 
-		m_ptCurrMouse.x = LOWORD( lParam );
-		m_ptCurrMouse.y = HIWORD( lParam );
-		
+		m_ptCurrMouse.x = LOWORD(lParam);
+		m_ptCurrMouse.y = HIWORD(lParam);
+
 		//POINT ptWindow = m_ptCurrMouse;
 		//ClientToScreen( g_pCApp->GetHWND(), &ptWindow );
 		//setCursorPosition ( m_hDxCursor[m_iCurrentCursorType], ptWindow.x, ptWindow.y );
 
 	}
-	m_pCurrState->ProcWndMsgInstant( uiMsg, wParam, lParam );
-	return m_WndMsgQ.AddMsgToQ( uiMsg, wParam, lParam );
+	m_pCurrState->ProcWndMsgInstant(uiMsg, wParam, lParam);
+	return m_WndMsgQ.AddMsgToQ(uiMsg, wParam, lParam);
 }
 
 //void CGame::LoadUserCursor()
@@ -1036,21 +1044,21 @@ bool CGame::AddWndMsgQ( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 void CGame::CreateSelectedAvata()
 {
 
-	strcpy( g_MsgBuf, m_strAvataName.c_str() );
-	g_pAVATAR = (CObjUSER*)g_pObjMGR->New_UserCHAR (0, g_MsgBuf );
+	strcpy(g_MsgBuf, m_strAvataName.c_str());
+	g_pAVATAR = (CObjUSER*)g_pObjMGR->New_UserCHAR(0, g_MsgBuf);
 
-//	g_pAVATAR->SetAllPARTS( m_SelectedAvataInfo.m_nPartItemIDX );
-	g_pAVATAR->SetAllPARTS( m_SelectedAvataInfo.m_PartITEM );
+	//	g_pAVATAR->SetAllPARTS( m_SelectedAvataInfo.m_nPartItemIDX );
+	g_pAVATAR->SetAllPARTS(m_SelectedAvataInfo.m_PartITEM);
 
 	/// Add Observer to CItemSlot<-
 	CItemSlot* pItemSlot = g_pAVATAR->GetItemSlot();
-	assert( pItemSlot );
+	assert(pItemSlot);
 
-	CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_ITEM );
-	if( pDlg )
+	CTDialog* pDlg = g_itMGR.FindDlg(DLG_TYPE_ITEM);
+	if (pDlg)
 	{
-		CItemDlg* pItemDlg = ( CItemDlg* ) pDlg;
-		pItemSlot->AddObserver( pItemDlg );
+		CItemDlg* pItemDlg = (CItemDlg*)pDlg;
+		pItemSlot->AddObserver(pItemDlg);
 	}
 
 	/*pDlg = g_itMGR.FindDlg( DLG_TYPE_PAT );
@@ -1067,84 +1075,84 @@ void CGame::CreateSelectedAvata()
 		pItemSlot->AddObserver( pCharDlg );
 	}*/
 
-	pDlg = g_itMGR.FindDlg( DLG_TYPE_QUICKBAR );
-	if( pDlg )
+	pDlg = g_itMGR.FindDlg(DLG_TYPE_QUICKBAR);
+	if (pDlg)
 	{
-		CQuickBAR* pQuickBar = ( CQuickBAR*) pDlg;
-		pItemSlot->AddObserver( pQuickBar );
+		CQuickBAR* pQuickBar = (CQuickBAR*)pDlg;
+		pItemSlot->AddObserver(pQuickBar);
 	}
 
-	pDlg = g_itMGR.FindDlg( DLG_TYPE_INFO );
-	if( pDlg )
+	pDlg = g_itMGR.FindDlg(DLG_TYPE_INFO);
+	if (pDlg)
 	{
 		CAvatarInfoDlg* pInfoDlg = (CAvatarInfoDlg*)pDlg;
-		pItemSlot->AddObserver( pInfoDlg );
+		pItemSlot->AddObserver(pInfoDlg);
 	}
-	
-	pItemSlot->AddObserver( &(CManufacture::GetInstance()) );
-	pItemSlot->AddObserver( &(CDragNDropMgr::GetInstance()) );
-	pItemSlot->AddObserver( &(CDealData::GetInstance()) );
-	pItemSlot->AddObserver( &(CExchange::GetInstance()) );
-	pItemSlot->AddObserver( &(CPrivateStore::GetInstance() ));
-	pItemSlot->AddObserver( &(CSeparate::GetInstance() ) );
+
+	pItemSlot->AddObserver(&(CManufacture::GetInstance()));
+	pItemSlot->AddObserver(&(CDragNDropMgr::GetInstance()));
+	pItemSlot->AddObserver(&(CDealData::GetInstance()));
+	pItemSlot->AddObserver(&(CExchange::GetInstance()));
+	pItemSlot->AddObserver(&(CPrivateStore::GetInstance()));
+	pItemSlot->AddObserver(&(CSeparate::GetInstance()));
 
 
-	pDlg = g_itMGR.FindDlg( DLG_TYPE_MAKE );
-	CMakeDLG* pMakeDlg = ( CMakeDLG*)pDlg;
-	CManufacture::GetInstance().AddObserver( pMakeDlg );
+	pDlg = g_itMGR.FindDlg(DLG_TYPE_MAKE);
+	CMakeDLG* pMakeDlg = (CMakeDLG*)pDlg;
+	CManufacture::GetInstance().AddObserver(pMakeDlg);
 	///Add Observer to CSkillSlot<-
 
 	CSkillSlot* pSkillSlot = g_pAVATAR->GetSkillSlot();
 
-	pDlg = g_itMGR.FindDlg( DLG_TYPE_SKILL );
+	pDlg = g_itMGR.FindDlg(DLG_TYPE_SKILL);
 	CSkillDLG* pSkillDlg = (CSkillDLG*)pDlg;
-	pSkillSlot->AddObserver( pSkillDlg );
+	pSkillSlot->AddObserver(pSkillDlg);
 
-	pDlg = g_itMGR.FindDlg( DLG_TYPE_SKILLTREE );
+	pDlg = g_itMGR.FindDlg(DLG_TYPE_SKILLTREE);
 	CSkillTreeDlg* pSkillTreeDlg = (CSkillTreeDlg*)pDlg;
-	pSkillSlot->AddObserver( pSkillTreeDlg );
+	pSkillSlot->AddObserver(pSkillTreeDlg);
 
 
 
 	g_pAVATAR->m_nReviveZoneNO = m_SelectedAvataInfo.m_nReviveZoneNO;
-	::CopyMemory ( &g_pAVATAR->m_BasicINFO,		&m_SelectedAvataInfo.m_BasicINFO,		sizeof(tagBasicINFO)	);
-	::CopyMemory ( &g_pAVATAR->m_BasicAbility,	&m_SelectedAvataInfo.m_BasicAbility,	sizeof(tagBasicAbility)	);
-	::CopyMemory ( &g_pAVATAR->m_GrowAbility,	&m_SelectedAvataInfo.m_GrowAbility,		sizeof(tagGrowAbility)	);
-	::CopyMemory ( &g_pAVATAR->m_Skills,		&m_SelectedAvataInfo.m_Skill,			sizeof(tagSkillAbility)	);
-	::CopyMemory ( &g_pAVATAR->m_Quests,		&m_QuestData.m_Quests,					sizeof(tagQuestData)	);
-	::CopyMemory ( &g_pAVATAR->m_WishLIST,		&m_QuestData.m_WishLIST,				sizeof(tagWishLIST)		);
+	::CopyMemory(&g_pAVATAR->m_BasicINFO, &m_SelectedAvataInfo.m_BasicINFO, sizeof(tagBasicINFO));
+	::CopyMemory(&g_pAVATAR->m_BasicAbility, &m_SelectedAvataInfo.m_BasicAbility, sizeof(tagBasicAbility));
+	::CopyMemory(&g_pAVATAR->m_GrowAbility, &m_SelectedAvataInfo.m_GrowAbility, sizeof(tagGrowAbility));
+	::CopyMemory(&g_pAVATAR->m_Skills, &m_SelectedAvataInfo.m_Skill, sizeof(tagSkillAbility));
+	::CopyMemory(&g_pAVATAR->m_Quests, &m_QuestData.m_Quests, sizeof(tagQuestData));
+	::CopyMemory(&g_pAVATAR->m_WishLIST, &m_QuestData.m_WishLIST, sizeof(tagWishLIST));
 
-	memcpy( g_pAVATAR->m_Inventory.m_ItemLIST,
-			m_SelectedAvataINV.m_INV.m_ItemLIST, 			
-			sizeof( g_pAVATAR->m_Inventory.m_ItemLIST ) );	
+	memcpy(g_pAVATAR->m_Inventory.m_ItemLIST,
+		m_SelectedAvataINV.m_INV.m_ItemLIST,
+		sizeof(g_pAVATAR->m_Inventory.m_ItemLIST));
 
-	for( int i = 0 ; i < MAX_WISH_ITEMS; ++i )
-		CPrivateStore::GetInstance().AddItemWishList( g_pAVATAR->m_WishLIST.m_WishITEM[i], false ,i );
+	for (int i = 0; i < MAX_WISH_ITEMS; ++i)
+		CPrivateStore::GetInstance().AddItemWishList(g_pAVATAR->m_WishLIST.m_WishITEM[i], false, i);
 
 	// 패시브 스킬에의한 능력치 초기화...
-	g_pAVATAR->InitPassiveSkill ();
+	g_pAVATAR->InitPassiveSkill();
 
 	//g_pAVATAR->m_Inventory = m_SelectedAvataINV.m_INV;
-	g_pAVATAR->Set_SEX( m_SelectedAvataInfo.m_btCharRACE );
-	g_pAVATAR->UpdateAbility ();
+	g_pAVATAR->Set_SEX(m_SelectedAvataInfo.m_btCharRACE);
+	g_pAVATAR->UpdateAbility();
 
 
 	/// skill slot setting : UpdateAbility뒤로 이동
 
-	for( int i = 0; i < MAX_LEARNED_SKILL_CNT; i++ )
-		g_pAVATAR->AddNewSkill( g_pAVATAR->m_Skills.m_nSkillINDEX[ i ], i );
+	for (int i = 0; i < MAX_LEARNED_SKILL_CNT; i++)
+		g_pAVATAR->AddNewSkill(g_pAVATAR->m_Skills.m_nSkillINDEX[i], i);
 
 	g_ClientStorage.SetSelectAvatarName(m_strAvataName.c_str());
 	g_ClientStorage.LoadAvatarData();
 
 	///Add Item to ItemSlot<-
 	g_pAVATAR->m_Inventory.Clear();
-	for( int iInvenIdx = 0; iInvenIdx < INVENTORY_TOTAL_SIZE ; ++iInvenIdx )
+	for (int iInvenIdx = 0; iInvenIdx < INVENTORY_TOTAL_SIZE; ++iInvenIdx)
 	{
-		if( m_SelectedAvataINV.m_INV.m_ItemLIST[iInvenIdx].IsEmpty() )
+		if (m_SelectedAvataINV.m_INV.m_ItemLIST[iInvenIdx].IsEmpty())
 			continue;
 
-		g_pAVATAR->Set_ITEM( iInvenIdx, m_SelectedAvataINV.m_INV.m_ItemLIST[iInvenIdx] );
+		g_pAVATAR->Set_ITEM(iInvenIdx, m_SelectedAvataINV.m_INV.m_ItemLIST[iInvenIdx]);
 
 	}
 
@@ -1153,38 +1161,38 @@ void CGame::CreateSelectedAvata()
 	/// 클라이언트에서의 효과및 모션과 동기화 시키기 위하여 사용되는 변수들 Setting : 2004 / 2 / 23 
 	/// CObjAVT::m_ShotData는 다른 아바타들은 실제로 모션과 동기화 시키지 않고
 	/// CObjUSER만 CInventory::m_ItemSHOT와 같이 2개를 사용해서 서버와 클라이언트의 모션과 동기화 시킨다.
-	g_pAVATAR->SetShotData(SHOT_TYPE_ARROW , g_pAVATAR->CUserDATA::m_Inventory.m_ItemSHOT[SHOT_TYPE_ARROW].GetItemNO() );
-	g_pAVATAR->SetShotData(SHOT_TYPE_BULLET, g_pAVATAR->CUserDATA::m_Inventory.m_ItemSHOT[SHOT_TYPE_BULLET].GetItemNO() );
-	g_pAVATAR->SetShotData(SHOT_TYPE_THROW , g_pAVATAR->CUserDATA::m_Inventory.m_ItemSHOT[SHOT_TYPE_THROW].GetItemNO() );
+	g_pAVATAR->SetShotData(SHOT_TYPE_ARROW, g_pAVATAR->CUserDATA::m_Inventory.m_ItemSHOT[SHOT_TYPE_ARROW].GetItemNO());
+	g_pAVATAR->SetShotData(SHOT_TYPE_BULLET, g_pAVATAR->CUserDATA::m_Inventory.m_ItemSHOT[SHOT_TYPE_BULLET].GetItemNO());
+	g_pAVATAR->SetShotData(SHOT_TYPE_THROW, g_pAVATAR->CUserDATA::m_Inventory.m_ItemSHOT[SHOT_TYPE_THROW].GetItemNO());
 
 
 	//----------------------------------------------------------------------------------------------------	
 	/// 슬롯 정보 세팅 + CQuickDlg 의 슬롯 업데이트( Inventory와 Skill정보를 먼저 받아야 한다.)
 	///::CopyMemory ( &g_pAVATAR->m_HotICONS,		&m_SelectedAvataInfo.m_HotICONS,			sizeof(CHotICONS)	);	
 	//----------------------------------------------------------------------------------------------------	
-	(g_pAVATAR->GetHotIconSlot())->SetHotIcons( &m_SelectedAvataInfo.m_HotICONS );
+	(g_pAVATAR->GetHotIconSlot())->SetHotIcons(&m_SelectedAvataInfo.m_HotICONS);
 
 
-	g_pAVATAR->SetCur_MONEY ( m_SelectedAvataINV.m_INV.m_i64Money );
-	g_pAVATAR->SetUniqueTag( m_SelectedAvataInfo.m_dwUniqueTAG );
+	g_pAVATAR->SetCur_MONEY(m_SelectedAvataINV.m_INV.m_i64Money);
+	g_pAVATAR->SetUniqueTag(m_SelectedAvataInfo.m_dwUniqueTAG);
 	g_pAVATAR->SetPlayerTitleID(
 		m_SelectedAvataInfo.m_nPlayerTitleID
 	);
 
 
-	g_pAVATAR->UpdateAbility ();
+	g_pAVATAR->UpdateAbility();
 
 	char* pszName = NULL;
 	SYSTEMTIME	stCurrTime;
 	DWORD		dwABS = 0;
-	for( int i = 0 ; i < MAX_MAINTAIN_STATUS; ++i )
+	for (int i = 0; i < MAX_MAINTAIN_STATUS; ++i)
 	{
-		if( dwABS = g_pAVATAR->m_GrowAbility.m_STATUS[i].m_dwExpiredSEC )
+		if (dwABS = g_pAVATAR->m_GrowAbility.m_STATUS[i].m_dwExpiredSEC)
 		{
-			pszName =  CStringManager::GetSingleton().GetAbility( i + AT_MAINTAIN_ABILITY );;
-			classTIME::AbsSecondToSystem ( dwABS, stCurrTime );
+			pszName = CStringManager::GetSingleton().GetAbility(i + AT_MAINTAIN_ABILITY);;
+			classTIME::AbsSecondToSystem(dwABS, stCurrTime);
 			//g_itMGR.AppendChatMsg( CStr::Printf("%s을 %d년 %d월 %d일 %d시까지 사용가능합니다", pszName, stCurrTime.wYear, stCurrTime.wMonth, stCurrTime.wDay, stCurrTime.wHour ), IT_MGR::CHAT_TYPE_NOTICE);
-			g_itMGR.AppendChatMsg( CStr::Printf("%s is available until %d/%d/%d at %d:%d:%02d %s", pszName,  stCurrTime.wMonth, stCurrTime.wDay, stCurrTime.wYear, (stCurrTime.wHour > 12) ? stCurrTime.wHour - 12 : stCurrTime.wHour, stCurrTime.wMinute, stCurrTime.wSecond, (stCurrTime.wHour > 12) ? "PM" : "AM" ), IT_MGR::CHAT_TYPE_NOTICE);
+			g_itMGR.AppendChatMsg(CStr::Printf("%s is available until %d/%d/%d at %d:%d:%02d %s", pszName, stCurrTime.wMonth, stCurrTime.wDay, stCurrTime.wYear, (stCurrTime.wHour > 12) ? stCurrTime.wHour - 12 : stCurrTime.wHour, stCurrTime.wMinute, stCurrTime.wSecond, (stCurrTime.wHour > 12) ? "PM" : "AM"), IT_MGR::CHAT_TYPE_NOTICE);
 		}
 	}
 
@@ -1194,31 +1202,31 @@ void CGame::CreateSelectedAvata()
 
 	/// 드라이브 스킬 쿨타임 적용 : 2005/7/27 - nAvy
 	/// 쿨타임이 없을경우 g_pAVATAR->m_GrowAbility.m_dwPatCoolTIME == 0
-	g_SoloSkillDelayTick.SetUseItemDelay( 17, (float)g_pAVATAR->GetCur_PatCoolTIME() );
+	g_SoloSkillDelayTick.SetUseItemDelay(17, (float)g_pAVATAR->GetCur_PatCoolTIME());
 
 }
 
-void CGame::ProcWndMsg( UINT uiMsg, WPARAM wParam, LPARAM lParam )
+void CGame::ProcWndMsg(UINT uiMsg, WPARAM wParam, LPARAM lParam)
 {
-	switch( uiMsg )
+	switch (uiMsg)
 	{
 	case WM_CLOSE:
-		if( m_pCurrState->GetStateID() == GS_MAIN )
-			g_itMGR.OpenDialog( DLG_TYPE_SYSTEM );
+		if (m_pCurrState->GetStateID() == GS_MAIN)
+			g_itMGR.OpenDialog(DLG_TYPE_SYSTEM);
 		else
 			g_pCApp->SetExitGame();
 		break;
 	case WM_USER_CLOSE_MSGBOX:
-		if( m_pCurrState->GetStateID() == GS_LOGIN || m_pCurrState->GetStateID() == GS_SELECTAVATAR )
+		if (m_pCurrState->GetStateID() == GS_LOGIN || m_pCurrState->GetStateID() == GS_SELECTAVATAR)
 			g_EUILobby.HideMsgBox();
 
 		break;
 	case WM_USER_SERVER_DISCONNECTED:
-		if( !g_pCApp->IsExitGame() )
+		if (!g_pCApp->IsExitGame())
 			m_pCurrState->ServerDisconnected();
 		break;
 	case WM_USER_WORLDSERVER_DISCONNECTED:
-		if( !g_pCApp->IsExitGame() )
+		if (!g_pCApp->IsExitGame())
 			m_pCurrState->WorldServerDisconnected();
 		break;
 	default:
@@ -1233,84 +1241,84 @@ int CGame::GetCurrStateID()
 /// 스크린 캡쳐시에 BMP 파일을 지울것이냐 말것이냐..
 //bool g_bDontDeleteCapFile = false;
 
-bool CGame::IJL_BMP2JPEG (const char *szBMPFile, char *szJPGFile)
+bool CGame::IJL_BMP2JPEG(const char* szBMPFile, char* szJPGFile)
 {
 	FILE* fpBMP;
 
-	fpBMP = fopen( szBMPFile, "rb" );
+	fpBMP = fopen(szBMPFile, "rb");
 
 	JPEG_CORE_PROPERTIES jcprops;
-	ijlInit( &jcprops );
+	ijlInit(&jcprops);
 
 	BITMAPFILEHEADER bmfh;
 	BITMAPINFOHEADER bmih;
 
-	fread( &bmfh,	1,	sizeof(BITMAPFILEHEADER),	fpBMP);
-	fread( &bmih,	1,	sizeof(BITMAPINFOHEADER),	fpBMP);
+	fread(&bmfh, 1, sizeof(BITMAPFILEHEADER), fpBMP);
+	fread(&bmih, 1, sizeof(BITMAPINFOHEADER), fpBMP);
 
-	long DIBLineSize = (bmih.biWidth * 4 ) / 4 * 4;
+	long DIBLineSize = (bmih.biWidth * 4) / 4 * 4;
 
 	jcprops.DIBChannels = 4;
-	jcprops.DIBColor	= IJL_RGB;
-	jcprops.DIBHeight	= -bmih.biHeight;
-	jcprops.DIBWidth	= bmih.biWidth;
-	jcprops.DIBPadBytes = IJL_DIB_PAD_BYTES( jcprops.DIBWidth, jcprops.DIBChannels );
+	jcprops.DIBColor = IJL_RGB;
+	jcprops.DIBHeight = -bmih.biHeight;
+	jcprops.DIBWidth = bmih.biWidth;
+	jcprops.DIBPadBytes = IJL_DIB_PAD_BYTES(jcprops.DIBWidth, jcprops.DIBChannels);
 
 	jcprops.JPGHeight = bmih.biHeight;
-	jcprops.JPGWidth  = bmih.biWidth;
-	jcprops.jquality  = 100;
+	jcprops.JPGWidth = bmih.biWidth;
+	jcprops.jquality = 100;
 
 	jcprops.JPGFile = szJPGFile;
 
-	unsigned char* DIBBuffer = new unsigned char[ DIBLineSize * bmih.biHeight ];
-	fread( DIBBuffer,	1,	DIBLineSize * bmih.biHeight,	fpBMP );
+	unsigned char* DIBBuffer = new unsigned char[DIBLineSize * bmih.biHeight];
+	fread(DIBBuffer, 1, DIBLineSize * bmih.biHeight, fpBMP);
 
 	BYTE btBlue;
-	for (int iP=0; iP<DIBLineSize * bmih.biHeight; iP+=4) {
-		btBlue = DIBBuffer[ iP ];
-		DIBBuffer[ iP ] = DIBBuffer[ iP+2 ];
-		DIBBuffer[ iP+2 ]  = btBlue;
+	for (int iP = 0; iP < DIBLineSize * bmih.biHeight; iP += 4) {
+		btBlue = DIBBuffer[iP];
+		DIBBuffer[iP] = DIBBuffer[iP + 2];
+		DIBBuffer[iP + 2] = btBlue;
 	}
-	
+
 	jcprops.DIBBytes = DIBBuffer;
 
-	ijlWrite (&jcprops, IJL_JFILE_WRITEWHOLEIMAGE );
-	ijlFree( &jcprops );
+	ijlWrite(&jcprops, IJL_JFILE_WRITEWHOLEIMAGE);
+	ijlFree(&jcprops);
 
 	delete[] DIBBuffer;
 
-	fclose( fpBMP );
+	fclose(fpBMP);
 
-if( !g_bDontDeleteCapFile )
-	::DeleteFile( szBMPFile );
+	if (!g_bDontDeleteCapFile)
+		::DeleteFile(szBMPFile);
 
 	return true;
 }
 
 /*
 Direct3D9: (ERROR) :RenderTargets are not lockable unless application specifies TRUE for the Lockable parameter
- at CreateRenderTarget or D3DPRESENTFLAG_LOCKABLE_BACKBUFFER at CreateDevice, 
+ at CreateRenderTarget or D3DPRESENTFLAG_LOCKABLE_BACKBUFFER at CreateDevice,
  CreateAdditionalSwapChain or Reset. Lockable render targets incur a performance cost on some graphics hardware.
 */
 
 
-void CGame::ScreenCAPTURE ()
+void CGame::ScreenCAPTURE()
 {
 	//홍근 : 스샷에 서버이름 날짜 그리기.
-	if ( ::beginScene() )
+	if (::beginScene())
 	{
-		::beginSprite( D3DXSPRITE_ALPHABLEND );	
+		::beginSprite(D3DXSPRITE_ALPHABLEND);
 		// Text 넣는곳
 
 		SYSTEMTIME SystemTime;
-		GetLocalTime( &SystemTime );			
+		GetLocalTime(&SystemTime);
 		/*
-		::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL_OUTLINE ], true, 820,720, D3DCOLOR_XRGB( 255, 255, 255),		
+		::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL_OUTLINE ], true, 820,720, D3DCOLOR_XRGB( 255, 255, 255),
 						"%s \n%s \n%s %d, %d \n%d.%d.%d %d:%d:%d",
 						this->GetServerInfo().strServerName.c_str(),	// 서버 이름
 
 						g_pAVATAR->Get_NAME(),							// 케릭 이름
-						
+
 						ZONE_NAME( g_pTerrain->GetZoneNO() ),			// 위치.
 						(int)g_pAVATAR->Get_CurPOS().x/1000,
 						(int)g_pAVATAR->Get_CurPOS().y/1000,
@@ -1324,66 +1332,67 @@ void CGame::ScreenCAPTURE ()
 		*/
 
 		::endSprite();
-		::endScene();		
+		::endScene();
 	}
 
-	
+
 
 	LPDIRECT3DSURFACE9 pSUR;
-	
-	if ( D3D_OK == reinterpret_cast<LPD3DDEVICE>( getDevice () )->GetRenderTarget (0, &pSUR) ) {
-		D3DSURFACE_DESC sDesc;
-		if ( D3D_OK != pSUR->GetDesc( &sDesc ) )
-			return;
-		
-		::CreateDirectory( "capture", NULL );
 
-		WORD	wDumpNo=0;
-		char   *pStr;
-		char *pTempBMP;
-		
-		do 
+	if (D3D_OK == reinterpret_cast<LPD3DDEVICE>(getDevice())->GetRenderTarget(0, &pSUR)) {
+		D3DSURFACE_DESC sDesc;
+		if (D3D_OK != pSUR->GetDesc(&sDesc))
+			return;
+
+		::CreateDirectory("capture", NULL);
+
+		WORD	wDumpNo = 0;
+		char* pStr;
+		char* pTempBMP;
+
+		do
 		{
 			wDumpNo++;
-			pStr = CStr::Printf ("capture\\screen%03d.jpg", wDumpNo);
-			pTempBMP = CStr::Printf ("capture\\screen%03d.bmp", wDumpNo);
-		} while ( CUtil::Is_FileExist( pStr ) && wDumpNo <= 999 ) ;		
+			pStr = CStr::Printf("capture\\screen%03d.jpg", wDumpNo);
+			pTempBMP = CStr::Printf("capture\\screen%03d.bmp", wDumpNo);
+		} while (CUtil::Is_FileExist(pStr) && wDumpNo <= 999);
 
 
 
 		/*D3DLOCKED_RECT LockRect;
 		pSUR->LockRect( &LockRect, NULL, D3DLOCK_READONLY );
 
-		if (IJL_EncodeToJPEGFile ( pStr, sDesc.Width, sDesc.Height, (WORD*)LockRect.pBits, sDesc.Format ) ) 
+		if (IJL_EncodeToJPEGFile ( pStr, sDesc.Width, sDesc.Height, (WORD*)LockRect.pBits, sDesc.Format ) )
 		{
-			LogString (LOG_NORMAL, "Capture Screen %s", pStr);		
+			LogString (LOG_NORMAL, "Capture Screen %s", pStr);
 		}*/
 
-		
-		if ( D3D_OK == D3DXSaveSurfaceToFile( pTempBMP, D3DXIFF_BMP, pSUR, NULL,	NULL) ) 
-		{
-			LogString (LOG_NORMAL, "Capture Screen %s", pStr);		
 
-			IJL_BMP2JPEG( pTempBMP, pStr );
-		} else {
-			LogString (LOG_NORMAL, "Capture Screen Failed");
+		if (D3D_OK == D3DXSaveSurfaceToFile(pTempBMP, D3DXIFF_BMP, pSUR, NULL, NULL))
+		{
+			LogString(LOG_NORMAL, "Capture Screen %s", pStr);
+
+			IJL_BMP2JPEG(pTempBMP, pStr);
 		}
-		
+		else {
+			LogString(LOG_NORMAL, "Capture Screen Failed");
+		}
+
 
 		SAFE_RELEASE(pSUR);
 	}
 }
 
 
-void CGame::ScreenCAPTURE (SYSTEMTIME SystemTime)
+void CGame::ScreenCAPTURE(SYSTEMTIME SystemTime)
 {
 	//홍근 : 스샷에 서버이름 날짜 그리기.
-	if ( ::beginScene() )
+	if (::beginScene())
 	{
-		::beginSprite( D3DXSPRITE_ALPHABLEND );	
+		::beginSprite(D3DXSPRITE_ALPHABLEND);
 		// Text 넣는곳
 		/*
-		::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL_OUTLINE ], true, 820,720, D3DCOLOR_XRGB( 255, 255, 255),		
+		::drawFontf( g_GameDATA.m_hFONT[ FONT_NORMAL_OUTLINE ], true, 820,720, D3DCOLOR_XRGB( 255, 255, 255),
 			"%s \n%s \n%s %d, %d \n%d.%d.%d %d:%d",
 			this->GetServerInfo().strServerName.c_str(),	// 서버 이름
 
@@ -1401,95 +1410,96 @@ void CGame::ScreenCAPTURE (SYSTEMTIME SystemTime)
 		*/
 
 		::endSprite();
-		::endScene();		
+		::endScene();
 	}
 
 
 
 	LPDIRECT3DSURFACE9 pSUR;
 
-	if ( D3D_OK == reinterpret_cast<LPD3DDEVICE>( getDevice () )->GetRenderTarget (0, &pSUR) ) {
+	if (D3D_OK == reinterpret_cast<LPD3DDEVICE>(getDevice())->GetRenderTarget(0, &pSUR)) {
 		D3DSURFACE_DESC sDesc;
-		if ( D3D_OK != pSUR->GetDesc( &sDesc ) )
+		if (D3D_OK != pSUR->GetDesc(&sDesc))
 			return;
 
-		::CreateDirectory( "capture", NULL );
+		::CreateDirectory("capture", NULL);
 
-		WORD	wDumpNo=0;
-		char   *pStr;
-		char *pTempBMP;
+		WORD	wDumpNo = 0;
+		char* pStr;
+		char* pTempBMP;
 
-		do 
+		do
 		{
 			wDumpNo++;
-			pStr = CStr::Printf ("capture\\screen%03d.jpg", wDumpNo);
-			pTempBMP = CStr::Printf ("capture\\screen%03d.bmp", wDumpNo);
-		} while ( CUtil::Is_FileExist( pStr ) && wDumpNo <= 999 ) ;		
+			pStr = CStr::Printf("capture\\screen%03d.jpg", wDumpNo);
+			pTempBMP = CStr::Printf("capture\\screen%03d.bmp", wDumpNo);
+		} while (CUtil::Is_FileExist(pStr) && wDumpNo <= 999);
 
 
 
 		/*D3DLOCKED_RECT LockRect;
 		pSUR->LockRect( &LockRect, NULL, D3DLOCK_READONLY );
 
-		if (IJL_EncodeToJPEGFile ( pStr, sDesc.Width, sDesc.Height, (WORD*)LockRect.pBits, sDesc.Format ) ) 
+		if (IJL_EncodeToJPEGFile ( pStr, sDesc.Width, sDesc.Height, (WORD*)LockRect.pBits, sDesc.Format ) )
 		{
-		LogString (LOG_NORMAL, "Capture Screen %s", pStr);		
+		LogString (LOG_NORMAL, "Capture Screen %s", pStr);
 		}*/
 
 
-		if ( D3D_OK == D3DXSaveSurfaceToFile( pTempBMP, D3DXIFF_BMP, pSUR, NULL,	NULL) ) 
+		if (D3D_OK == D3DXSaveSurfaceToFile(pTempBMP, D3DXIFF_BMP, pSUR, NULL, NULL))
 		{
-			LogString (LOG_NORMAL, "Capture Screen %s", pStr);		
+			LogString(LOG_NORMAL, "Capture Screen %s", pStr);
 
-			IJL_BMP2JPEG( pTempBMP, pStr );
-		} else {
-			LogString (LOG_NORMAL, "Capture Screen Failed");
+			IJL_BMP2JPEG(pTempBMP, pStr);
+		}
+		else {
+			LogString(LOG_NORMAL, "Capture Screen Failed");
 		}
 
 
 		SAFE_RELEASE(pSUR);
-	}	
+	}
 }
 
 
 void CGame::ProcInput()
 {
 	tagWNDMSG Msg;
-	while( CGame::GetInstance().m_WndMsgQ.GetMouseMsgFromQ( Msg ) )
+	while (CGame::GetInstance().m_WndMsgQ.GetMouseMsgFromQ(Msg))
 	{
-		if( !m_pCurrState->ProcMouseInput( Msg.uiMsg, Msg.wParam, Msg.lParam ) )
+		if (!m_pCurrState->ProcMouseInput(Msg.uiMsg, Msg.wParam, Msg.lParam))
 		{
 
 		}
 	}
-	while( CGame::GetInstance().m_WndMsgQ.GetKeyboardMsgFromQ( Msg ) )
+	while (CGame::GetInstance().m_WndMsgQ.GetKeyboardMsgFromQ(Msg))
 	{
-		switch( Msg.uiMsg )
+		switch (Msg.uiMsg)
 		{
 		case WM_SYSKEYDOWN:
+		{
+			unsigned int oemScan = int(Msg.lParam & (0xff << 16)) >> 16;
+			UINT vk = MapVirtualKey(oemScan, 1);
+			if (vk == VK_F4)
 			{
-				unsigned int oemScan = int( Msg.lParam & (0xff << 16) ) >> 16; 
-				UINT vk = MapVirtualKey( oemScan, 1 );
-				if( vk == VK_F4 )
-				{
-					g_pCApp->SetExitGame();
-					return;
-				}
+				g_pCApp->SetExitGame();
+				return;
 			}
-			break;
+		}
+		break;
 		}
 
-		m_pCurrState->ProcKeyboardInput( Msg.uiMsg, Msg.wParam, Msg.lParam );
-		
-		switch( Msg.uiMsg )
+		m_pCurrState->ProcKeyboardInput(Msg.uiMsg, Msg.wParam, Msg.lParam);
+
+		switch (Msg.uiMsg)
 		{
 		case WM_KEYUP:
-			if ( Msg.wParam == VK_SNAPSHOT )
+			if (Msg.wParam == VK_SNAPSHOT)
 				//ScreenCAPTURE ();
 				g_pNet->Send_cli_SCREEN_SHOT_TIME();
 			break;
-		case WM_SYSKEYDOWN :
-			switch( Msg.wParam )
+		case WM_SYSKEYDOWN:
+			switch (Msg.wParam)
 			{
 			case '0':
 				CCursor::GetInstance().ChangeNextState();
@@ -1500,16 +1510,16 @@ void CGame::ProcInput()
 				g_bDontDeleteCapFile = !g_bDontDeleteCapFile;
 				break;
 			case VK_RETURN:
+			{
+				ChangeScreenMode();
+				CTDialog* pDlg = g_itMGR.FindDlg(DLG_TYPE_OPTION);
+				if (pDlg)
 				{
-					ChangeScreenMode();
-					CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_OPTION );
-					if( pDlg )
-					{
-						COptionDlg* pOptionDlg = (COptionDlg*)pDlg;
-						pOptionDlg->ChangeScreenModeByHotKey();
-					}
-					break;
+					COptionDlg* pOptionDlg = (COptionDlg*)pDlg;
+					pOptionDlg->ChangeScreenModeByHotKey();
 				}
+				break;
+			}
 			default:
 				break;
 			}
@@ -1522,36 +1532,36 @@ void CGame::ProcInput()
 void	CGame::ChangeScreenMode()
 {
 	t_OptionResolution Resolution = g_ClientStorage.GetResolution();
-	int iWidth  = Resolution.iWidth;
+	int iWidth = Resolution.iWidth;
 	int iHeight = Resolution.iHeight;
-	int iDepth  = Resolution.iDepth;
+	int iDepth = Resolution.iDepth;
 
 
-	if( g_pCApp->IsFullScreenMode() )
-		g_pCApp->SetFullscreenMode( false );
+	if (g_pCApp->IsFullScreenMode())
+		g_pCApp->SetFullscreenMode(false);
 	else
-		g_pCApp->SetFullscreenMode( true );
+		g_pCApp->SetFullscreenMode(true);
 
-	g_pCApp->ResizeWindowByClientSize( iWidth, iHeight, iDepth , true);
+	g_pCApp->ResizeWindowByClientSize(iWidth, iHeight, iDepth, true);
 
 	CCursor::GetInstance().ReloadCursor();
 }
 
-short	CGame::Get_XPos ()
-{ 
-	return (short)m_ptCurrMouse.x; 
-}
-
-short	CGame::Get_YPos ()
-{ 
-	return (short)m_ptCurrMouse.y; 
-}
-
-void	CGame::BeginRepair( int iType )
+short	CGame::Get_XPos()
 {
-	CCursor::GetInstance().SetCursorType( CCursor::CURSOR_REPAIR );
+	return (short)m_ptCurrMouse.x;
+}
+
+short	CGame::Get_YPos()
+{
+	return (short)m_ptCurrMouse.y;
+}
+
+void	CGame::BeginRepair(int iType)
+{
+	CCursor::GetInstance().SetCursorType(CCursor::CURSOR_REPAIR);
 	m_iRepairMode = iType;
-	g_itMGR.OpenDialog( DLG_TYPE_ITEM, false );
+	g_itMGR.OpenDialog(DLG_TYPE_ITEM, false);
 	g_itMGR.BeginRepair();
 }
 
@@ -1572,7 +1582,7 @@ void CGame::ResetRepairMode()
 }
 
 
-void CGame::SetUsingRepairItemInvenIdx( int iItemInvenIdx )
+void CGame::SetUsingRepairItemInvenIdx(int iItemInvenIdx)
 {
 	m_iUsingRepairItemInvenIdx = iItemInvenIdx;
 }
@@ -1580,7 +1590,7 @@ int CGame::GetUsingRepairItemInvenIdx()
 {
 	return m_iUsingRepairItemInvenIdx;
 }
-void CGame::SetRepairNpcSvrIdx( WORD wNpcSvrIdx )
+void CGame::SetRepairNpcSvrIdx(WORD wNpcSvrIdx)
 {
 	m_wRepairNpc = wNpcSvrIdx;
 }
@@ -1594,7 +1604,7 @@ DWORD CGame::GetRight()
 	return m_dwRight;
 }
 
-void CGame::SetRight( DWORD dwRight )
+void CGame::SetRight(DWORD dwRight)
 {
 	m_dwRight = dwRight;
 }
@@ -1603,17 +1613,17 @@ void CGame::MakeBadWordTable()
 {
 	CFilterWord& refFilter = CFilterWord::GetInstance();
 
-	if( g_TblFoulWord.m_ppVALUE[0][1].GetSTR() && strlen( g_TblFoulWord.m_ppVALUE[0][1].GetSTR() ) >= 1 )
-		refFilter.SetChangeWord( g_TblFoulWord.m_ppVALUE[0][1].GetSTR() );
+	if (g_TblFoulWord.m_ppVALUE[0][1].GetSTR() && strlen(g_TblFoulWord.m_ppVALUE[0][1].GetSTR()) >= 1)
+		refFilter.SetChangeWord(g_TblFoulWord.m_ppVALUE[0][1].GetSTR());
 
-	for( int i = 1 ; i < g_TblFoulWord.m_nDataCnt; ++i )
-		refFilter.AddWord( g_TblFoulWord.m_ppVALUE[i][0].GetSTR(), g_TblFoulWord.m_ppVALUE[i][1].GetSTR() );
-	for( int i = 0 ; i < g_TblBadNames.m_nDataCnt; ++i )
-		refFilter.AddName( g_TblBadNames.m_ppVALUE[i][0].GetSTR() );
+	for (int i = 1; i < g_TblFoulWord.m_nDataCnt; ++i)
+		refFilter.AddWord(g_TblFoulWord.m_ppVALUE[i][0].GetSTR(), g_TblFoulWord.m_ppVALUE[i][1].GetSTR());
+	for (int i = 0; i < g_TblBadNames.m_nDataCnt; ++i)
+		refFilter.AddName(g_TblBadNames.m_ppVALUE[i][0].GetSTR());
 
 }
 
-void CGame::SetAppraisalNpcSvrIdx( WORD wNpcSvrIdx )
+void CGame::SetAppraisalNpcSvrIdx(WORD wNpcSvrIdx)
 {
 	m_wAppraisalNpc = wNpcSvrIdx;
 }
@@ -1625,7 +1635,7 @@ WORD CGame::GetAppraisalNpcSvrIdx()
 
 void CGame::BeginAppraisal()
 {
-	CCursor::GetInstance().SetCursorType( CCursor::CURSOR_APPRAISAL );
+	CCursor::GetInstance().SetCursorType(CCursor::CURSOR_APPRAISAL);
 	m_iAppraisalMode = APPRAISAL_NPC;
 	g_itMGR.BeginAppraisal();
 }
@@ -1642,7 +1652,7 @@ __int64 CGame::GetAppraisalCost()
 	return m_i64AppraisalCost;
 }
 
-void	CGame::SetAppraisalCost( __int64 i64Cost )
+void	CGame::SetAppraisalCost(__int64 i64Cost)
 {
 	m_i64AppraisalCost = i64Cost;
 }
@@ -1654,11 +1664,11 @@ void	CGame::AcceptedConnectLoginSvr()
 
 void CGame::UpdateCurrentState()
 {
-	m_pCurrState->Update( g_pCApp->GetMessage () );
+	m_pCurrState->Update(g_pCApp->GetMessage());
 }
 
 
-void CGame::SetJoinChannelNo( int iNo )
+void CGame::SetJoinChannelNo(int iNo)
 {
 	m_iJoinChannelNo = iNo;
 }
@@ -1667,12 +1677,12 @@ int CGame::GetJoinChannelNo()
 	return m_iJoinChannelNo;
 }
 
-bool CGame::AddTCommand( CTCommand* pCmd )
+bool CGame::AddTCommand(CTCommand* pCmd)
 {
-	assert( pCmd );
-	if( pCmd )
+	assert(pCmd);
+	if (pCmd)
 	{
-		m_CommandQ.Push_Back( pCmd );
+		m_CommandQ.Push_Back(pCmd);
 		return true;
 	}
 	return false;
@@ -1681,21 +1691,21 @@ bool CGame::AddTCommand( CTCommand* pCmd )
 void CGame::ProcCommand()
 {
 	CTCommand* pCmd = m_CommandQ.GetCommand();
-	if( pCmd )
+	if (pCmd)
 	{
-		if( pCmd->Exec( NULL ) )
+		if (pCmd->Exec(NULL))
 			delete pCmd;
 		else
 		{
-			if( pCmd->IsWaitExecSucceed() )
-				m_CommandQ.Push_Front( pCmd );
+			if (pCmd->IsWaitExecSucceed())
+				m_CommandQ.Push_Front(pCmd);
 			else
-				m_CommandQ.Push_Back( pCmd );
+				m_CommandQ.Push_Back(pCmd);
 		}
 	}
 }
 
-void CGame::SetPayType( WORD paytype )
+void CGame::SetPayType(WORD paytype)
 {
 	m_paytype = paytype;
 }
@@ -1704,7 +1714,7 @@ void CGame::SetPayType( WORD paytype )
 WORD CGame::GetPayType()
 {
 	//JPN
-	if( CCountry::GetSingleton().IsJapan() )
+	if (CCountry::GetSingleton().IsJapan())
 	{
 		return m_paytype;
 	}
@@ -1712,19 +1722,19 @@ WORD CGame::GetPayType()
 	else
 	{
 		//EXT 
-		if( m_paytype & PLAY_FLAG_EXTRA_CHAR 
-			&& m_paytype & PLAY_FLAG_EXTRA_STOCK  )
+		if (m_paytype & PLAY_FLAG_EXTRA_CHAR
+			&& m_paytype & PLAY_FLAG_EXTRA_STOCK)
 		{
 			return PAY_PLATINUM;
 		}
-		else if( m_paytype & PLAY_FLAG_KOREA_DEFAULT )
+		else if (m_paytype & PLAY_FLAG_KOREA_DEFAULT)
 		{
-            return PAY_PREMIUM;
+			return PAY_PREMIUM;
 		}
 		//NO EXT
 		else
-		{		
-			switch( m_paytype )
+		{
+			switch (m_paytype)
 			{
 			case BILLING_MSG_PAY_FU:// FU	로그인 된 사용자는 무료 아이디 사용자임을 나타낸다.
 				return PAY_FREE;
@@ -1735,14 +1745,14 @@ WORD CGame::GetPayType()
 			case BILLING_MSG_PAY_GQ:// GQ	(플레티넘)게임방에서 로그인을 시도하였으나 게임방의 과금기간(시간)이 만료되어 개인정량으로 로그인 되었음을 나타낸다.
 			case BILLING_MSG_PAY_IQ:// IQ	(플레티넘)게임방에서 로그인을 시도하였으나 이미 계약된 IP 숫자를 모두 사용하고 있어 개인정량으로 로그인 되었음을 나타낸다.
 			case BILLING_MSG_PAY_FAP:// FAP	로그인 된 사용자는 개인정액 사용자(플레티넘)임을 나타낸다.
-				return PAY_PLATINUM;	
-			
+				return PAY_PLATINUM;
+
 			default:
 				break;
 			}
 		}
-	}	
-	
+	}
+
 	return PAY_FREE;
 }
 
@@ -1752,21 +1762,21 @@ WORD CGame::GetDetailPayType()
 }
 
 
-void CGame::SetExpireTime( const char* time )
+void CGame::SetExpireTime(const char* time)
 {
-	assert( time );
-	if( time )
+	assert(time);
+	if (time)
 	{
 		m_time_setexpiretime = g_GameDATA.GetGameTime();
 		m_expireTime = time;
 	}
 }
 
-void CGame::SetExpireTimeExt( int type, const char* time )
-{	
-	assert( time );
+void CGame::SetExpireTimeExt(int type, const char* time)
+{
+	assert(time);
 
-	if( time && type>0 && type<PAY_FLAG_JP_SIZE )
+	if (time && type > 0 && type < PAY_FLAG_JP_SIZE)
 	{
 		m_time_setexpiretimeExt[type] = g_GameDATA.GetGameTime();
 		m_expireTimeExt[type] = time;
@@ -1778,11 +1788,11 @@ const std::string& CGame::GetExpireTime()
 	return m_expireTime;
 }
 
-const std::string& CGame::GetExpireTimeExt( int type )
+const std::string& CGame::GetExpireTimeExt(int type)
 {
-	if(type>0 && type<PAY_FLAG_JP_SIZE)
+	if (type > 0 && type < PAY_FLAG_JP_SIZE)
 	{
-		return m_expireTimeExt[type];		
+		return m_expireTimeExt[type];
 	}
 	return "";
 }
@@ -1794,7 +1804,7 @@ DWORD CGame::GetSetExpireTime()
 
 DWORD CGame::GetSetExpireTimeExt(int type)
 {
-	if(type>0 && type<PAY_FLAG_JP_SIZE)
+	if (type > 0 && type < PAY_FLAG_JP_SIZE)
 	{
 		return m_time_setexpiretimeExt[type];
 	}
@@ -1802,14 +1812,14 @@ DWORD CGame::GetSetExpireTimeExt(int type)
 }
 
 /// 1: 날짜, 2:분, 0:없음
-void CGame::SetExpireTimeType( int type )
+void CGame::SetExpireTimeType(int type)
 {
 	m_expiretime_type = type;
 }
 
-void CGame::SetExpireTimeTypeExt( int type, int time )
+void CGame::SetExpireTimeTypeExt(int type, int time)
 {
-	if(type>0 && type<PAY_FLAG_JP_SIZE)
+	if (type > 0 && type < PAY_FLAG_JP_SIZE)
 	{
 		m_expiretime_typeExt[type] = type;
 	}
@@ -1823,7 +1833,7 @@ int CGame::GetExpireTimeType()
 
 int CGame::GetExpireTimeTypeExt(int type)
 {
-	if(type>0 && type<PAY_FLAG_JP_SIZE)
+	if (type > 0 && type < PAY_FLAG_JP_SIZE)
 	{
 		return m_expiretime_typeExt[type];
 	}
@@ -1831,7 +1841,7 @@ int CGame::GetExpireTimeTypeExt(int type)
 }
 
 
-void CGame::SetSelectedServerID( unsigned int id )
+void CGame::SetSelectedServerID(unsigned int id)
 {
 	m_uiSelectedServerID = id;
 }
@@ -1846,7 +1856,7 @@ bool	CGame::IsAutoRun()
 }
 void	CGame::ToggleAutoRun()
 {
-	if( m_bAutoRun )
+	if (m_bAutoRun)
 		m_bAutoRun = false;
 	else
 		m_bAutoRun = true;
@@ -1863,15 +1873,15 @@ void	CGame::ResetAutoRun()
 //-------------------------------------------------------------------------------------------
 bool CGame::IsActiveRouteComboBox()
 {
-	if( CCountry::GetSingleton().IsCountry( CCountry::COUNTRY_JPN ) && !g_GameDATA.m_is_NHN_JAPAN )
+	if (CCountry::GetSingleton().IsCountry(CCountry::COUNTRY_JPN) && !g_GameDATA.m_is_NHN_JAPAN)
 		return true;
 
 	return false;
 }
-void CGame::SetJapanPartnerString( const char* str )
+void CGame::SetJapanPartnerString(const char* str)
 {
-	if( NULL == str )
-		return ;
+	if (NULL == str)
+		return;
 
 	m_JapanPartnerString = str;
 }

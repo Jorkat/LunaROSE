@@ -172,6 +172,11 @@
     <ClCompile Include="CObjEVENT.cpp" />
     <ClCompile Include="CObjITEM.cpp" />
     <ClCompile Include="CObjNPC.cpp" />
+    <ClCompile Include="Common\AchievementManager.cpp">
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</MultiProcessorCompilation>
+      <MultiProcessorCompilation Condition="'$(Configuration)|$(Platform)'=='Debug (ASAN)|Win32'">false</MultiProcessorCompilation>
+    </ClCompile>
     <ClCompile Include="Common\Calculation.cpp" />
     <ClCompile Include="Common\CEconomy.cpp" />
     <ClCompile Include="Common\CHotICON.cpp" />
@@ -226,6 +231,7 @@
     <ClInclude Include="CObjEVENT.h" />
     <ClInclude Include="CObjITEM.h" />
     <ClInclude Include="CObjNPC.h" />
+    <ClInclude Include="Common\AchievementManager.h" />
     <ClInclude Include="Common\Calculation.h" />
     <ClInclude Include="Common\CEconomy.h" />
     <ClInclude Include="Common\CHotICON.h" />

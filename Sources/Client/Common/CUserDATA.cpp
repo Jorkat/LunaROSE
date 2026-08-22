@@ -256,15 +256,57 @@ void CUserDATA::Cal_AddAbility (tagITEM &sITEM, short nItemTYPE)
 		}
 	}
 
-	for (nI=0; nI<2; nI++) {
-		nType = ITEM_NEED_UNION(nItemTYPE, sITEM.m_nItemNo, nI);
-		if ( nType && ( nType != this->GetCur_UNION() ) )
+	for (nI = 0; nI < 4; ++nI)
+	{
+		// Alleen de eerste twee slots gebruiken de bestaande union-eis.
+		// Stat 3 en 4 hebben in jouw nieuwe jewel-layout geen unionkolom.
+		if (nI < 2)
+		{
+			nType = ITEM_NEED_UNION(
+				nItemTYPE,
+				sITEM.m_nItemNo,
+				nI
+			);
+
+			if (nType && nType != this->GetCur_UNION())
+				continue;
+		}
+
+		if (nItemTYPE == ITEM_TYPE_JEWEL)
+		{
+			nType = JEWEL_ADD_DATA_TYPE(
+				sITEM.m_nItemNo,
+				nI
+			);
+
+			nValue = JEWEL_ADD_DATA_VALUE(
+				sITEM.m_nItemNo,
+				nI
+			);
+		}
+		else
+		{
+			// Andere itemtypes blijven maximaal twee vaste stats gebruiken.
+			if (nI >= 2)
+				continue;
+
+			nType = ITEM_ADD_DATA_TYPE(
+				nItemTYPE,
+				sITEM.m_nItemNo,
+				nI
+			);
+
+			nValue = ITEM_ADD_DATA_VALUE(
+				nItemTYPE,
+				sITEM.m_nItemNo,
+				nI
+			);
+		}
+
+		if (nType <= 0 || nType > AT_MAX || nValue == 0)
 			continue;
 
-		nType = ITEM_ADD_DATA_TYPE	(nItemTYPE, sITEM.m_nItemNo, nI);
-		nValue= ITEM_ADD_DATA_VALUE	(nItemTYPE, sITEM.m_nItemNo, nI);
-
-		this->m_iAddValue[ nType ] += nValue;
+		this->m_iAddValue[nType] += nValue;
 	}
 }
 

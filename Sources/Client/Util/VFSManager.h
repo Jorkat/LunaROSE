@@ -40,6 +40,8 @@ public:
 	bool			IsExistFile( const char* pFileName );
 };
 
+extern CVFSManager __SingletonVFSManager;
+
 
 
 #endif //_VFSMANAGER_

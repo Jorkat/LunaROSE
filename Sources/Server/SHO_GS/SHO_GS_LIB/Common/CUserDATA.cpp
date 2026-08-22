@@ -117,15 +117,60 @@ void CUserDATA::Cal_AddAbility (tagITEM &sITEM, short nItemTYPE)
 		}
 	}
 
-	for (nI=0; nI<2; nI++) {
-		nType = ITEM_NEED_UNION(nItemTYPE, sITEM.m_nItemNo, nI);
-		if ( nType && ( nType != this->GetCur_JOHAP() ) )
+	for (nI = 0; nI < 4; ++nI)
+	{
+		// Alleen de eerste twee bestaande slots hebben een union/johap-eis.
+		if (nI < 2)
+		{
+			const short nRequiredJohap =
+				ITEM_NEED_UNION(
+					nItemTYPE,
+					sITEM.m_nItemNo,
+					nI
+				);
+
+			if (nRequiredJohap &&
+				nRequiredJohap != this->GetCur_JOHAP())
+			{
+				continue;
+			}
+		}
+
+		if (nItemTYPE == ITEM_TYPE_JEWEL)
+		{
+			nType = JEWEL_ADD_DATA_TYPE(
+				sITEM.m_nItemNo,
+				nI
+			);
+
+			nValue = JEWEL_ADD_DATA_VALUE(
+				sITEM.m_nItemNo,
+				nI
+			);
+		}
+		else
+		{
+			// Andere itemtypes behouden maar twee vaste stats.
+			if (nI >= 2)
+				continue;
+
+			nType = ITEM_ADD_DATA_TYPE(
+				nItemTYPE,
+				sITEM.m_nItemNo,
+				nI
+			);
+
+			nValue = ITEM_ADD_DATA_VALUE(
+				nItemTYPE,
+				sITEM.m_nItemNo,
+				nI
+			);
+		}
+
+		if (nType <= 0 || nType > AT_MAX || nValue == 0)
 			continue;
 
-		nType = ITEM_ADD_DATA_TYPE	(nItemTYPE, sITEM.m_nItemNo, nI);
-		nValue= ITEM_ADD_DATA_VALUE	(nItemTYPE, sITEM.m_nItemNo, nI);
-
-		this->m_iAddValue[ nType ] += nValue;
+		this->m_iAddValue[nType] += nValue;
 	}
 }
 

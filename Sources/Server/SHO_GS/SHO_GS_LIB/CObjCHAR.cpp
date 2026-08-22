@@ -7,35 +7,6 @@
 
 #include <stdarg.h>
 
-//-------------------------------------------------------------------------------------------------
-// LunaROSE server movement diagnostics.
-// Writes beside the running GameServer executable.
-//-------------------------------------------------------------------------------------------------
-static void LunaServerMoveLog(const char* szFormat, ...)
-{
-	if (szFormat == NULL)
-		return;
-
-	char szBuffer[2048];
-
-	va_list args;
-	va_start(args, szFormat);
-	_vsnprintf(szBuffer, sizeof(szBuffer) - 1, szFormat, args);
-	va_end(args);
-
-	szBuffer[sizeof(szBuffer) - 1] = 0;
-
-	g_LOG.CS_ODS(0xffff, "%s", szBuffer);
-
-	FILE* fpLog = fopen("SERVER_MOVE_DEBUG.log", "a+t");
-
-	if (fpLog)
-	{
-		fprintf(fpLog, "%s", szBuffer);
-		fflush(fpLog);
-		fclose(fpLog);
-	}
-}
 
 //#include "CVector.h"
 //#include "CObjAVT.h"
@@ -883,69 +854,17 @@ bool CObjCHAR::SetCMD_MOVE(tPOINTF& PosCUR, tPOINTF& PosTO, int iTargetObjIDX)
 	const bool bDebugPlayer =
 		this->IsUSER();
 
-	if (bDebugPlayer)
-	{
-		LunaServerMoveLog(
-			"[SERVER PLAYER MOUSECMD INPUT] "
-			"Zone=%d Object=%d Name=%s "
-			"PacketCur=(%.2f,%.2f) PacketTo=(%.2f,%.2f) "
-			"ServerCur=(%.2f,%.2f) Target=%d\n",
-			this->GetZONE() ? this->GetZONE()->Get_ZoneNO() : -1,
-			this->Get_INDEX(),
-			this->Get_NAME() ? this->Get_NAME() : "(null)",
-			PosCUR.x,
-			PosCUR.y,
-			PosTO.x,
-			PosTO.y,
-			this->m_PosCUR.x,
-			this->m_PosCUR.y,
-			iTargetObjIDX);
-	}
-
 	const bool bAIResult =
 		CObjAI::SetCMD_MOVE(
 			PosCUR,
 			PosTO,
 			iTargetObjIDX);
 
-	if (bDebugPlayer)
-	{
-		LunaServerMoveLog(
-			"[SERVER PLAYER MOUSECMD AI] "
-			"Zone=%d Object=%d Name=%s Result=%d "
-			"Command=%d Cur=(%.2f,%.2f) Goto=(%.2f,%.2f)\n",
-			this->GetZONE() ? this->GetZONE()->Get_ZoneNO() : -1,
-			this->Get_INDEX(),
-			this->Get_NAME() ? this->Get_NAME() : "(null)",
-			bAIResult ? 1 : 0,
-			this->Get_COMMAND(),
-			this->m_PosCUR.x,
-			this->m_PosCUR.y,
-			this->m_PosGOTO.x,
-			this->m_PosGOTO.y);
-	}
-
 	if (bAIResult)
 	{
 		const bool bSendResult =
 			this->Send_gsv_MOUSECMD(
 				iTargetObjIDX);
-
-		if (bDebugPlayer)
-		{
-			LunaServerMoveLog(
-				"[SERVER PLAYER MOUSECMD SEND] "
-				"Zone=%d Object=%d Name=%s Result=%d "
-				"Cur=(%.2f,%.2f) Goto=(%.2f,%.2f)\n",
-				this->GetZONE() ? this->GetZONE()->Get_ZoneNO() : -1,
-				this->Get_INDEX(),
-				this->Get_NAME() ? this->Get_NAME() : "(null)",
-				bSendResult ? 1 : 0,
-				this->m_PosCUR.x,
-				this->m_PosCUR.y,
-				this->m_PosGOTO.x,
-				this->m_PosGOTO.y);
-		}
 
 		return bSendResult;
 	}
@@ -960,19 +879,6 @@ bool CObjCHAR::SetCMD_MOVE2D(float fPosX, float fPosY, BYTE btRunMODE)
 
 	if (this->GetZONE() == NULL)
 	{
-		if (bDebugPlayer)
-		{
-			LunaServerMoveLog(
-				"[SERVER PLAYER MOVE2D ERROR] No zone. "
-				"Object=%d Name=%s Cur=(%.2f,%.2f) To=(%.2f,%.2f)\n",
-				this->Get_INDEX(),
-				this->Get_NAME() ? this->Get_NAME() : "(null)",
-				this->m_PosCUR.x,
-				this->m_PosCUR.y,
-				fPosX,
-				fPosY);
-		}
-
 		return false;
 	}
 
@@ -984,44 +890,8 @@ bool CObjCHAR::SetCMD_MOVE2D(float fPosX, float fPosY, BYTE btRunMODE)
 			iTargetX,
 			iTargetY);
 
-	if (bDebugPlayer)
-	{
-		LunaServerMoveLog(
-			"[SERVER PLAYER MOVE2D CHECK] "
-			"Zone=%d Object=%d Name=%s "
-			"Cur=(%.2f,%.2f) "
-			"To=(%.2f,%.2f) IntTo=(%d,%d) "
-			"RunMode=%d Movable=%d\n",
-			this->GetZONE()->Get_ZoneNO(),
-			this->Get_INDEX(),
-			this->Get_NAME() ? this->Get_NAME() : "(null)",
-			this->m_PosCUR.x,
-			this->m_PosCUR.y,
-			fPosX,
-			fPosY,
-			iTargetX,
-			iTargetY,
-			btRunMODE,
-			bMovable ? 1 : 0);
-	}
-
 	if (!bMovable)
 	{
-		if (bDebugPlayer)
-		{
-			LunaServerMoveLog(
-				"[SERVER PLAYER MOVE2D BLOCKED] "
-				"Zone=%d Object=%d Name=%s "
-				"Cur=(%.2f,%.2f) To=(%.2f,%.2f)\n",
-				this->GetZONE()->Get_ZoneNO(),
-				this->Get_INDEX(),
-				this->Get_NAME() ? this->Get_NAME() : "(null)",
-				this->m_PosCUR.x,
-				this->m_PosCUR.y,
-				fPosX,
-				fPosY);
-		}
-
 		return false;
 	}
 
@@ -1036,43 +906,10 @@ bool CObjCHAR::SetCMD_MOVE2D(float fPosX, float fPosY, BYTE btRunMODE)
 			fPosY,
 			btRunMODE);
 
-	if (bDebugPlayer)
-	{
-		LunaServerMoveLog(
-			"[SERVER PLAYER MOVE2D AI] "
-			"Zone=%d Object=%d Name=%s Result=%d "
-			"Command=%d Cur=(%.2f,%.2f) Goto=(%.2f,%.2f)\n",
-			this->GetZONE()->Get_ZoneNO(),
-			this->Get_INDEX(),
-			this->Get_NAME() ? this->Get_NAME() : "(null)",
-			bAIResult ? 1 : 0,
-			this->Get_COMMAND(),
-			this->m_PosCUR.x,
-			this->m_PosCUR.y,
-			this->m_PosGOTO.x,
-			this->m_PosGOTO.y);
-	}
-
 	if (bAIResult)
 	{
 		const bool bSendResult =
 			this->Send_gsv_MOVE();
-
-		if (bDebugPlayer)
-		{
-			LunaServerMoveLog(
-				"[SERVER PLAYER MOVE2D SEND] "
-				"Zone=%d Object=%d Name=%s Result=%d "
-				"Cur=(%.2f,%.2f) Goto=(%.2f,%.2f)\n",
-				this->GetZONE()->Get_ZoneNO(),
-				this->Get_INDEX(),
-				this->Get_NAME() ? this->Get_NAME() : "(null)",
-				bSendResult ? 1 : 0,
-				this->m_PosCUR.x,
-				this->m_PosCUR.y,
-				this->m_PosGOTO.x,
-				this->m_PosGOTO.y);
-		}
 
 		return bSendResult;
 	}

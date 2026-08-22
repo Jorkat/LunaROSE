@@ -207,26 +207,26 @@ bool CPetDLG::SetItem(
 		return false;
 	}
 
-	const int iPetID = JEWEL_PET_ID(iJewelID);
+	//const int iPetID = JEWEL_PET_ID(iJewelID);
+	//
+	//if (iPetID <= 0)
+	//{
+	//	g_itMGR.AppendChatMsg(
+	//		"This jewel is not a pet item.",
+	//		IT_MGR::CHAT_TYPE_SYSTEM
+	//	);
+	//
+	//	return false;
+	//}
 
-	if (iPetID <= 0)
-	{
-		g_itMGR.AppendChatMsg(
-			"This jewel is not a pet item.",
-			IT_MGR::CHAT_TYPE_SYSTEM
-		);
-
-		return false;
-	}
-
-	g_itMGR.AppendChatMsg(
-		CStr::Printf(
-			"Pet item detected! JewelID: %d, PetID: %d",
-			iJewelID,
-			iPetID
-		),
-		IT_MGR::CHAT_TYPE_SYSTEM
-	);
+	//g_itMGR.AppendChatMsg(
+	//	CStr::Printf(
+	//		"Pet item detected! JewelID: %d, PetID: %d",
+	//		iJewelID,
+	//		iPetID
+	//	),
+	//	IT_MGR::CHAT_TYPE_SYSTEM
+	//);
 
 	// Als er al iets in dit petslot zit, voorlopig niet vervangen.
 	if (m_PetSlots[iPetSlot].GetIcon() != NULL)

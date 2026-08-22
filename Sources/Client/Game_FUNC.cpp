@@ -376,6 +376,11 @@ void SE_SkillLevelUp ( int iObject )
 }
 
 
+void SE_Achievement(int iObject)
+{
+	int iResult = Call_Char_Lua_Func(iObject, "SE_Achievement");
+}
+
 ///
 /// Log/OutputDebugString
 ///

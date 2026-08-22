@@ -9,6 +9,8 @@
 #include <vector>
 #include "TriggerVFS.h"
 
+#include <unordered_map>
+
 /**
  * Virstual File System. 
  * 파일 확장자 : vfs
@@ -169,6 +171,8 @@ public :
 	int GetSizeofBlankArea ();
 	/// 파일은 있지만 블록크기와 파일크기가 일치하지 않는 엔트리의 갯수를 조사한다. (땜빵당한 블록)
 	DWORD GetFileCntWithHole (void);
+
+	void CollectFileNamesInto(std::unordered_map<std::string, CVFS*>& cache);
 	
 	/// 파일엔트리 테이블의 시작오프셋을 업데이트한다
 	void SetStartOfEntry (long lStartOfEntry);

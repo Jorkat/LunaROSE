@@ -205,13 +205,44 @@ bool CCharacterDLG::On_LButtonDN(
 		break;
 	}
 
-	// Er werd op een statknop geklikt.
+	// Alleen verdergaan wanneer er echt op een statknop geklikt werd.
 	if (nAbility >= 0)
 	{
+		int iCurrentStat = 0;
+
+		switch (nAbility)
+		{
+		case BA_STR:
+			iCurrentStat = g_pAVATAR->Get_STR();
+			break;
+
+		case BA_DEX:
+			iCurrentStat = g_pAVATAR->Get_DEX();
+			break;
+
+		case BA_INT:
+			iCurrentStat = g_pAVATAR->Get_INT();
+			break;
+
+		case BA_CON:
+			iCurrentStat = g_pAVATAR->Get_CON();
+			break;
+
+		case BA_CHARM:
+			iCurrentStat = g_pAVATAR->Get_CHARM();
+			break;
+
+		case BA_SENSE:
+			iCurrentStat = g_pAVATAR->Get_SENSE();
+			break;
+		}
+
+		if (iCurrentStat >= MAX_BASIC_STAT)
+			return false;
+
 		const int iIncreaseCount =
 			(wParam & MK_SHIFT) ? 10 : 1;
 
-		// Eerst controleren of minstens de volgende verhoging betaalbaar is.
 		const short nNeedPoint =
 			g_pAVATAR->Get_NeedPoint2AbilityUP(nAbility);
 
@@ -235,7 +266,68 @@ void CCharacterDLG::Update( POINT ptMouse )
 
 	CTDialog::Update( ptMouse );
 
+	if (g_pAVATAR)
+	{
+		CWinCtrl* pCtrl = Find(IID_TABBEDPANE);
 
+		if (pCtrl &&
+			pCtrl->GetControlType() == CTRL_TABBEDPANE)
+		{
+			CTabbedPane* pPane =
+				(CTabbedPane*)pCtrl;
+
+			// Let op: IID_TABABLITY is de containerindex 0.
+			CJContainer* pContainer =
+				pPane->GetTabContainer(IID_TABABLITY);
+
+			if (pContainer)
+			{
+				struct StatButtonInfo
+				{
+					int iButtonID;
+					int iBasicStat;
+				};
+
+				const StatButtonInfo StatButtons[] =
+				{
+					{ IID_BTN_UP_STR,   g_pAVATAR->Get_STR()   },
+					{ IID_BTN_UP_DEX,   g_pAVATAR->Get_DEX()   },
+					{ IID_BTN_UP_INT,   g_pAVATAR->Get_INT()   },
+					{ IID_BTN_UP_CON,   g_pAVATAR->Get_CON()   },
+					{ IID_BTN_UP_CHARM, g_pAVATAR->Get_CHARM() },
+					{ IID_BTN_UP_SENSE, g_pAVATAR->Get_SENSE() }
+				};
+
+				const int iButtonCount =
+					sizeof(StatButtons) / sizeof(StatButtons[0]);
+
+				for (int i = 0; i < iButtonCount; ++i)
+				{
+					CWinCtrl* pButton =
+						pContainer->Find(
+							StatButtons[i].iButtonID
+						);
+
+					if (!pButton)
+						continue;
+
+					const bool bReachedMaximum =
+						StatButtons[i].iBasicStat >= MAX_BASIC_STAT;
+
+					if (bReachedMaximum)
+					{
+						pButton->Hide();
+						pButton->SetEnable(false);
+					}
+					else
+					{
+						pButton->Show();
+						pButton->SetEnable(true);
+					}
+				}
+			}
+		}
+	}
 	
 	//std::map<int, CSlot>::iterator iterSlots;
 	//for( iterSlots = m_Slots.begin(); iterSlots != m_Slots.end(); ++iterSlots )

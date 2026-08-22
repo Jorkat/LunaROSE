@@ -348,6 +348,8 @@ void SE_FailUpgrade ( int iObject );
 ///스킬레벨업
 void SE_SkillLevelUp ( int iObject );
 
+void SE_Achievement ( int iObject );
+
 
 
 

@@ -13,6 +13,7 @@
 #include "CThreadGUILD.h"
 
 #include <vector>
+#include <AchievementManager.h>
 
 #define	MAX_CHAR_PER_USER	5
 #define	DELETE_CHAR_WAIT_TIME  (5*60)	//	7일 24시간 60분 60초
@@ -90,7 +91,7 @@ GS_CThreadSQL::GS_CThreadSQL() : CSqlTHREAD(true), m_csUserLIST(4000), m_csPlaye
 #endif
 	COMPILE_TIME_ASSERT(sizeof(tagSkillAbility) <= 240);
 	COMPILE_TIME_ASSERT(sizeof(CInventory) <= 2048);
-	COMPILE_TIME_ASSERT(sizeof(tagBankData) <= 2576);
+	COMPILE_TIME_ASSERT(sizeof(tagBankData) <= 5048);
 	COMPILE_TIME_ASSERT(sizeof(tagQuestData) < 1000);
 
 	COMPILE_TIME_ASSERT(sizeof(tagITEM) == (6 + 8));
@@ -423,6 +424,56 @@ bool GS_CThreadSQL::Add_PlayerTitleUnlock(
 	return true;
 }
 
+bool GS_CThreadSQL::Add_PlayerAchievementUpdate(
+	classUSER* pUSER,
+	int iAchievementID,
+	int iCurrent,
+	bool bCompleted
+)
+{
+	if (!pUSER)
+		return false;
+
+	if (pUSER->m_dwDBID <= 0)
+		return false;
+
+	if (iAchievementID <= 0)
+		return false;
+
+	if (iCurrent < 0)
+		iCurrent = 0;
+
+	classDLLNODE<tagSqlPlayerAchievement>* pNewNODE =
+		new classDLLNODE<tagSqlPlayerAchievement>;
+
+	if (!pNewNODE)
+		return false;
+
+	pNewNODE->DATA.m_iCharID =
+		(int)pUSER->m_dwDBID;
+
+	pNewNODE->DATA.m_iAchievementID =
+		iAchievementID;
+
+	pNewNODE->DATA.m_iCurrent =
+		iCurrent;
+
+	pNewNODE->DATA.m_btCompleted =
+		bCompleted ? 1 : 0;
+
+	m_csPlayerAchievementLIST.Lock();
+
+	m_AddPlayerAchievementLIST.AppendNode(
+		pNewNODE
+	);
+
+	m_csPlayerAchievementLIST.Unlock();
+
+	m_pEVENT->SetEvent();
+
+	return true;
+}
+
 //-------------------------------------------------------------------------------------------------
 #define	BEGINNER_ZONE_LEVEL		1
 #define	BEGINNER_ZONE_NO		22
@@ -657,6 +708,7 @@ void GS_CThreadSQL::Execute()
 	CDLList< tagQueryDATA >::tagNODE* pSqlNODE;
 	classDLLNODE< tagSqlUSER   >* pUsrNODE;
 	classDLLNODE<tagSqlPlayerTitle>* pTitleNODE;
+	classDLLNODE<tagSqlPlayerAchievement>* pAchievementNODE;
 
 	g_LOG.CS_ODS(0xffff, ">  > >> GS_CThreadSQL::Execute() ThreadID: %d(0x%x)\n", this->ThreadID, this->ThreadID);
 
@@ -671,7 +723,7 @@ void GS_CThreadSQL::Execute()
 			m_bWaiting = false;
 		}
 		else {
-			int iCnt1, iCnt2, iCnt3;
+			int iCnt1, iCnt2, iCnt3, iCnt4;
 			this->m_CS.Lock();
 			iCnt1 = m_AddPACKET.GetNodeCount();
 			this->m_CS.Unlock();
@@ -683,7 +735,11 @@ void GS_CThreadSQL::Execute()
 			m_csPlayerTitleLIST.Lock();
 			iCnt3 = m_AddPlayerTitleLIST.GetNodeCount();
 			m_csPlayerTitleLIST.Unlock();
-			if (iCnt1 <= 0 && iCnt2 <= 0 && iCnt3 <= 0) {
+
+			m_csPlayerAchievementLIST.Lock();
+			iCnt4 = m_AddPlayerAchievementLIST.GetNodeCount();
+			m_csPlayerAchievementLIST.Unlock();
+			if (iCnt1 <= 0 && iCnt2 <= 0 && iCnt3 <= 0 && iCnt4 <= 0) {
 				m_bWaiting = true;
 				break;
 			}
@@ -754,6 +810,94 @@ void GS_CThreadSQL::Execute()
 
 			m_RunPlayerTitleLIST.DeleteNFree(
 				pTitleNODE
+			);
+		}
+
+		m_csPlayerAchievementLIST.Lock();
+
+		m_RunPlayerAchievementLIST.AppendNodeList(
+			&m_AddPlayerAchievementLIST
+		);
+
+		m_AddPlayerAchievementLIST.Init();
+
+		m_csPlayerAchievementLIST.Unlock();
+
+
+		while (
+			(pAchievementNODE =
+				m_RunPlayerAchievementLIST.GetHeadNode()) != NULL
+			)
+		{
+			int iCharID =
+				pAchievementNODE->DATA.m_iCharID;
+
+			int iAchievementID =
+				pAchievementNODE->DATA.m_iAchievementID;
+
+			int iCurrent =
+				pAchievementNODE->DATA.m_iCurrent;
+
+			int iCompleted =
+				pAchievementNODE->DATA.m_btCompleted
+				? 1
+				: 0;
+
+			int iResult =
+				this->m_pSQL->ExecSQL(
+					"IF EXISTS "
+					"(SELECT 1 "
+					"FROM dbo.tblGS_AVATAR_ACHIEVEMENTS "
+					"WHERE intCharID=%d "
+					"AND intAchievementID=%d) "
+					"BEGIN "
+					"UPDATE dbo.tblGS_AVATAR_ACHIEVEMENTS "
+					"SET intCurrent=%d, "
+					"btCompleted=%d "
+					"WHERE intCharID=%d "
+					"AND intAchievementID=%d "
+					"END "
+					"ELSE "
+					"BEGIN "
+					"INSERT INTO "
+					"dbo.tblGS_AVATAR_ACHIEVEMENTS "
+					"(intCharID, "
+					"intAchievementID, "
+					"intCurrent, "
+					"btCompleted) "
+					"VALUES (%d, %d, %d, %d) "
+					"END;",
+					iCharID,
+					iAchievementID,
+
+					iCurrent,
+					iCompleted,
+					iCharID,
+					iAchievementID,
+
+					iCharID,
+					iAchievementID,
+					iCurrent,
+					iCompleted
+				);
+
+			if (iResult < 0)
+			{
+				g_LOG.CS_ODS(
+					LOG_NORMAL,
+					"SQL Exec ERROR:: Save achievement "
+					"CharID:%d AchievementID:%d "
+					"Current:%d Completed:%d Error:%s\n",
+					iCharID,
+					iAchievementID,
+					iCurrent,
+					iCompleted,
+					m_pSQL->GetERROR()
+				);
+			}
+
+			m_RunPlayerAchievementLIST.DeleteNFree(
+				pAchievementNODE
 			);
 		}
 
@@ -854,6 +998,14 @@ void GS_CThreadSQL::Execute()
 
 	assert(m_AddPlayerTitleLIST.GetNodeCount() == 0);
 	assert(m_RunPlayerTitleLIST.GetNodeCount() == 0);
+
+	assert(
+		m_AddPlayerAchievementLIST.GetNodeCount() == 0
+	);
+
+	assert(
+		m_RunPlayerAchievementLIST.GetNodeCount() == 0
+	);
 
 	g_LOG.CS_ODS(0xffff, "<  < << GS_CThreadSQL::Execute() ThreadID: %d(0x%x)\n", this->ThreadID, this->ThreadID);
 }
@@ -1180,6 +1332,11 @@ bool GS_CThreadSQL::Proc_cli_SELECT_CHAR(tagQueryDATA* pSqlPACKET)
 #endif
 			pUSER->m_dwDBID = this->m_pSQL->GetInteger(AVTTBL_CHARID);
 
+			// Wis eventuele progress van een eerder geselecteerd character.
+			// De opgeslagen progress wordt pas geladen nadat alle
+			// resultsets van gs_SelectCHAR verwerkt zijn.
+			pUSER->ClearAchievementProgress();
+
 			// Restore No Experience across relogs and server restarts.
 			// Expired values are cleared immediately.
 			if (iNoExperienceEndTime > (__int64)classTIME::GetCurrentAbsSecond())
@@ -1498,6 +1655,99 @@ bool GS_CThreadSQL::Proc_cli_SELECT_CHAR(tagQueryDATA* pSqlPACKET)
 			}
 
 			pUSER->Send_gsv_PLAYER_TITLE_LIST();
+
+			// Alle resultsets van gs_SelectCHAR zijn nu verwerkt.
+			// Pas nu mag dezelfde SQL-verbinding een nieuwe query uitvoeren.
+			if (this->m_pSQL->QuerySQL(
+				"SELECT "
+				"intAchievementID, "
+				"intCurrent, "
+				"btCompleted "
+				"FROM dbo.tblGS_AVATAR_ACHIEVEMENTS "
+				"WHERE intCharID=%d "
+				"ORDER BY intAchievementID",
+				(int)pUSER->m_dwDBID
+			))
+			{
+				while (this->m_pSQL->GetNextRECORD())
+				{
+					const int iAchievementID =
+						this->m_pSQL->GetInteger(0);
+
+					int iCurrent =
+						this->m_pSQL->GetInteger(1);
+
+					const bool bCompleted =
+						this->m_pSQL->GetInteger(2) != 0;
+
+					if (iAchievementID <= 0)
+						continue;
+
+					if (iCurrent < 0)
+						iCurrent = 0;
+
+					pUSER->SetAchievementProgress(
+						iAchievementID,
+						iCurrent
+					);
+
+
+					// Zoek de achievement definition op zodat we
+					// eventuele reward title informatie mee kunnen sturen.
+					const SAchievementDefinition*
+						pAchievement =
+						g_AchievementManager.FindAchievementByID(
+							iAchievementID
+						);
+
+
+					int iRewardTitleID =
+						0;
+
+
+					if (pAchievement != NULL)
+					{
+						iRewardTitleID =
+							pAchievement->iRewardTitleID;
+					}
+
+
+					// Stuur de opgeslagen achievement-status opnieuw
+					// naar de client.
+					//
+					// BELANGRIJK:
+					// bShowPopup = false bij login,
+					// anders krijgt de speler bij iedere relog opnieuw
+					// alle achievement popups.
+					pUSER->Send_gsv_ACHIEVEMENT_UPDATE(
+						iAchievementID,
+						iCurrent,
+						bCompleted,
+						iRewardTitleID,
+						false
+					);
+
+
+					g_LOG.CS_ODS(
+						0xffff,
+						"[ACHIEVEMENT] Loaded CharID=%d Achievement=%d Current=%d Completed=%d\n",
+						(int)pUSER->m_dwDBID,
+						iAchievementID,
+						iCurrent,
+						bCompleted ? 1 : 0
+					);
+				}
+			}
+			else
+			{
+				g_LOG.CS_ODS(
+					LOG_NORMAL,
+					"Query ERROR:: Achievement load "
+					"CharID:%d Error:%s\n",
+					(int)pUSER->m_dwDBID,
+					m_pSQL->GetERROR()
+				);
+			}
 
 			Packet_ReleaseNUnlock(pCPacket);
 
