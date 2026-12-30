@@ -16,6 +16,7 @@ class CMsgBox :	public CTMsgBox
 public:
 	CMsgBox(void);
 	virtual ~CMsgBox(void);
+	virtual bool Create(char* szIDD);
 
 	virtual void Draw();
 	virtual void Hide();

@@ -13,6 +13,7 @@
 #include "ZListBox.h"
 #include "TImage.h"
 #include "TButton.h"
+#include "../RmlUi/LunaRmlEvent.h"
 
 const int BG_IMAGE_HEIGHT = 150;
 CEventDialog::CEventDialog(void)
@@ -29,6 +30,9 @@ CEventDialog::~CEventDialog(void)
 void CEventDialog::SetScript( char* pszScript )
 {
 	assert( pszScript ); if( pszScript == NULL ) return;
+
+    LunaRmlEvent::Restore(*this,m_eventUi);
+    m_eventUi.NewPage(nullptr,pszScript);
 
 	if( CCountry::GetSingleton().IsApplyNewVersion() )
 	{
@@ -112,6 +116,10 @@ void CEventDialog::SetScript( char* pszScript )
 
 void CEventDialog::AddAnswerExample( char* pszScript , int iEventID , void (*fpEventHandle)(int iEventID))
 {
+    if(!pszScript)return;
+    LunaRmlEvent::Restore(*this,m_eventUi);
+    m_eventUi.Add(pszScript,iEventID,fpEventHandle);
+
 	if( CCountry::GetSingleton().IsApplyNewVersion() )
 	{
 		CWinCtrl* pCtrl = Find( IID_ZLISTBOX_ANSWER_EXAMPLE );
@@ -163,6 +171,12 @@ void CEventDialog::AddAnswerExample( char* pszScript , int iEventID , void (*fpE
 unsigned CEventDialog::Process(unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 {
 	if( !IsVision() ) return 0;
+    if(m_eventUi.active)
+    {
+        if(LunaRmlEvent::CanUse(LunaRmlEvent::Conversation))
+            return LunaRmlEvent::Process(*this,m_eventUi,LunaRmlEvent::Conversation,uiMsg,wParam,lParam);
+        LunaRmlEvent::Restore(*this,m_eventUi);
+    }
 	if( unsigned uiProcID = CTDialog::Process( uiMsg, wParam, lParam ) )
 	{
 		if( uiProcID == IID_BTN_CLOSE && uiMsg == WM_LBUTTONUP )
@@ -190,7 +204,9 @@ void CEventDialog::SetTargetNpcClientObjectIndex( short iIndex )
 			m_heightNpcFace = 0;
 		}
 
-		m_strNpcName = NPC_NAME( iIndex );		
+		m_strNpcName = NPC_NAME( iIndex );
+        m_eventUi.title=m_strNpcName;
+        m_eventUi.Changed();		
 		m_hNpcFace = CImageResManager::GetSingleton().Load_NpcFace( NPC_FACE_ICON( iIndex ) );
 		if( m_hNpcFace )
 			::getTextureSize( m_hNpcFace, m_widthNpcFace, m_heightNpcFace );
@@ -232,6 +248,8 @@ int	 CEventDialog::IsInValidShow()
 
 void CEventDialog::Hide()
 {
+    LunaRmlEvent::Restore(*this,m_eventUi);
+    m_eventUi.Clear();
 	CTDialog::Hide();
 	CZListBox* pListBox = NULL;
 	CWinCtrl* pCtrl = Find( IID_ZLISTBOX_NPCSCRIPT );
@@ -265,6 +283,12 @@ void CEventDialog::Hide()
 void CEventDialog::Draw()
 {
 	if( !IsVision() ) return;
+    // Keep the alternate portrait-bearing country mode's original presentation.
+    if(!CCountry::GetSingleton().IsApplyNewVersion()||!m_hNpcFace)
+    {
+        if(LunaRmlEvent::Draw(*this,m_eventUi,LunaRmlEvent::Conversation))return;
+    }
+    else LunaRmlEvent::Restore(*this,m_eventUi);
 	CTDialog::Draw();
 
 	if( CCountry::GetSingleton().IsApplyNewVersion() )
@@ -384,4 +408,16 @@ bool CEventDialog::Create( const char* IDD )
 		return true;
 	}
 	return false;
+}
+
+void CEventDialog::Update(POINT ptMouse)
+{
+    if(!IsVision())return;
+    if(m_eventUi.active&&LunaRmlEvent::CanUse(LunaRmlEvent::Conversation))
+        LunaRmlEvent::Update(*this,m_eventUi,LunaRmlEvent::Conversation,ptMouse);
+    else
+    {
+        LunaRmlEvent::Restore(*this,m_eventUi);
+        CTDialog::Update(ptMouse);
+    }
 }

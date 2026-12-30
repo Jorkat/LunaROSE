@@ -2,6 +2,7 @@
 #define _CDialogDlg_
 #include "tdialog.h"
 #include "JStringParser.h"
+#include "../RmlUi/LunaRmlNpcLayout.h"
 
 /**
 * NPC 와의 대화시 사용되는 다이얼로그
@@ -56,5 +57,24 @@ protected:
 	CJStringParser	m_Script;						/// NPC대사 
 
 	float		m_fNpctalkinterfaceHideTime;
+
+private:
+    // The native lists remain complete, so falling back does not lose a page.
+    std::string m_rmlScript;
+    std::vector<LunaRmlNpc::Choice> m_rmlChoices;
+    bool m_rmlActive=false,m_rmlDirty=true,m_rmlPlaced=false,m_rmlResetScroll=true;
+    int m_oldWidth=0,m_oldHeight=0,m_visibleHeight=LunaRmlNpc::MinView;
+    int m_rmlScreenW=0,m_rmlScreenH=0,m_scroll=0,m_maxScroll=0,m_wheel=0,m_grab=0;
+    int m_hover=LunaRmlNpc::None,m_pressed=LunaRmlNpc::None;
+    POINT m_dragOffset={0,0};
+    void RmlRestore();
+    void RmlMove(int x,int y);
+    void RmlApply(int visible,int screenW,int screenH);
+    bool RmlDraw();
+    unsigned RmlProcess(UINT msg,WPARAM wParam,LPARAM lParam);
+    void RmlUpdate(POINT mouse);
+    void RmlScroll(int next);
+    int RmlHit(POINT mouse);
+    void RmlResetPage();
 };
 #endif

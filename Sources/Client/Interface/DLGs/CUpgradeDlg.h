@@ -1,6 +1,7 @@
 #ifndef _CUpgradeDlg_
 #define _CUpgradeDlg_
 #include "tdialog.h"
+#include <string>
 #include "subclass/CSlot.h"
 #include "../../GameCommon/IObserver.h"
 
@@ -39,6 +40,21 @@ public:
 
 
 private:
+    // The existing target/material CSlots and normal/wait/result states stay authoritative.
+    bool m_rmlActive=false,m_rmlMouseOver=false;
+    int m_rmlOldWidth=0,m_rmlOldHeight=0,m_rmlRows=3,m_rmlHover=0,m_rmlPressed=0;
+    POINT m_rmlOldTarget={},m_rmlOldMaterials[3]={},m_rmlMouse={},m_rmlDragOffset={};
+    bool DrawRml();
+    void ApplyRml(int rows);
+    void RestoreRml();
+    void MoveRml(int x,int y);
+    void ResetRmlClicks();
+    void UpdateRml(POINT mouse);
+    void ProcessRmlSlots(unsigned uiMsg,WPARAM wParam,LPARAM lParam);
+    unsigned ProcessRml(unsigned uiMsg,WPARAM wParam,LPARAM lParam);
+    bool ReadyRml() const;
+    unsigned MaterialMask() const;
+    std::string RmlStatus(bool ready);
 
 	enum{
 		IID_TEXT_COST = 5

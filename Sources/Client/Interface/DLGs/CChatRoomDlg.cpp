@@ -14,6 +14,7 @@
 #include "TComboBox.h"
 #include "TPane.h"
 #include "ActionEvent.h"
+#include "../RmlUi/LunaRmlMessenger.h"
 
 const POINT c_ptDrawMemberName[] = { {  18, 60 }, { 18, 80 } ,{ 18, 100 }, { 18, 120 },
 									 { 105, 60 }, {105, 80 }, {105, 100 }, {105, 120 }
@@ -33,6 +34,18 @@ CChatRoomDlg::~CChatRoomDlg(void)
 unsigned CChatRoomDlg::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 {
 	if( !IsVision())  return 0;
+    {
+        using namespace LunaRmlMessenger;
+        const Data data=RmlData();
+        View view;
+        if(Prepare(*this,m_messenger,data,view))
+        {
+            const Input input=LunaRmlMessenger::Process(*this,m_messenger,data,uiMsg,wParam,lParam);
+            if(input.action!=None) RmlAction(input.action);
+            return input.consumed;
+        }
+    }
+
 
 
 	if( unsigned uiProcID = CTDialog::Process( uiMsg, wParam,lParam ) )
@@ -55,6 +68,7 @@ unsigned CChatRoomDlg::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 
 void CChatRoomDlg::AddChatMsg( const char* pszMsg, DWORD dwColor )
 {
+    m_messenger.Add(pszMsg);
 	CWinCtrl* pCtrl = FindChildInPane( IID_PANE_BOTTOM, IID_CHAT_LIST );
 	if( pCtrl )
 	{
@@ -90,6 +104,7 @@ void CChatRoomDlg::OnLButtonUp( unsigned uiProcID, WPARAM wParam, LPARAM lParam 
 		break;
 	case IID_BTN_MAKE:
 		{
+            if(CChatRoom::GetInstance().GetState()!=CChatRoom::STATE_DEACTIVATED) break;
 			CWinCtrl* pCtrl = FindChildInPane( IID_PANE_TOP, IID_TABBEDPANE );
 
 			assert( pCtrl );
@@ -182,7 +197,7 @@ bool CChatRoomDlg::Create( const char* IDD )
 	}
 
 	pCtrl = FindChildInPane( IID_PANE_BOTTOM, IID_CHAT_EDIT );
-	if( pCtrl->GetControlType() == CTRL_EDITBOX )
+	if( pCtrl && pCtrl->GetControlType() == CTRL_EDITBOX )
 		pCtrl->AddActionListener( this );	
 
 	CChatRoom::GetInstance().AddObserver( this );
@@ -192,6 +207,8 @@ bool CChatRoomDlg::Create( const char* IDD )
 void CChatRoomDlg::Draw()
 {
 	if( !IsVision() ) return;
+    if(LunaRmlMessenger::Draw(*this,m_messenger,RmlData())) return;
+
 	CTDialog::Draw();
 
 	D3DXMATRIX mat;	
@@ -213,7 +230,7 @@ void CChatRoomDlg::Draw()
 	
 		std::list< CChatMember >::iterator iter;
 		int i = 0;
-		for( iter = m_Members.begin(); iter != m_Members.end(); ++iter,++i )
+		for( iter = m_Members.begin(); iter != m_Members.end() && i<8; ++iter,++i )
 		{
 			::drawFont( g_GameDATA.m_hFONT[ FONT_NORMAL ], 
 				true, 
@@ -255,6 +272,7 @@ void CChatRoomDlg::Update( CObservable* pObservable, CTObject* pObj )
 	{
 	case CTEventChatRoom::EID_JOIN_MEMBER:
 		{
+            for(auto& member:m_Members) if(member.GetServerIdx()==iServerIdx) return;
 			CChatMember Member;
 			Member.SetName( pEvent->GetName() );
 			Member.SetServerIdx( iServerIdx );
@@ -290,6 +308,7 @@ void CChatRoomDlg::Update( CObservable* pObservable, CTObject* pObj )
 			break;
 		}
 	case CTEventChatRoom::EID_STATE_DEACTIVATED:
+        m_Members.clear();
 		break;
 	case CTEventChatRoom::EID_STATE_ACTIVATED:
 		{
@@ -311,6 +330,8 @@ void CChatRoomDlg::Update( CObservable* pObservable, CTObject* pObj )
 
 void CChatRoomDlg::Hide()
 {
+    LunaRmlMessenger::Restore(*this,m_messenger,LunaRmlMessenger::ChatRoom);
+    m_messenger.Clear();
 	CTDialog::Hide();
 
 	CWinCtrl* pCtrl = FindChildInPane( IID_PANE_BOTTOM, IID_CHAT_LIST );
@@ -326,7 +347,7 @@ void CChatRoomDlg::SendChatMsg()
 {
 	CWinCtrl* pCtrl = FindChildInPane( IID_PANE_BOTTOM, IID_CHAT_EDIT );
 	
-	if( pCtrl->GetControlType() != CTRL_EDITBOX )
+	if( !pCtrl || pCtrl->GetControlType() != CTRL_EDITBOX )
 		return;
 
 	CTEditBox* pEditBox = (CTEditBox*)pCtrl;
@@ -362,6 +383,7 @@ void CChatRoomDlg::SendChatMsg()
 
 void CChatRoomDlg::Show()
 {
+    if(m_bMinimize&&!m_messenger.active) Maximize();
 	CTDialog::Show();
 	CWinCtrl* pCtrl = FindChildInPane( IID_PANE_TOP, IID_TABBEDPANE );
 
@@ -383,6 +405,14 @@ void CChatRoomDlg::Show()
 			pCtrl->Hide();
 	}
 
+
+    const LunaRmlMessenger::Data data=RmlData();
+    LunaRmlMessenger::View view;
+    if(LunaRmlMessenger::Prepare(*this,m_messenger,data,view))
+    {
+        if(data.roomActive) SelectRoomTab(TAB_MEMBER);
+        else if(data.subjectEditor) data.subjectEditor->SetFocus(true);
+    }
 
 }
 void CChatRoomDlg::RecvChatMsg( WORD wUserID, const char* pszMsg )
@@ -482,4 +512,92 @@ unsigned CChatRoomDlg::ActionPerformed( CActionEvent* e )
 		break;
 	}
 	return 0;
+}
+
+void CChatRoomDlg::Update(POINT mouse)
+{
+    if(!IsVision()) return;
+    if(!LunaRmlMessenger::Update(*this,m_messenger,RmlData(),mouse)) CTDialog::Update(mouse);
+}
+LunaRmlMessenger::Data CChatRoomDlg::RmlData()
+{
+    using namespace LunaRmlMessenger;
+    Data data;
+    data.mode=ChatRoom;
+    CWinCtrl* ctrl=FindChildInPane(IID_PANE_BOTTOM,IID_CHAT_EDIT);
+    data.editor=ctrl&&ctrl->GetControlType()==CTRL_EDITBOX?static_cast<CTEditBox*>(ctrl):nullptr;
+    ctrl=FindChildInPane(IID_PANE_TOP,IID_TABBEDPANE);
+    if(ctrl&&ctrl->GetControlType()==CTRL_TABBEDPANE)
+    {
+        if(CJContainer* pane=static_cast<CTabbedPane*>(ctrl)->GetTabContainer(TAB_CONFIG))
+        {
+            ctrl=pane->Find(IID_EDITBOX_TITLE);
+            if(ctrl&&ctrl->GetControlType()==CTRL_EDITBOX)
+                data.subjectEditor=static_cast<CTEditBox*>(ctrl);
+            ctrl=pane->Find(IID_COMBOBOX_MAXUSER);
+            if(ctrl&&ctrl->GetControlType()==CTRL_COMBOBOX)
+                if(const char* item=static_cast<CTComboBox*>(ctrl)->GetSelectedItem())
+                {
+                    const int cap=atoi(item);
+                    if(cap>=2&&cap<=8) m_roomCapacity=cap;
+                }
+        }
+    }
+    const int state=CChatRoom::GetInstance().GetState();
+    data.roomActive=state==CChatRoom::STATE_ACTIVATED;
+    data.roomWaiting=state==CChatRoom::STATE_WAIT_MAKE||state==CChatRoom::STATE_WAIT_JOIN;
+    data.entry=m_iTab==TAB_MEMBER;
+    data.capacity=m_roomCapacity;
+    data.sendEnabled=g_pAVATAR&&data.roomActive;
+    if(const char* title=CChatRoom::GetInstance().GetTitle()) data.roomTitle=title;
+    for(auto& member:m_Members) data.members.emplace_back(member.GetName());
+    return data;
+}
+
+void CChatRoomDlg::RmlAction(int action)
+{
+    using namespace LunaRmlMessenger;
+    if(action==Close||action==Cancel) { Hide();return; }
+    const Data data=RmlData();
+    if(action==Entry) SelectRoomTab(TAB_MEMBER);
+    else if(action==Options) SelectRoomTab(TAB_CONFIG);
+    else if(action==Less&&!data.roomWaiting&&!data.roomActive) SetRoomCapacity(m_roomCapacity-1);
+    else if(action==More&&!data.roomWaiting&&!data.roomActive) SetRoomCapacity(m_roomCapacity+1);
+    else if(action==LunaRmlMessenger::Create&&CanCreate(data)&&g_pAVATAR)
+    {
+        // Original client forces public rooms and ignores the legacy category.
+        // Keep its network behavior and do not offer unsupported passwords.
+        CChatRoom::GetInstance().SendReqMakeRoom(0,static_cast<BYTE>(m_roomCapacity),data.subjectEditor->get_text(),nullptr);
+        data.subjectEditor->SetFocus(false);
+    }
+    else if(action==Submit&&CanSubmit(data))
+    {
+        data.editor->SetFocus(true);
+        SendChatMsg();
+    }
+}
+
+void CChatRoomDlg::SelectRoomTab(int tab)
+{
+    CWinCtrl* ctrl=FindChildInPane(IID_PANE_TOP,IID_TABBEDPANE);
+    if(ctrl&&ctrl->GetControlType()==CTRL_TABBEDPANE)
+    {
+        CTabbedPane* pane=static_cast<CTabbedPane*>(ctrl);
+        if(pane->GetSelectedIndex()!=tab) pane->SetSelectedIndex(tab);
+        m_iTab=tab;
+    }
+    LunaRmlMessenger::PositionInputs(*this,RmlData());
+}
+
+void CChatRoomDlg::SetRoomCapacity(int capacity)
+{
+    m_roomCapacity=LunaRmlMessenger::Clamp(capacity,2,8);
+    CWinCtrl* ctrl=FindChildInPane(IID_PANE_TOP,IID_TABBEDPANE);
+    if(ctrl&&ctrl->GetControlType()==CTRL_TABBEDPANE)
+        if(CJContainer* pane=static_cast<CTabbedPane*>(ctrl)->GetTabContainer(TAB_CONFIG))
+        {
+            ctrl=pane->Find(IID_COMBOBOX_MAXUSER);
+            if(ctrl&&ctrl->GetControlType()==CTRL_COMBOBOX)
+                static_cast<CTComboBox*>(ctrl)->SetSelectedItem(static_cast<short>(m_roomCapacity-2));
+        }
 }

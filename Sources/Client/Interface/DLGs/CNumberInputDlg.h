@@ -2,6 +2,7 @@
 #define _CNUMBERINPUTDLG_
 
 #include "../../../TGameCtrl/TDialog.h"
+#include "../RmlUi/LunaRmlNumberInputLayout.h"
 class CTCmdNumberInput;
 
 /**
@@ -19,6 +20,7 @@ public:
 	virtual ~CNumberInputDlg(void);
 
 	virtual void Update( POINT ptMouse );
+	virtual void Draw();
 	virtual void Show();
 	virtual void Hide();
 	virtual unsigned int Process( UINT uiMsg,WPARAM wParam,LPARAM lParam );
@@ -50,7 +52,7 @@ protected:
 
 	void		OnLButtonUp( unsigned iProcID );
 
-	void		AppendText( char* szText );
+	void		AppendText( const char* szText );
 	void		DeleteOneChar();
 
 	__int64		GetNumberFromEditBox();
@@ -66,5 +68,18 @@ protected:
 
 	__int64				m_iLastInputNumber;							/// 마지막 입력된 숫자
 	__int64				m_iMaxNumber;								/// 최대 입력가능한 숫자
+private:
+    struct RmlOriginalControl
+    {
+        POINT offset;
+        int width, height;
+    };
+    RmlOriginalControl m_rmlOriginal[LunaRmlNumberInput::KeyCount + 1] = {};
+    bool m_rmlActive = false;
+    int m_rmlOldWidth = 0, m_rmlOldHeight = 0;
+    bool ApplyRmlLayout();
+    void RestoreRmlLayout();
+    void FitRmlWindow();
+    bool DrawRmlNumberInput();
 };
 #endif

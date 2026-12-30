@@ -1,5 +1,8 @@
 #include "StdAfx.h"
 #include "ChattingDLG.h"
+#include "../RmlUi/LunaRmlChat.h"
+#include "TCaption.h"
+#include "TStatusBar.h"
 #include "CTargetMenu.h"
 #include "ExchangeDlg.h"
 #include "CPartyDlg.h"
@@ -23,6 +26,133 @@
 #include "TControlMgr.h"
 
 #include <algorithm>
+
+namespace
+{
+    // Change the real native controls once, before messages are received.
+    // RmlUi then follows their rectangles automatically.
+    void LayoutChatControls(CChatDLG& chat)
+    {
+        constexpr int gap = 6;
+        constexpr int rightInset = 4;
+        const int listIds[] = {
+            CChatDLG::IDD_LISTBOX_TOP, CChatDLG::IID_LISTBOX_ALL,
+            CChatDLG::IID_LISTBOX_WHISPER, CChatDLG::IID_LISTBOX_TRADE,
+            CChatDLG::IID_LISTBOX_PARTY, CChatDLG::IID_LISTBOX_CLAN,
+            CChatDLG::IID_LISTBOX_ALLIED
+        };
+        const int scrollIds[] = {
+            CChatDLG::IDD_SCROLLBAR_TOP, CChatDLG::IID_SCROLLBAR_ALL,
+            CChatDLG::IID_SCROLLBAR_WHISPER, CChatDLG::IID_SCROLLBAR_TRADE,
+            CChatDLG::IID_SCROLLBAR_PARTY, CChatDLG::IID_SCROLLBAR_CLAN,
+            CChatDLG::IID_SCROLLBAR_ALLIED
+        };
+        const int tabIds[] = {
+            CChatDLG::IID_BTN_ALL, CChatDLG::IID_BTN_WHISPER,
+            CChatDLG::IID_BTN_TRADE, CChatDLG::IID_BTN_PARTY,
+            CChatDLG::IID_BTN_CLAN, CChatDLG::IID_BTN_ALLIED
+        };
+
+        // All seven lists, including inactive tabs, get the same left inset.
+        // Preserve the original right boundary so wrapped lines stay inside.
+        CTListBox* lists[7] = {};
+        int ends[7] = {};
+        int textLeft = 0;
+        int panelRight = 0;
+        const auto includeRight = [&](CWinCtrl* control)
+        {
+            if (control)
+                panelRight = (std::max)(panelRight,
+                    int(control->GetOffset().x) + control->GetWidth());
+        };
+
+        for (int i = 0; i < 7; ++i)
+        {
+            auto* control = chat.Find(listIds[i]);
+            auto* scrollbar = chat.Find(scrollIds[i]);
+            if (!control || control->GetControlType() != CTRL_LISTBOX ||
+                !scrollbar || scrollbar->GetControlType() != CTRL_SCROLLBAR)
+                return;
+
+            lists[i] = static_cast<CTListBox*>(control);
+            const int x = int(control->GetOffset().x);
+            const int sx = int(scrollbar->GetOffset().x);
+            const int width = control->GetWidth();
+            ends[i] = x + width;
+            textLeft = (std::max)(textLeft, x + gap);
+
+            // The chat XML uses left-side scrollbars. Also accommodate an
+            // alternative right-side scrollbar without overlapping it.
+            if (sx < x + width / 2)
+                textLeft = (std::max)(textLeft, sx + scrollbar->GetWidth() + gap);
+            else
+                ends[i] = (std::min)(ends[i], sx - gap);
+
+            includeRight(control);
+            includeRight(scrollbar);
+        }
+
+        for (int i = 0; i < 7; ++i)
+            if (ends[i] - textLeft < 64)
+                return; // Do not resize an unexpected/very narrow XML layout.
+
+        for (int id : tabIds)
+        {
+            auto* tab = chat.Find(id);
+            if (!tab || tab->GetControlType() != CTRL_RADIOBUTTON)
+                return;
+            includeRight(tab);
+        }
+
+        auto* edit = chat.Find(CChatDLG::IID_EDITBOX);
+        auto* filter = chat.Find(CChatDLG::IID_BTN_FILTER);
+        if (!edit || edit->GetControlType() != CTRL_EDITBOX ||
+            !filter || filter->GetControlType() != CTRL_BUTTON)
+            return;
+
+        includeRight(edit);
+        includeRight(filter);
+        auto* latest = chat.Find(CChatDLG::IDD_BTN_SCROLLDOWN);
+        includeRight(latest);
+
+        const POINT origin = chat.GetPosition();
+        for (int i = 0; i < 7; ++i)
+        {
+            auto* list = lists[i];
+            POINT offset = list->GetOffset();
+            offset.x = textLeft;
+            list->SetOffset(offset);
+            list->SetWidth(ends[i] - textLeft);
+            // Refresh the native wrapping limit after resizing. This is
+            // done before any chat history exists, so nothing needs reflow.
+            list->SetCharWidth(list->GetCharWidth());
+            list->MoveWindow(origin);
+        }
+
+        // Align the input with the filter button, and fill the available
+        // width. The RmlUi border is drawn one pixel outside this rectangle.
+        const POINT filterOffset = filter->GetOffset();
+        const POINT oldEdit = edit->GetOffset();
+        const int left = int(filterOffset.x) + filter->GetWidth() + gap;
+        const int y = (std::max)(0, int(filterOffset.y) +
+            (filter->GetHeight() - edit->GetHeight()) / 2);
+        int right = panelRight - rightInset;
+        if (latest && latest->GetControlType() == CTRL_BUTTON)
+        {
+            const POINT pos = latest->GetOffset();
+            if (pos.x > left && pos.y < y + edit->GetHeight() &&
+                pos.y + latest->GetHeight() > y)
+                right = (std::min)(right, int(pos.x) - gap);
+        }
+
+        if (filterOffset.x < oldEdit.x && right - left >= 64)
+        {
+            edit->SetOffset(left, y);
+            edit->SetWidth(right - left);
+            edit->MoveWindow(origin);
+        }
+    }
+}
 
 int CChatDLG::m_iCaptureCount = 0;
 
@@ -141,6 +271,39 @@ CChatDLG::CChatDLG()
 
 CChatDLG::~CChatDLG()
 {
+}
+
+
+void CChatDLG::Draw()
+{
+    if (!IsVision())
+        return;
+
+    // Let RmlUi paint the chrome. Keep native text, item link hitboxes,
+    // IME/caret, scrolling and all click/keyboard processing unchanged.
+    if (!LunaRmlChat::Draw(*this, GetActiveListBox(),
+        GetActiveScrollBar(), m_iSelectedTab))
+    {
+        CTDialog::Draw();
+        return;
+    }
+
+    // Preserve caption controls and any custom non-skinned children.
+    if (m_pCaption)
+        m_pCaption->Draw();
+    if (m_pStatusBar)
+        m_pStatusBar->Draw();
+
+    for (auto* control : m_listChild)
+    {
+        if (!LunaRmlChat::IsSkinned(control))
+            control->Draw();
+    }
+    for (auto* control : m_OwnerDrawChildren)
+    {
+        if (!LunaRmlChat::IsSkinned(control))
+            control->OwnerDraw();
+    }
 }
 
 
@@ -377,7 +540,7 @@ unsigned int CChatDLG::Process(UINT uiMsg, WPARAM wParam, LPARAM lParam)
 				&& NULL == CTEditBox::s_pFocusEdit
 				&& g_pAVATAR->IsRideUser())
 			{
-				g_pNet->Send_cli_TOGGLE(TOGGLE_TYPE_DRIVE);
+				g_pNet->Send_cli_TOGGLE(TOGGLE_REQ_DISMOUNT);
 			}
 		}
 		break;
@@ -1708,6 +1871,16 @@ bool CChatDLG::Create(const char* IDD)
 {
 	if (CTDialog::Create(IDD))
 	{
+		// The old chat capture action is unused. Detach it from the
+		// dialog before deleting it so it cannot receive clicks or reappear.
+		if (CWinCtrl* pCapture = Find(IID_BTN_CAPTURE))
+		{
+			if (pCapture->GetControlType() == CTRL_BUTTON && Remove(IID_BTN_CAPTURE))
+				delete pCapture;
+		}
+
+		LayoutChatControls(*this);
+
 		CWinCtrl* pCtrl = Find(IID_RADIOBOX);
 		if (pCtrl && pCtrl->GetControlType() == CTRL_RADIOBOX)
 		{

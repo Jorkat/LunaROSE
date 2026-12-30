@@ -53,7 +53,9 @@ void CHotIconSlot::SetHotIcons( CHotICONS* pHotIcon )
 //----------------------------------------------------------------------------------------------------
 
 void CHotIconSlot::AddQuickItem( int iSlot, int iType, int iIndex )
-{	
+{
+	if (!g_pAVATAR || iSlot < 0 || iSlot >= MAX_HOT_ICONS)
+		return;	
 	g_pAVATAR->m_HotICONS.m_IconLIST[ iSlot ].m_nSlotNo		= iIndex;
 	g_pAVATAR->m_HotICONS.m_IconLIST[ iSlot ].m_cType		= iType;
 
@@ -70,6 +72,8 @@ void CHotIconSlot::AddQuickItem( int iSlot, int iType, int iIndex )
 
 CIcon* CHotIconSlot::GetHotIcon( int iSlot )
 {
+	if (!g_pAVATAR || iSlot < 0 || iSlot >= MAX_HOT_ICONS)
+		return NULL;
 	CIcon* pIcon = NULL;
 	CIconQuick* pQuickIcon = NULL;
 	switch( g_pAVATAR->m_HotICONS.m_IconLIST[ iSlot ].m_cType )

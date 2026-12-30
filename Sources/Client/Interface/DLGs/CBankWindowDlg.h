@@ -17,6 +17,7 @@ public:
 	virtual ~CBankWindowDlg(void);
 	
 	virtual void		Draw();
+    virtual void        Hide();
 	virtual unsigned	Process( UINT uiMsg, WPARAM wParam, LPARAM lParam );
 	virtual void		PostMsg( unsigned msg, unsigned param1, unsigned param2 );
 	virtual void		Update( POINT ptMouse );
@@ -37,6 +38,15 @@ public:
 		MSG_SETYPE = 1
 	};
 private:
+    // Native edit box and buttons retain focus, validation and network actions.
+    struct RmlOriginal { POINT offset; int width,height; };
+    RmlOriginal m_rmlControls[3]={};
+    int m_rmlOldWidth=0,m_rmlOldHeight=0;
+    bool m_rmlActive=false;
+    bool ApplyRml();
+    void RestoreRml();
+    void FitRml();
+    bool DrawRml();
 	void OnLButtonUp( unsigned proc_id );
 
 private:

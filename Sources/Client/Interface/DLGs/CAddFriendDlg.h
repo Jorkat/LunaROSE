@@ -1,6 +1,7 @@
 #ifndef _AddFriendDlg_
 #define _AddFriendDlg_
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlMessengerState.h"
 /**
 * 친구추가시 이름 입력 다이얼로그
 * 
@@ -10,6 +11,11 @@
 class CAddFriendDlg : public CTDialog
 {
 public:
+    virtual void Update(POINT mouse);
+    virtual void Show();
+    virtual void Hide();
+    virtual void Draw();
+
 	CAddFriendDlg( int iDlgType );
 	virtual ~CAddFriendDlg(void);
 
@@ -22,5 +28,9 @@ protected:
 	};
 protected:
 	bool SendReqAddFriend();				/// 서버로 친구 추가 요청
+private:
+    LunaRmlMessenger::State m_messenger;
+    LunaRmlMessenger::Data RmlData();
+    void RmlAction(int action);
 };
 #endif

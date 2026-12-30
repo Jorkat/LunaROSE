@@ -4,11 +4,30 @@
 #include "../externalui/externaluilobby.h"
 #include "../../System/CGame.h"
 
+#include "../RmlUi/LunaRmlMsgBox.h"
+
 CMsgBoxSpecial::CMsgBoxSpecial(void)
 {
 	m_pCmdOk		= NULL;
 	m_pCmdCancel	= NULL;
 	m_iInvokerDlgID = 0;
+}
+
+bool CMsgBoxSpecial::Create(char* szIDD)
+{
+    if (!CTMsgBox::Create(szIDD))
+        return false;
+    LunaRmlMsgBox::ConfigureWidth(*this, m_pImageTop, m_pImageMiddle,
+        m_pImageBottom, GetCaption());
+    return true;
+}
+
+void CMsgBoxSpecial::SetString(const char* szString)
+{
+    CTMsgBox::SetString(szString);
+    LunaRmlMsgBox::FinalizeLayout(*this, m_pButtonOk, m_pButtonCancel,
+        m_pImageTop, m_pImageMiddle, m_pImageBottom, m_iExtraHeight,
+        m_message_parser);
 }
 
 CMsgBoxSpecial::~CMsgBoxSpecial(void)
@@ -39,6 +58,9 @@ void CMsgBoxSpecial::ClearCommand()
 unsigned int CMsgBoxSpecial::Process(UINT uiMsg,WPARAM wParam,LPARAM lParam)
 {
 	if(!IsVision()) return 0;
+
+	LunaRmlMsgBox::SyncButtons(
+		*this, m_pButtonOk, m_pButtonCancel);
 	
 	unsigned iProcID = 0;
 	if( iProcID = CTMsgBox::Process(uiMsg,wParam,lParam)) 
@@ -89,5 +111,24 @@ void CMsgBoxSpecial::SendCommand( unsigned int iDlgID, CTCommand* pCmd )
 			g_itMGR.AddTCommand( iDlgID, pCmd );
 		else
 			g_EUILobby.AddTCommand( iDlgID, pCmd );
+	}
+}
+
+void CMsgBoxSpecial::Draw()
+{
+	if (!IsVision())
+		return;
+
+	if (!LunaRmlMsgBox::Draw(
+		*this,
+		m_pButtonOk,
+		m_pButtonCancel,
+		m_pImageTop,
+		m_pImageMiddle,
+		m_pImageBottom,
+		m_iExtraHeight,
+		m_message_parser))
+	{
+		CTMsgBox::Draw();
 	}
 }

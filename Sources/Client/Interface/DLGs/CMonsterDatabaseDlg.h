@@ -12,6 +12,7 @@
 #include <Icon/CIconItem.h>
 
 class CIconItem;
+class CTEditBox;
 
 struct SMonsterDrop
 {
@@ -44,6 +45,7 @@ public:
     );
 
     virtual void Draw();
+    virtual void Update(POINT ptMouse);
     virtual void Show();
     virtual void Hide();
 
@@ -94,6 +96,26 @@ private:
     std::string m_LastSearchText;
 
     std::vector<SMonsterDrop> m_MonsterDrops;
+
+    // Modern database view and native edit control geometry.
+    bool m_rmlActive=false;
+    int m_oldWidth=0,m_oldHeight=0,m_oldSearchWidth=0,m_oldSearchHeight=0;
+    POINT m_oldSearchOffset={0,0},m_rmlDrag={0,0};
+    int m_rmlPressed=0,m_rmlHover=0,m_rmlPressedID=0,m_rmlGrab=0;
+    int m_rmlListOffset=0,m_rmlDropOffset=0,m_rmlListWheel=0,m_rmlDropWheel=0;
+    int m_legacyDropOffset=0;
+    CTEditBox* RmlEdit();
+    void RmlMove(int x,int y);
+    bool RmlApply();
+    void RmlRestore(bool rebuild);
+    void RmlFilter();
+    void RmlSelect(int id);
+    int RmlHit(POINT mouse);
+    void RmlScrollDrag(int y);
+    unsigned RmlProcess(UINT msg,WPARAM wp,LPARAM lp);
+    void RmlUpdate(POINT mouse);
+    bool RmlDraw();
+    int LegacyDropRows();
 };
 
 #endif

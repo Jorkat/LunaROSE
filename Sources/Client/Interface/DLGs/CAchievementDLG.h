@@ -10,6 +10,7 @@
 
 #include <vector>
 #include <string>
+class CTEditBox;
 
 
 struct SAchievementData
@@ -264,6 +265,7 @@ public:
 
 
 	virtual void Draw();
+    virtual void Update(POINT mouse);
 
 	virtual void Show();
 
@@ -312,7 +314,25 @@ protected:
 
 
 private:
-	bool LoadAchievementsFromXML();
+    bool RmlPrepare();
+    bool RmlDraw();
+    void RmlRestore();
+    void RmlSync();
+    void RmlPositionSearch();
+    void RmlMove(int x,int y);
+    std::vector<int> RmlEntries(bool status) const;
+    int RmlHit(POINT mouse);
+    unsigned RmlProcess(UINT msg,WPARAM wp,LPARAM lp);
+
+    CTEditBox* m_rmlSearch=nullptr;
+    bool m_rmlActive=false;
+    int m_rmlOldWidth=0,m_rmlOldHeight=0;
+    int m_rmlFilter=0,m_rmlOffset=0,m_rmlSelected=0,m_rmlDetailId=0;
+    int m_rmlPressed=0,m_rmlHover=0,m_rmlGrab=0,m_rmlPressedId=0;
+    POINT m_rmlDrag={0,0};
+    std::string m_rmlQuery;
+
+    bool LoadAchievementsFromXML();
 
 
 	int ParseCategory(

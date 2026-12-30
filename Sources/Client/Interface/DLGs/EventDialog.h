@@ -2,6 +2,7 @@
 #define _CEventDialog_
 
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlEventLayout.h"
 #include "JStringParser.h"
 
 
@@ -22,6 +23,7 @@ public:
 
 	virtual void Hide();
 	virtual void Draw();
+    virtual void Update(POINT ptMouse);
 	virtual bool Create( const char* IDD );
 	virtual void Show();
 
@@ -50,6 +52,9 @@ protected:
 	int				m_heightNpcFace;
 
 	CJStringParser	m_Script;
+
+private:
+    LunaRmlEvent::State m_eventUi;
 
 
 };

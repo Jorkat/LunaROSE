@@ -32,6 +32,21 @@ class CTCmdOpenNumberInputDlg;
 class CStoreDLG : public CTDialog, public IObserver
 {
 private:
+    // RmlUi changes presentation only; native slots and observer ownership stay intact.
+    bool m_rmlActive=false, m_rmlMouseOver=false;
+    int m_rmlOldWidth=0, m_rmlOldHeight=0, m_rmlPressed=0, m_rmlHover=0;
+    POINT m_rmlOldPosition={}, m_rmlMouse={}, m_rmlDragOffset={};
+    POINT m_rmlOldSlots[MAX_INV_TYPE][c_iSlotCountPerTab]={};
+    bool DrawRml();
+    void ApplyRml();
+    void RestoreRml();
+    void MoveRml(int x,int y);
+    void ResetRmlClicks();
+    void UpdateRml(POINT mouse);
+    void ProcessRmlSlots(UINT uiMsg,WPARAM wParam,LPARAM lParam);
+    unsigned ProcessRml(UINT uiMsg,WPARAM wParam,LPARAM lParam);
+    unsigned RmlTabMask();
+    void SelectRmlTab(int tab);
 	CSlot						m_Slots[MAX_INV_TYPE][c_iSlotCountPerTab];	/// 판매 아이템이 Attach될 Slot들
 	short						m_nInvType;									///< Item type[ wasting item, Equipment item, .. ]	
 
@@ -47,6 +62,7 @@ public:
 	virtual void Draw();
 	virtual void Update( POINT ptMouse );
 	virtual void Show();
+    virtual void Hide();
 	virtual void MoveWindow( POINT pt );
 	virtual int	 IsInValidShow();
 	

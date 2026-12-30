@@ -1,6 +1,7 @@
 #ifndef _PrivateChatDlg_
 #define _PrivateChatDlg_
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlMessengerState.h"
 #include "IActionListener.h"
 
 /**
@@ -12,6 +13,9 @@
 class CPrivateChatDlg :	public CTDialog, public IActionListener
 {
 public:
+    virtual void Update(POINT mouse);
+    virtual void Show();
+
 	CPrivateChatDlg( int iDlgType );
 	virtual ~CPrivateChatDlg(void);
 
@@ -38,8 +42,12 @@ private:
 		IID_SCROLLBAR	= 31,
 	};
 
-	DWORD		m_dwUserTag;		/// 상대방의 서버 태그
+	DWORD		m_dwUserTag=0;		/// 상대방의 서버 태그
 	std::string m_strName;			/// 상대방의 이름
-	BYTE		m_btStatus;			/// 상대방의 상태
+	BYTE		m_btStatus=0;			/// 상대방의 상태
+private:
+    LunaRmlMessenger::State m_messenger;
+    LunaRmlMessenger::Data RmlData();
+    void RmlAction(int action);
 };
 #endif

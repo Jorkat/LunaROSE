@@ -1,6 +1,7 @@
 #ifndef _CPrivateStoreDlg_
 #define _CPrivateStoreDlg_
 #include "tdialog.h"
+#include "../RmlUi/LunaRmlVendingLayout.h"
 #include "../../GameCommon/IObserver.h"
 #include "../../GameData/CPrivateStore.h"
 #include "subclass/CSlot.h"
@@ -21,7 +22,8 @@ public:
 	CPrivateStoreDlg( int iDlgType );
 	virtual ~CPrivateStoreDlg(void);
 
-	virtual void		Show();
+	using CTDialog::MoveWindow;
+    virtual void		Show();
 	virtual void		Hide();
 	virtual void		Draw();
 	virtual void		Update( POINT ptMouse );
@@ -70,5 +72,18 @@ private:
 
 	CDragItem*	m_pSellDragItem;
 	CDragItem*	m_pBuyDragItem;
+
+    LunaRmlVending::Chrome m_rml;
+    LunaRmlVending::EditGeometry m_rmlEdit;
+    POINT m_rmlOldSlots[2][c_iMaxSlotCount];
+    void ResetRmlClicks();
+    void ApplyRml();
+    void RestoreRml();
+    void SelectRmlTab(int tab);
+    bool DrawRml();
+    unsigned ProcessRml(UINT msg,WPARAM wp,LPARAM lp);
+    void UpdateRml(POINT mouse);
+    void ProcessRmlSlots(UINT msg,WPARAM wp,LPARAM lp);
+    void RmlCounts(int& sale,int& buy,int& wishes,bool& selected,bool& exhibition);
 };
 #endif

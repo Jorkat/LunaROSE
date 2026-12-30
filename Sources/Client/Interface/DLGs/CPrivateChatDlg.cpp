@@ -13,6 +13,7 @@
 #include "TEditBox.h"
 #include "TScrollBar.h"
 #include "ActionEvent.h"
+#include "../RmlUi/LunaRmlMessenger.h"
 CPrivateChatDlg::CPrivateChatDlg( int iDlgType )
 {
 	SetDialogType( iDlgType );
@@ -49,6 +50,8 @@ void CPrivateChatDlg::SetOther( DWORD dwUserTag, BYTE btStatus, const char* pszN
 void CPrivateChatDlg::Draw()
 {
 	if( !IsVision() ) return;
+    if(LunaRmlMessenger::Draw(*this,m_messenger,RmlData())) return;
+
 	CTDialog::Draw();
 
 	D3DXMATRIX mat;	
@@ -93,6 +96,18 @@ void CPrivateChatDlg::Draw()
 unsigned CPrivateChatDlg::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 {
 	if( !IsVision() ) return 0;
+    {
+        using namespace LunaRmlMessenger;
+        const Data data=RmlData();
+        View view;
+        if(Prepare(*this,m_messenger,data,view))
+        {
+            const Input input=LunaRmlMessenger::Process(*this,m_messenger,data,uiMsg,wParam,lParam);
+            if(input.action!=None) RmlAction(input.action);
+            return input.consumed;
+        }
+    }
+
 
 	if( unsigned uiProcID = CTDialog::Process( uiMsg, wParam, lParam ))
 	{
@@ -152,7 +167,7 @@ void CPrivateChatDlg::SendChatMsg()
 			{
 				CTEditBox* pEditBox = (CTEditBox*)pCtrl;
 				char* pszMsg = pEditBox->get_text();
-				if( pszMsg )
+				if( g_pAVATAR && pszMsg && *pszMsg )
 				{
 					g_pNet->Send_cli_MESSENGER_CHAT( m_dwUserTag, pszMsg );
 					std::string strMsg = g_pAVATAR->Get_NAME();
@@ -170,6 +185,7 @@ void CPrivateChatDlg::SendChatMsg()
 
 void CPrivateChatDlg::AddChatMsg( const char* pszMsg )
 {
+    m_messenger.Add(pszMsg);
 	CWinCtrl* pCtrl = Find( IID_LISTBOX );
 	assert( pCtrl );
 	if( pCtrl == NULL ) return;
@@ -207,6 +223,8 @@ void CPrivateChatDlg::RecvChatMsg(DWORD dwUserTag, const char* pszMsg )
 
 void CPrivateChatDlg::Hide()
 {
+    LunaRmlMessenger::Restore(*this,m_messenger,LunaRmlMessenger::PrivateChat);
+    if(!IsVision()) return;
 	CTDialog::Hide();
 	CTCmdClosePrivateChatDlg* pCmd = new CTCmdClosePrivateChatDlg( m_dwUserTag );
 	g_itMGR.AddTCommand( DLG_TYPE_MAX, pCmd );
@@ -237,4 +255,44 @@ unsigned CPrivateChatDlg::ActionPerformed( CActionEvent* e )
 		break;
 	}
 	return 0;
+}
+
+void CPrivateChatDlg::Show()
+{
+    CTDialog::Show();
+    const LunaRmlMessenger::Data data=RmlData();
+    LunaRmlMessenger::View view;
+    if(LunaRmlMessenger::Prepare(*this,m_messenger,data,view))
+    {
+        
+    }
+}
+
+void CPrivateChatDlg::Update(POINT mouse)
+{
+    if(!IsVision()) return;
+    if(!LunaRmlMessenger::Update(*this,m_messenger,RmlData(),mouse)) CTDialog::Update(mouse);
+}
+LunaRmlMessenger::Data CPrivateChatDlg::RmlData()
+{
+    using namespace LunaRmlMessenger;
+    Data data;
+    data.mode=PrivateChat;
+    CWinCtrl* ctrl=Find(IID_EDITBOX);
+    data.editor=ctrl&&ctrl->GetControlType()==CTRL_EDITBOX?static_cast<CTEditBox*>(ctrl):nullptr;
+    data.name=m_strName;
+    if(CTDialog* dlg=g_itMGR.FindDlg(DLG_TYPE_COMMUNITY))
+        if(CFriendListItem* item=static_cast<CCommDlg*>(dlg)->FindFriend(m_dwUserTag))
+            m_btStatus=item->GetStatus();
+    data.online=m_btStatus!=FRIEND_STATUS_OFFLINE&&m_btStatus!=FRIEND_STATUS_DELETED&&m_btStatus!=FRIEND_STATUS_REFUSED;
+    data.sendEnabled=g_pAVATAR&&data.online;
+    return data;
+}
+
+void CPrivateChatDlg::RmlAction(int action)
+{
+    using namespace LunaRmlMessenger;
+    if(action==Close||action==Cancel) { Hide();return; }
+    const Data data=RmlData();
+    if(action==Submit&&CanSubmit(data)) SendChatMsg();
 }

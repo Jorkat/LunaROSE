@@ -19,3 +19,6 @@ Server/Server Data/3DDATA*
 **/*.log
 **/*.inc
 **/zz_build_count
+
+/Sources/Client/vcpkg_installed/
+/Sources/LunaROSE_Source_*.zip

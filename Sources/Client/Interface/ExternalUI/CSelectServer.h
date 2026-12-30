@@ -47,6 +47,8 @@ private:
 	std::deque< ChannelInfo >		m_Channels;
 
 	bool							m_bWaitServerReply;
+	unsigned int m_rmlWorldID;
+	int m_rmlChannelNo;
 public:
 	CSelectServer();
 	~CSelectServer();
@@ -59,6 +61,15 @@ public:
 	/// Message procedure
 	///
 	virtual UINT Process( UINT uiMsg,WPARAM wParam,LPARAM lParam );
+	virtual void Draw();
+
+	// RmlUi adapter: live server IDs and channel IDs, not display-row indexes.
+	unsigned int RmlWorldID() const { return m_rmlWorldID; }
+	int RmlChannelNo() const { return m_rmlChannelNo; }
+	bool RmlWaiting() const { return m_bWaitServerReply; }
+	bool RmlSelectWorld(unsigned int serverID);
+	bool RmlSelectChannel(int channelNo);
+	bool RmlJoin();
 	///
 	/// Drawing method
 	///
@@ -106,6 +117,7 @@ protected:
 
 	void	SendSelectChannel();
 	void	SendSelectServerReq();
+	void SendSelectChannelRequest(DWORD serverID, int channelNo, const char* channelName);
 };
 
 #endif //_SELECTSERVER_

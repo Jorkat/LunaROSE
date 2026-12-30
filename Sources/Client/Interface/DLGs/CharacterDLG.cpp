@@ -21,6 +21,10 @@
 #include "TGuage.h"
 #include "JContainer.h"
 #include "ResourceMgr.h"
+#include "TCommand.h"
+#include "../../CApplication.h"
+#include "../RmlUi/LunaRmlCharacter.h"
+#include <algorithm>
 
 const int MAX_BASIC_STAT = 300;
 
@@ -40,8 +44,9 @@ CCharacterDLG::~CCharacterDLG()
 
 void CCharacterDLG::Draw()
 {
-	if(!IsVision()) return ;
+	if(!IsVision() || !g_pAVATAR) return ;
 
+	if (DrawRml()) return;
 	CTDialog::Draw();
 
 	switch( m_iTab )
@@ -102,7 +107,15 @@ unsigned int CCharacterDLG::Process(
 	if (!IsVision())
 		return 0;
 
-	unsigned iProcID =
+	if (m_rmlActive)
+    {
+        if (LunaRmlDx9::IsReady() &&
+            LunaRmlCharacter::Fits(::getScreenWidth(), ::getScreenHeight()))
+            return ProcessRml(uiMsg, wParam, lParam);
+        RestoreRmlLayout();
+    }
+
+    unsigned iProcID =
 		CTDialog::Process(uiMsg, wParam, lParam);
 
 	if (uiMsg == WM_LBUTTONUP)
@@ -262,7 +275,18 @@ bool CCharacterDLG::On_LButtonDN(
 
 void CCharacterDLG::Update( POINT ptMouse )
 {
-	if( !IsVision() ) return;
+	if( !IsVision() || !g_pAVATAR ) return;
+
+    if (m_rmlActive)
+    {
+        if (LunaRmlDx9::IsReady() &&
+            LunaRmlCharacter::Fits(::getScreenWidth(), ::getScreenHeight()))
+        {
+            UpdateRml(ptMouse);
+            return;
+        }
+        RestoreRmlLayout();
+    }
 
 	CTDialog::Update( ptMouse );
 
@@ -651,6 +675,12 @@ void CCharacterDLG::RefreshPlayerTitleCombo()
 	pComboBox->SetSelectedItem(nSelectedIndex);
 }
 
+void CCharacterDLG::Hide()
+{
+    RestoreRmlLayout();
+    CTDialog::Hide();
+}
+
 void CCharacterDLG::Show()
 {
 	RefreshPlayerTitleCombo();
@@ -708,4 +738,375 @@ void CCharacterDLG::CheckPlayerTitleComboSelection()
 		return;
 
 	g_pNet->Send_cli_SET_PLAYER_TITLE(nTitleID);
+}
+int CCharacterDLG::RmlStatValue(int index)
+{
+    switch (index)
+    {
+    case 0: return g_pAVATAR->Get_STR();
+    case 1: return g_pAVATAR->Get_DEX();
+    case 2: return g_pAVATAR->Get_INT();
+    case 3: return g_pAVATAR->Get_CON();
+    case 4: return g_pAVATAR->Get_CHARM();
+    case 5: return g_pAVATAR->Get_SENSE();
+    default: return 0;
+    }
+}
+
+short CCharacterDLG::RmlStatAbility(int index)
+{
+    const short abilities[] = { BA_STR, BA_DEX, BA_INT, BA_CON, BA_CHARM, BA_SENSE };
+    return abilities[index];
+}
+
+void CCharacterDLG::RefreshRmlTitles()
+{
+    m_rmlTitleIDs.clear();
+    m_rmlTitleNames.clear();
+    m_rmlTitleIDs.push_back(0);
+    m_rmlTitleNames.push_back("None");
+
+    const auto& titles = CGame::GetInstance().GetUnlockedPlayerTitles();
+    for (short id : titles)
+    {
+        if (id < 11 || id >= g_TblPLAYER_TITLES.m_nDataCnt ||
+            g_TblPLAYER_TITLES.m_nColCnt < 2)
+            continue;
+        const char* text = g_TblPLAYER_TITLES.m_ppVALUE[id][1].GetSTR();
+        if (!text || !*text) continue;
+        m_rmlTitleIDs.push_back(id);
+        m_rmlTitleNames.push_back(text);
+    }
+    m_rmlTitleOffset = LunaRmlCharacter::Clamp(m_rmlTitleOffset, 0,
+        LunaRmlCharacter::LastTitleOffset(static_cast<int>(m_rmlTitleIDs.size())));
+}
+
+void CCharacterDLG::SelectRmlTab(int tab)
+{
+    m_iTab = tab;
+    m_rmlTitlePicker = false;
+    // Keep the legacy controls synchronized in case RML later fails.
+    auto* control = Find(IID_TABBEDPANE);
+    if (control && control->GetControlType() == CTRL_TABBEDPANE)
+    {
+        const int indexes[] = { IID_TABBASIC, IID_TABABLITY, IID_TABUNION };
+        auto* pane = static_cast<CTabbedPane*>(control);
+        if (pane->GetTabContainer(indexes[tab]))
+            pane->SetSelectedIndex(indexes[tab]);
+    }
+}
+
+void CCharacterDLG::RestoreRmlLayout()
+{
+    if (m_rmlActive)
+    {
+        SetWidth(m_rmlOriginalWidth);
+        SetHeight(m_rmlOriginalHeight);
+        m_rmlActive = false;
+        // A title could have changed on the server while RmlUi was active.
+        RefreshPlayerTitleCombo();
+    }
+    m_rmlTitlePicker = false;
+    m_rmlPressed = m_rmlHover = LunaRmlCharacter::Nothing;
+    m_rmlPressedTitle = -1;
+}
+
+void CCharacterDLG::MoveRmlWindow(int x, int y)
+{
+    using namespace LunaRmlCharacter;
+    POINT offset = GetOffset();
+    const int nextX = Clamp(x, 0, (std::max)(0, int(::getScreenWidth()) - Width));
+    const int nextY = Clamp(y, 0, (std::max)(0, int(::getScreenHeight()) - Height));
+    const POINT current = GetPosition();
+    if (current.x != nextX || current.y != nextY)
+    {
+        POINT parent = {nextX - offset.x, nextY - offset.y};
+        MoveWindow(parent);
+    }
+}
+
+bool CCharacterDLG::DrawRml()
+{
+    using namespace LunaRmlCharacter;
+    const int sw = ::getScreenWidth(), sh = ::getScreenHeight();
+    View view;
+    if (!g_pAVATAR || !Ensure(sw, sh, view))
+    {
+        RestoreRmlLayout();
+        return false;
+    }
+    if (!m_rmlActive)
+    {
+        m_rmlOriginalWidth = GetWidth();
+        m_rmlOriginalHeight = GetHeight();
+        m_rmlActive = true;
+        SetWidth(Width);
+        SetHeight(Height);
+        m_rmlTitlePicker = false;
+    }
+    POINT pos = GetPosition();
+    MoveRmlWindow(pos.x, pos.y);
+    pos = GetPosition();
+
+    Px(view.Get("panel"), "left", pos.x);
+    Px(view.Get("panel"), "top", pos.y);
+
+    const char* tabs[] = { "tab_info", "tab_status", "tab_union" };
+    for (int i = 0; i < 3; ++i)
+        Button(view.Get(tabs[i]), Info + i, m_rmlHover, m_rmlPressed, true, m_iTab == i);
+    Button(view.Get("close"), Close, m_rmlHover, m_rmlPressed);
+    LunaRmlCharacter::Show(view.Get("info"), m_iTab == BASIC_INFO && !m_rmlTitlePicker);
+    LunaRmlCharacter::Show(view.Get("status"), m_iTab == ABILITY_INFO);
+    LunaRmlCharacter::Show(view.Get("union"), m_iTab == UNION_INFO);
+    LunaRmlCharacter::Show(view.Get("picker"), m_iTab == BASIC_INFO && m_rmlTitlePicker);
+
+    if (m_iTab == BASIC_INFO)
+    {
+        RefreshRmlTitles();
+        const short current = g_pAVATAR->GetPlayerTitleID();
+        int selected = -1;
+        for (int i = 0; i < static_cast<int>(m_rmlTitleIDs.size()); ++i)
+            if (m_rmlTitleIDs[i] == current) { selected = i; break; }
+        if (m_rmlTitlePicker)
+        {
+            for (int i = 0; i < TitleRows; ++i)
+            {
+                const int index = m_rmlTitleOffset + i;
+                auto* element = view.Get("choice" + std::to_string(i));
+                const bool valid = index < static_cast<int>(m_rmlTitleIDs.size());
+                LunaRmlCharacter::Show(element, valid);
+                if (valid)
+                {
+                    Text(element, Escape(m_rmlTitleNames[index].c_str()));
+                    Button(element, TitleFirst + i, m_rmlHover, m_rmlPressed, true, index == selected);
+                }
+            }
+            const int count = static_cast<int>(m_rmlTitleIDs.size());
+            Text(view.Get("page"), std::to_string(m_rmlTitleOffset + 1) + "-" +
+                std::to_string((std::min)(count, m_rmlTitleOffset + TitleRows)) + " / " + std::to_string(count));
+            Button(view.Get("cancel_title"), CancelTitle, m_rmlHover, m_rmlPressed);
+            Button(view.Get("prev_title"), PrevTitle, m_rmlHover, m_rmlPressed, m_rmlTitleOffset > 0);
+            Button(view.Get("next_title"), NextTitle, m_rmlHover, m_rmlPressed,
+                m_rmlTitleOffset < LastTitleOffset(count));
+        }
+        else
+        {
+            const char* clan = CClan::GetInstance().GetName();
+            Text(view.Get("name"), Escape(g_pAVATAR->Get_NAME()));
+            Text(view.Get("job"), Escape(CStringManager::GetSingleton().GetJobName(g_pAVATAR->Get_JOB())));
+            Text(view.Get("clan"), clan && *clan ? Escape(clan) : "-");
+            Text(view.Get("title"), (selected >= 0 ? Escape(m_rmlTitleNames[selected].c_str()) : Rml::String("None")) + "  &#9662;");
+            Button(view.Get("title"), PickTitle, m_rmlHover, m_rmlPressed);
+            Text(view.Get("level"), std::to_string(g_pAVATAR->Get_LEVEL()));
+
+            // Get_EXP() and GetCur_EXP() return int even though the
+            // stored EXP is 64-bit. Read that existing field without truncation.
+            const long long exp = g_pAVATAR->m_GrowAbility.m_lEXP;
+            const long long need = g_pAVATAR->Get_NeedEXP(g_pAVATAR->Get_LEVEL());
+            const int stamina = g_pAVATAR->GetCur_STAMINA();
+            const int maxStamina = g_pAVATAR->GetCur_MaxSTAMINA();
+            Text(view.Get("exp_value"), std::to_string(exp) + " / " + std::to_string(need));
+            Text(view.Get("stamina_value"), std::to_string(stamina) + " / " + std::to_string(maxStamina));
+            view.Get("exp_fill")->SetProperty("width", std::to_string(Percent(exp, need)) + "%");
+            view.Get("stamina_fill")->SetProperty("width", std::to_string(Percent(stamina, maxStamina)) + "%");
+        }
+    }
+    else if (m_iTab == ABILITY_INFO)
+    {
+        for (int i = 0; i < 6; ++i)
+        {
+            const int value = RmlStatValue(i);
+            Text(view.Get("basic" + std::to_string(i)), std::to_string(value));
+            auto* button = view.Get("plus" + std::to_string(i));
+            LunaRmlCharacter::Show(button, value < MAX_BASIC_STAT);
+            Button(button, StatFirst + i, m_rmlHover, m_rmlPressed,
+                g_pAVATAR->Get_BonusPOINT() >= g_pAVATAR->Get_NeedPoint2AbilityUP(RmlStatAbility(i)));
+        }
+        const int stats[] = {
+            g_pAVATAR->Get_ATK(), g_pAVATAR->Get_DEF(), g_pAVATAR->Get_RES(),
+            g_pAVATAR->Get_HIT(), g_pAVATAR->Get_CRITICAL(), g_pAVATAR->Get_AVOID(),
+            static_cast<int>(g_pAVATAR->GetCur_ATK_SPD()),
+            static_cast<int>(g_pAVATAR->GetCur_MOVE_SPEED() + 0.5f)
+        };
+        for (int i = 0; i < 8; ++i)
+            Text(view.Get("combat" + std::to_string(i)), std::to_string(stats[i]));
+        Text(view.Get("bonus"), std::to_string(g_pAVATAR->Get_BonusPOINT()));
+    }
+    else if (m_iTab == UNION_INFO)
+    {
+        const int membership = g_pAVATAR->Get_UNION();
+        const char* member = membership ? "Other union" : "None";
+        for (int i = 0; i < 4; ++i)
+        {
+            const bool active = membership == Factions[i].ability - AT_UNION_POINT1 + 1;
+            if (active) member = Factions[i].name;
+            view.Get("faction" + std::to_string(i))->SetClass("is-active", active);
+            Text(view.Get("points" + std::to_string(i)),
+                std::to_string(g_pAVATAR->Get_AbilityValue(Factions[i].ability)));
+        }
+        Text(view.Get("member"), member);
+    }
+
+    // Same DX9 sprite/scene contract as the other migrated game windows.
+    if (!::flushSprite() || !LunaRmlDx9::RenderContext(view.context, sw, sh))
+    {
+        RestoreRmlLayout();
+        return false;
+    }
+    return true;
+}
+
+unsigned int CCharacterDLG::ProcessRml(UINT uiMsg, WPARAM wParam, LPARAM lParam)
+{
+    using namespace LunaRmlCharacter;
+    switch (uiMsg)
+    {
+    case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP:
+    case WM_LBUTTONDBLCLK: case WM_RBUTTONDOWN: case WM_RBUTTONUP:
+    case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
+    case WM_MBUTTONDBLCLK: case WM_MOUSEWHEEL:
+        break;
+    default:
+        return 0; // Do not swallow Alt+A, chat, or skillbar hotkeys.
+    }
+
+    POINT mouse = { static_cast<short>(LOWORD(lParam)), static_cast<short>(HIWORD(lParam)) };
+    if (uiMsg == WM_MOUSEWHEEL && !ScreenToClient(g_pCApp->GetHWND(), &mouse))
+        return 0;
+
+    const POINT pos = GetPosition();
+    const bool inside = IsInside(mouse.x, mouse.y);
+    const int action = inside ? Hit(m_iTab, m_rmlTitlePicker,
+        mouse.x - pos.x - 1, mouse.y - pos.y - 1) : Nothing;
+
+    if (uiMsg == WM_MOUSEMOVE && m_rmlPressed == Drag)
+    {
+        if (wParam & MK_LBUTTON)
+            MoveRmlWindow(mouse.x - m_rmlDragOffset.x, mouse.y - m_rmlDragOffset.y);
+        else
+            m_rmlPressed = Nothing;
+        return uiMsg;
+    }
+
+    if (uiMsg == WM_LBUTTONDOWN)
+    {
+        m_rmlPressed = action;
+        m_rmlPressedTitle = -1;
+        if (!inside)
+        {
+            m_rmlTitlePicker = false;
+            return 0;
+        }
+        if (action == Drag)
+        {
+            m_rmlDragOffset = {mouse.x - pos.x, mouse.y - pos.y};
+        }
+        else if (action >= StatFirst && action < StatFirst + 6)
+        {
+            // Call the existing cap, cost, Shift x10 and packet logic.
+            const unsigned ids[] = { IID_BTN_UP_STR, IID_BTN_UP_DEX, IID_BTN_UP_INT,
+                IID_BTN_UP_CON, IID_BTN_UP_CHARM, IID_BTN_UP_SENSE };
+            On_LButtonDN(ids[action - StatFirst], wParam, lParam);
+        }
+        else if (action >= TitleFirst && action < TitleFirst + TitleRows)
+        {
+            const int index = m_rmlTitleOffset + action - TitleFirst;
+            if (index < static_cast<int>(m_rmlTitleIDs.size()))
+                m_rmlPressedTitle = m_rmlTitleIDs[index];
+        }
+        return uiMsg;
+    }
+
+    if (uiMsg == WM_LBUTTONUP)
+    {
+        const int pressed = m_rmlPressed;
+        const short title = m_rmlPressedTitle;
+        m_rmlPressed = Nothing;
+        m_rmlPressedTitle = -1;
+        if (inside && pressed == action && pressed != Nothing)
+        {
+            if (action == Close) { Hide(); return uiMsg; }
+            if (action >= Info && action <= Union)
+                SelectRmlTab(action - Info);
+            else if (action == PickTitle)
+            {
+                RefreshRmlTitles();
+                m_rmlTitleOffset = 0;
+                for (int i = 0; i < static_cast<int>(m_rmlTitleIDs.size()); ++i)
+                    if (m_rmlTitleIDs[i] == g_pAVATAR->GetPlayerTitleID())
+                        m_rmlTitleOffset = Clamp(i, 0, LastTitleOffset(static_cast<int>(m_rmlTitleIDs.size())));
+                m_rmlTitlePicker = true;
+            }
+            else if (action == CancelTitle)
+                m_rmlTitlePicker = false;
+            else if (action == PrevTitle || action == NextTitle)
+                m_rmlTitleOffset = Clamp(m_rmlTitleOffset + (action == PrevTitle ? -TitleRows : TitleRows),
+                    0, LastTitleOffset(static_cast<int>(m_rmlTitleIDs.size())));
+            else if (action >= TitleFirst && action < TitleFirst + TitleRows && title >= 0)
+            {
+                RefreshRmlTitles();
+                const int index = m_rmlTitleOffset + action - TitleFirst;
+                if (index < static_cast<int>(m_rmlTitleIDs.size()) && m_rmlTitleIDs[index] == title)
+                {
+                    if (title != g_pAVATAR->GetPlayerTitleID())
+                        g_pNet->Send_cli_SET_PLAYER_TITLE(title);
+                    m_rmlTitlePicker = false;
+                }
+            }
+        }
+        return inside || pressed != Nothing ? uiMsg : 0;
+    }
+
+    if (uiMsg == WM_MOUSEWHEEL && inside && m_iTab == BASIC_INFO && m_rmlTitlePicker)
+    {
+        int delta = static_cast<short>(HIWORD(wParam));
+        if (delta)
+            m_rmlTitleOffset = Clamp(m_rmlTitleOffset + (delta > 0 ? -1 : 1),
+                0, LastTitleOffset(static_cast<int>(m_rmlTitleIDs.size())));
+        return uiMsg;
+    }
+    return inside ? uiMsg : 0;
+}
+
+void CCharacterDLG::UpdateRml(POINT mouse)
+{
+    using namespace LunaRmlCharacter;
+    if (!g_pCApp->IsActive())
+    {
+        m_rmlPressed = m_rmlHover = Nothing;
+        m_rmlPressedTitle = -1;
+    }
+    if (m_rmlPressed == Drag)
+    {
+        if (GetAsyncKeyState(VK_LBUTTON) & 0x8000)
+            MoveRmlWindow(mouse.x - m_rmlDragOffset.x, mouse.y - m_rmlDragOffset.y);
+        else
+            m_rmlPressed = Nothing;
+    }
+    const POINT pos = GetPosition();
+    m_rmlHover = Nothing;
+    auto* top = CTDialog::GetProcessMouseOverDialog();
+    if (IsInside(mouse.x, mouse.y) && (!top || top == this))
+    {
+        CTDialog::SetProcessMouseOverDialog(this);
+        CWinCtrl::SetProcessMouseOver(true);
+        m_rmlHover = Hit(m_iTab, m_rmlTitlePicker, mouse.x - pos.x - 1, mouse.y - pos.y - 1);
+        if (m_rmlHover >= StatFirst && m_rmlHover < StatFirst + 6)
+        {
+            const int stat = m_rmlHover - StatFirst;
+            if (RmlStatValue(stat) < MAX_BASIC_STAT)
+                CToolTipMgr::GetInstance().RegToolTip(mouse.x, mouse.y,
+                    CStr::Printf("%s %d", STR_REQUIRE_POINT,
+                        g_pAVATAR->Get_NeedPoint2AbilityUP(RmlStatAbility(stat))));
+        }
+    }
+
+    // CTDialog::Update normally advances the queue. Do the same while
+    // skipping native child hitboxes, which no longer match the visible UI.
+    if (CTCommand* command = GetTCommand())
+    {
+        if (command->Exec(this)) delete command;
+        else if (command->IsWaitExecSucceed()) Push_Front_Cmd(command);
+        else Push_Back_Cmd(command);
+    }
 }

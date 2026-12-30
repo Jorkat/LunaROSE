@@ -381,6 +381,31 @@ void CSkillSlot::SetActiveSkillEnableByRideState( bool ride )
 					}
 				}
 				break;
+			case TUNING_PART_BODY_MOUNT:
+			{
+				for (int index = MAX_LEARNED_SKILL_PER_PAGE;
+					index < MAX_LEARNED_SKILL_PER_PAGE * 2;
+					++index)
+				{
+					if (m_SkillSlot[index] == NULL)
+						continue;
+
+					const int skillIndex =
+						m_SkillSlot[index]->GetSkillIndex();
+
+					if (SKILL_TYPE(skillIndex) == SKILL_BASE_ACTION &&
+						SKILL_DISTANCE(skillIndex) == COMMON_COMMAND_DRIVE_CART)
+					{
+						m_SkillSlot[index]->SetEnable();
+					}
+					else
+					{
+						m_SkillSlot[index]->SetDisable();
+					}
+				}
+
+				break;
+			}
 			default:
 				_RPTF0( _CRT_ASSERT,"Invalid Type");
 				break;

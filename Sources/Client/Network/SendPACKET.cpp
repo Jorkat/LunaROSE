@@ -3,6 +3,8 @@
 */
 #include "stdAFX.h"
 #include "CNetwork.h"
+#include "../../Common/LunaClanMissionProtocol.h"
+#include "../../Common/LunaClanStatSkillWire.h"
 #include "..\util\classMD5.h"
 #include "Game.h"
 #include "IO_Terrain.h"
@@ -2306,4 +2308,24 @@ void  CSendPACKET::Send_cli_SET_RIGHTS( DWORD dwRight )
 	m_pSendPacket->m_pxy_SET_RIGHTS.wRIGHT = dwRight;
 
 	Send_PACKET( m_pSendPacket );
+}
+void CSendPACKET::Send_cli_CLAN_MISSION(BYTE action,DWORD token,int missionId,__int64 amount,__int64 cycleId)
+{
+    namespace MW=LunaClanMissionWire;
+    MW::Request request{action,token,missionId,amount,cycleId};
+    if(!MW::ValidRequest(request)) return;
+    m_pSendPacket->m_HEADER.m_wType=MW::RequestPacket;
+    m_pSendPacket->m_HEADER.m_nSize=sizeof(t_PACKETHEADER)+sizeof(request);
+    ::CopyMemory(m_pSendPacket->m_pDATA+sizeof(t_PACKETHEADER),&request,sizeof(request));
+    this->Send_PACKET(m_pSendPacket,false);
+}
+
+void CSendPACKET::Send_cli_CLAN_STAT_SKILL(BYTE action,DWORD token,int root,int page,int row,__int64 amount)
+{
+    namespace SW=LunaClanStatSkillWire;
+    SW::Request req{action,token,root,page,row,amount};if(!SW::Valid(req))return;
+    m_pSendPacket->m_HEADER.m_wType=SW::RequestPacket;
+    m_pSendPacket->m_HEADER.m_nSize=sizeof(t_PACKETHEADER)+sizeof(req);
+    ::CopyMemory(m_pSendPacket->m_pDATA+sizeof(t_PACKETHEADER),&req,sizeof(req));
+    this->Send_PACKET(m_pSendPacket,false);
 }

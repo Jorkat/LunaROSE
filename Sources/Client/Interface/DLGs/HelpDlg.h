@@ -2,6 +2,8 @@
 #define _HELPDLG_
 
 #include "tdialog.h"
+#include "TEditBox.h"
+#include "../RmlUi/LunaRmlHelpLayout.h"
 #include <map>
 #include <string>
 
@@ -27,9 +29,25 @@ protected:
 	CTDefaultTreeNodeRenderer*				m_pTreeNodeRenderer;
 
 
-	bool LoadHelpContents( const char* szFileName , CTree* pTree );	
-	bool LoadNodeCollection( CFileSystem* pFileSystem, CTDefaultTreeNode* pTreeNode );
-	bool LoadPageList( CFileSystem* pFileSystem, CTDefaultTreeModel* pTreeModel ); 
+    bool LoadHelpContents(const char* path,LunaRmlHelp::Catalog& catalog);
+    void BuildLegacyTree();
+    std::vector<CHelpPage*> m_ownedPages;
+
+private:
+    LunaRmlHelp::Catalog m_catalog;
+    LunaRmlHelp::State m_helpUi;
+    CTEditBox m_helpSearch;
+    bool m_helpSearchCreated=false;
+    void RefilterHelp();
+    void PositionSearch();
+    bool DrawModern();
+    void RestoreModern();
+    void MoveModern(int x,int y);
+    void UpdateModern(POINT mouse);
+    UINT ProcessModern(UINT msg,WPARAM wp,LPARAM lp);
+    void ScrollHelp(LunaRmlHelp::Side side,int next);
+    int HelpHit(POINT mouse);
+protected:
 
 	enum{
 		IID_TABLIST			= 1,
@@ -43,6 +61,11 @@ public:
 
 
 	virtual void Draw();
+    virtual void Show();
+    virtual void Hide();
+    virtual void Update(POINT mouse);
+    using CTDialog::MoveWindow;
+    virtual void MoveWindow(POINT pt);
 	virtual bool Create( const char* IDD );
 	virtual UINT Process( UINT uiMsg,WPARAM wParam,LPARAM lParam);
 	void ClearPageList(){ m_PageList.clear(); };

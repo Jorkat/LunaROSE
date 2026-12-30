@@ -16,6 +16,7 @@ public:
 		EID_CHANGE_CONNECT_STATUS,
 		EID_SET_JOB,
 		EID_SET_LEVEL,
+        EID_SET_CONTRIBUTION,
 	};
 
 	void SetName( const char* pszName );

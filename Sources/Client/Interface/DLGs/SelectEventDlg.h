@@ -2,6 +2,7 @@
 #define _CSelectEventDlg_
 
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlEventLayout.h"
 
 
 /**
@@ -38,5 +39,6 @@ private:
 
 	short		m_nTargetClientIdx;
 	std::string m_strTitle;
+    LunaRmlEvent::State m_eventUi;
 };
 #endif

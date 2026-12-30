@@ -24,6 +24,7 @@ public:
 	virtual ~CBankDlg(void);
 
 	virtual void			Show();
+    virtual void            Hide();
 	virtual void			Draw();
 	virtual void			Update( POINT ptMouse );
 	virtual unsigned int	Process(UINT uiMsg,WPARAM wParam,LPARAM lParam);
@@ -77,6 +78,23 @@ public:
 
 
 private:
+    // The Rml shell changes only geometry; every original CSlot is preserved.
+    bool m_rmlActive=false,m_rmlMouseOver=false;
+    int m_rmlOldWidth=0,m_rmlOldHeight=0,m_rmlHover=0,m_rmlPressed=0;
+    POINT m_rmlMouse={},m_rmlDragOffset={};
+    POINT m_rmlOldAccount[g_iAccountPageCount][g_iSlotCountPerPage]={};
+    POINT m_rmlOldDonate[g_iSlotCountPerPage]={};
+    CSlot& VisibleSlot(int slot);
+    int RmlDropIndex(POINT mouse);
+    void ResetRmlClicks();
+    void ApplyRml();
+    void RestoreRml();
+    void MoveRml(int x,int y);
+    bool DrawRml();
+    void UpdateRml(POINT mouse);
+    void ProcessRmlSlots(UINT uiMsg,WPARAM wParam,LPARAM lParam);
+    unsigned ProcessRml(UINT uiMsg,WPARAM wParam,LPARAM lParam);
+    void SelectRmlStorage(bool premium);
 	void OnLButtonUp( unsigned iProcID, WPARAM wParam, LPARAM lParam );
 	void OnLButtonDown( unsigned iProcID, WPARAM wParam, LPARAM lParam );
 	void SetTabButtonText( int iID, char* szText );

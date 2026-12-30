@@ -46,6 +46,7 @@ public:
 	CItemFragment* GetTargetItem();
 
 	bool   SendPacketUpgrade();
+    int CheckUpgradeCondition() { return IsValidUpgradeCondition(); }
 
 	enum{
 		ALL_OK,

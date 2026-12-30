@@ -30,6 +30,26 @@
 #include "../Country.h"
 #include "../System/CGame.h"
 
+namespace
+{
+    std::string PrivateStoreConfirmation(bool buying, const char* itemName,
+        unsigned int quantity, __int64 total)
+    {
+        char price[64] = {};
+        CGameUtil::ConvertMoney2String(total, price, sizeof(price));
+        const std::string formattedPrice = price[0] ? std::string(price) : std::to_string(total);
+
+        std::string message = buying ? "Buy " : "Sell ";
+        message += itemName;
+        message += "?{BR}Quantity: ";
+        message += std::to_string(quantity);
+        message += buying ? "{BR}Total price: " : "{BR}You receive: ";
+        message += formattedPrice;
+        message += " Zulie";
+        return message;
+    }
+}
+
 const __int64 MAX_TRADE_MONEY = 1000000000;///교환시 최대 거래 돈
 
 /*----------------------------------------------------------------------------------------------------*/
@@ -713,7 +733,7 @@ bool CTCmdBuyItemAtAvatarStore::Exec( CTObject* pObj )
 			return true;
 		}
 		///돈 체크 해주자..
-		__int64 i64RequireMoney = Item.m_SlotITEM.GetQuantity() * pItem->GetUnitPrice();
+		__int64 i64RequireMoney = static_cast<__int64>(Item.m_SlotITEM.GetQuantity()) * pItem->GetUnitPrice();
 
 		if( g_pAVATAR->Get_MONEY() < i64RequireMoney )
 		{
@@ -723,19 +743,8 @@ bool CTCmdBuyItemAtAvatarStore::Exec( CTObject* pObj )
 
 		CTCommand* pCmd = new CTCmdQueryBuyItemFromPrivateStore( pStoreDlg->GetMasterSvrObjIdx(), 1, Item );
 
-		std::string strMsg = Item.m_SlotITEM.GetName();
-		strMsg.append(" ");
-		strMsg.append( CStr::Printf(STR_QUERY_BUYITEMFROMPRIVATESTORE, Item.m_SlotITEM.GetQuantity() ) );
-
-
-		//char buf[128];
-		//_i64toa( pItem->GetUnitPrice() * Item.m_SlotITEM.GetQuantity(), buf, 10 );
-		
-		__int64 total_trade_money = pItem->GetUnitPrice() * Item.m_SlotITEM.GetQuantity();
-		const int money_buffer_size = 64;
-		char money_buffer[ money_buffer_size ];
-		CGameUtil::ConvertMoney2String( total_trade_money, money_buffer, money_buffer_size );
-		strMsg.append( CStr::Printf(STR_TOTAL_TRADEMONEY_PRIVATESTORE, money_buffer ) );
+		const std::string strMsg = PrivateStoreConfirmation(true,
+            Item.m_SlotITEM.GetName(), Item.m_SlotITEM.GetQuantity(), i64RequireMoney);
 
 		g_itMGR.OpenMsgBox( strMsg.c_str(), CMsgBox::BT_OK | CMsgBox::BT_CANCEL, true, 0, pCmd );
 
@@ -780,13 +789,9 @@ bool CTCmdSellItem2AvatarStore::Exec( CTObject* pObj )
 		{
 			SellItem.m_btWishSLOT = iWishIndex;
 			
-			std::string strMsg = SellItem.m_SellITEM.GetName();
-			strMsg.append(" ");
-			strMsg.append( CStr::Printf(STR_QUERY_SELLITEM2PRIVATESTORE, SellItem.m_SellITEM.GetQuantity() ) );
-			char buf[128];
-			_i64toa( iUnitPrice * SellItem.m_SellITEM.GetQuantity(), buf, 10 );
-
-			strMsg.append( CStr::Printf(STR_TOTAL_TRADEMONEY_PRIVATESTORE, buf ) );
+			const __int64 total = static_cast<__int64>(iUnitPrice) * SellItem.m_SellITEM.GetQuantity();
+            const std::string strMsg = PrivateStoreConfirmation(false,
+                SellItem.m_SellITEM.GetName(), SellItem.m_SellITEM.GetQuantity(), total);
 
 			CTCommand* pCmd = new CTCmdQuerySellItem2PrivateStore( pStoreDlg->GetMasterSvrObjIdx(), 1, SellItem );
 			g_itMGR.OpenMsgBox( strMsg.c_str(), CMsgBox::BT_OK | CMsgBox::BT_CANCEL, true, 0, pCmd );

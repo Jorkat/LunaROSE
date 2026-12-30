@@ -9,9 +9,10 @@
 //-------------------------------------------------------------------------------------------------
 
 /// 최대 단축 아이콘 등록 가능 갯수
-#define	MAX_HOT_ICONS		32
-#define	MAX_ICONS_PAGES		4
-#define	HOT_ICONS_PER_PAGE	8
+#define MAX_HOT_ICONS              48
+#define MAX_ICONS_PAGES            4
+#define HOT_ICONS_PER_PAGE         12
+#define LEGACY_HOT_ICONS_PER_PAGE  8
 
 enum t_HotIconTYPE 
 {
@@ -42,7 +43,7 @@ class CHotICONS {
 public :
 	union {
 		tagHotICON	m_IconLIST[ MAX_HOT_ICONS ];
-		tagHotICON	m_IconPAGE[ MAX_ICONS_PAGES ][ HOT_ICONS_PER_PAGE ];
+		tagHotICON m_IconPAGE[MAX_ICONS_PAGES][LEGACY_HOT_ICONS_PER_PAGE];
 	} ;
 	void Init ();
 	bool RegHotICON (BYTE btListIDX, tagHotICON sHotICON);

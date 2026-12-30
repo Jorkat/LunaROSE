@@ -6,6 +6,9 @@ typedef unsigned int HNODE;
 #include "IO_Skeleton.h"
 #include "IO_Model.h"
 #include "IO_Morpher.h"
+
+
+#include <vector>
 //#include "Common/DataType.h"
 
 //-------------------------------------------------------------------------------------------------
@@ -29,6 +32,29 @@ public  :
 	t_HASHKEY		m_SkelFEMALE;
 
 	t_HASHKEY		m_SkelPET[ PET_TYPE_MAX ];
+
+	// Dynamic mount skeletons
+	std::vector<t_HASHKEY> m_MountSkeletonKeys;
+
+	enum
+	{
+		MOUNT_PART_TYPE_BASE = 40
+	};
+
+	bool LoadMountSkeletons();
+	HNODE Get_MountSKELETON(int partType);
+
+	bool HasMountSkeleton(int partType) const
+	{
+		if (partType < MOUNT_PART_TYPE_BASE)
+			return false;
+
+		const size_t index =
+			static_cast<size_t>(partType - MOUNT_PART_TYPE_BASE);
+
+		return index < m_MountSkeletonKeys.size() &&
+			m_MountSkeletonKeys[index] != 0;
+	}
 
 	CMorpherDATA	m_MORPHER;
 

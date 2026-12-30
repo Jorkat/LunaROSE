@@ -634,6 +634,11 @@ int CUserDATA::Cal_HIT ()
 
 
 //-------------------------------------------------------------------------------------------------
+int CUserDATA::ClanAttackSpeedBonus()
+{
+    return LunaClanStatBonus::Bonus(LunaClanStatBonus::UnarmedSpeed(WEAPON_ATTACK_SPEED(0)),m_clanStatRates.values[7]);
+}
+
 int CUserDATA::Cal_ATTACK ()
 {
 	int iAP = 0;
@@ -851,6 +856,7 @@ int CUserDATA::Cal_ATTACK ()
 
 	}
 
+	m_Battle.m_nATT=LunaClanStatBonus::AddShort(m_Battle.m_nATT,ClanAttackBonus());
 	return this->m_Battle.m_nATT;
 }
 
@@ -965,17 +971,38 @@ float CUserDATA::Cal_RunSPEED ()
 	} 
 	else 
 	{
-		tagITEM *pLEG = &this->m_Inventory.m_ItemRIDE[ RIDE_PART_LEG	];
-		tagITEM *pENG = &this->m_Inventory.m_ItemRIDE[ RIDE_PART_ENGINE	];
+		tagITEM* pBODY = &this->m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+		tagITEM* pLEG = &this->m_Inventory.m_ItemRIDE[RIDE_PART_LEG];
+		tagITEM* pENG = &this->m_Inventory.m_ItemRIDE[RIDE_PART_ENGINE];
 
-		
-		if ( pLEG->GetLife() && pENG->GetLife() )
+		const int bodyItemNo = pBODY->GetItemNO();
+
+		const bool isMount =
+			bodyItemNo > 0 &&
+			bodyItemNo < g_PatITEM.m_ItemDATA.m_nDataCnt &&
+			ITEM_TYPE(ITEM_TYPE_RIDE_PART, bodyItemNo) ==
+			TUNING_PART_BODY_MOUNT;
+
+		// Default minimum speed
+		fMoveSpeed = 200.0f;
+
+		if (isMount)
 		{
-			fMoveSpeed = PAT_ITEM_MOV_SPD( pLEG->GetItemNO() ) * PAT_ITEM_MOV_SPD( pENG->GetItemNO() ) / 10.f;
+			// Mount speed is determined by the body item.
+			if (pBODY->GetLife() > 0)
+			{
+				const int mountSpeed = PAT_ITEM_MOV_SPD(bodyItemNo);
+
+				if (mountSpeed > 0)
+					fMoveSpeed = static_cast<float>(mountSpeed);
+			}
 		}
-		else
+		else if (pLEG->GetLife() && pENG->GetLife())
 		{
-			fMoveSpeed = 200;	/// 이동 최소 속도
+			// Existing cart and Castle Gear calculation.
+			fMoveSpeed =
+				PAT_ITEM_MOV_SPD(pLEG->GetItemNO()) *
+				PAT_ITEM_MOV_SPD(pENG->GetItemNO()) / 10.0f;
 		}
 
 		fMoveSpeed += this->m_iAddValue[ AT_SPEED ];

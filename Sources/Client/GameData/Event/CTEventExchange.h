@@ -14,7 +14,8 @@ public:
 		EID_REMOVE_MYITEM,			/// 내아이템 삭제
 		EID_ADD_OTHERITEM,			/// 상대방 아이템 추가
 		EID_REMOVE_OTHERITEM,		/// 상대방 아이템 삭제
-		EID_CHANGE_READYOTHER		/// 상대방 레디 상태 변경
+		EID_CHANGE_READYOTHER,		/// 상대방 레디 상태 변경
+        EID_CHANGE_READYME
 	};
 
 	void    SetSlotIndex( int iIndex );

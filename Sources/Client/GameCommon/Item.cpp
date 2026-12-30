@@ -27,7 +27,6 @@
 #include "../Country.h"
 #include "SplitHangul.h"
 #include <CItem.h>
-#define INFO_TEXT_WIDTH		26
 enum
 {
 	ATTACK_SPEED_FASTEST = 0,
@@ -227,7 +226,10 @@ void CItem::AddItemName( tagITEM& sItem, CInfo& Info )
 	if( sItem.GetLife() < 1 )
 		dwTextColor = g_dwRED;
 	else
-		dwTextColor = g_dwYELLOW;
+		dwTextColor = GetItemNameColor(
+			sItem.GetTYPE(),
+			sItem.GetItemNO()
+		);
 
 	if( sItem.GetGrade() )
 		Info.AddString( CStr::Printf( "%s (%d)",ITEM_NAME(sItem.GetTYPE(), sItem.GetItemNO()),sItem.GetGrade() ),dwTextColor , g_GameDATA.m_hFONT[ FONT_NORMAL_BOLD ] );
@@ -291,28 +293,8 @@ void CItem::AddItemPatDesc(
 	tagITEM& sItem,
 	CInfo& Info)
 {
-	CSplitHangul splitHAN(
-		(char*)ITEM_DESC(
-			sItem.GetTYPE(),
-			sItem.GetItemNO()
-		),
-		Info.GetMaxSizeString() - 2,
-		CLocalizing::GetSingleton().GetCurrentCodePageNO()
-	);
-
-	const short nCNT =
-		splitHAN.GetLineCount();
-
-	for (short nI = 0; nI < nCNT; ++nI)
-	{
-		Info.AddString(
-			splitHAN.GetString(nI),
-			g_dwWHITE,
-			g_GameDATA.m_hFONT[FONT_NORMAL],
-			DT_LEFT,
-			false
-		);
-	}
+	Info.AddDescription(ITEM_DESC(sItem.GetTYPE(), sItem.GetItemNO()),
+		g_dwWHITE, g_GameDATA.m_hFONT[FONT_NORMAL]);
 }
 
 
@@ -398,7 +380,7 @@ void CItem::AddItemPatClass( tagITEM& sItem, CInfo& Info )
 
 void CItem::AddItemPatEquipRequireJob( tagITEM& sItem, CInfo& Info )
 {
-	int iRequireClass = PAT_ITEM_EQUIP_REQUIRE_CLASS( sItem.GetItemNO() );
+	/*int iRequireClass = PAT_ITEM_EQUIP_REQUIRE_CLASS(sItem.GetItemNO());
 
 	if( iRequireClass )
 	{
@@ -420,6 +402,7 @@ void CItem::AddItemPatEquipRequireJob( tagITEM& sItem, CInfo& Info )
 		}
 		Info.AddString( pszTemp, color );
 	}
+	*/
 }
 
 void CItem::GetToolTipRidePart_BattleCart( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
@@ -1028,6 +1011,30 @@ void CItem::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 		}
 	case ITEM_TYPE_RIDE_PART:
 		{	
+			// Mount tooltip
+			if (ITEM_TYPE(nItemType, nItemIdx) == TUNING_PART_BODY_MOUNT)
+			{
+				AddItemName(sItem, ToolTip);
+				AddItemPatClass(sItem, ToolTip);
+				AddItemLifeDuration(sItem, ToolTip);
+
+				const int movementSpeed = PAT_ITEM_MOV_SPD(nItemIdx);
+
+				if (movementSpeed > 0)
+				{
+					ToolTip.AddString(
+						CStr::Printf(
+							"[%s %d]",
+							STR_MOVE_SPEED,
+							movementSpeed
+						),
+						g_dwYELLOW
+					);
+				}
+
+				AddItemWeight(sItem, ToolTip);
+				break;
+			}
 
 #ifdef _GBC
 			GetToolTipRidePart_BattleCart(ToolTip, dwDialogType, dwType);
@@ -1367,19 +1374,8 @@ void CItem::AddItemDefaultBottomText( tagITEM& sItem, CInfo& Info )
 		)
 	);
 	
-	///볼드라서 
-	CSplitHangul	splitHAN(  (char*)ITEM_DESC( sItem.GetTYPE(), sItem.GetItemNO() ), INFO_TEXT_WIDTH - 2, CLocalizing::GetSingleton().GetCurrentCodePageNO());
-	short	nCNT   = splitHAN.GetLineCount();
-	for (short nI = 0; nI < nCNT; ++nI)
-	{
-		Info.AddString(
-			splitHAN.GetString(nI),
-			g_dwWHITE,
-			g_GameDATA.m_hFONT[FONT_NORMAL],
-			DT_LEFT,
-			false
-		);
-	}
+	Info.AddDescription(ITEM_DESC(sItem.GetTYPE(), sItem.GetItemNO()),
+		g_dwWHITE, g_GameDATA.m_hFONT[FONT_NORMAL]);
 
 }
 void CItem::AddItemEquipRequireCondition( tagITEM& sItem, CInfo& Info )
@@ -1543,28 +1539,46 @@ void CItem::AddItemSpecialUnion( tagITEM& sItem, CInfo& Info )
 }
 
 
-void CItem::AddItemDefence( tagITEM& sItem, CInfo& Info )
+void CItem::AddItemDefence(tagITEM& sItem, CInfo& Info)
 {
 	short nItemType = sItem.GetTYPE();
-	short nItemIdx  = sItem.GetItemNO();
+	short nItemIdx = sItem.GetItemNO();
 
-	std::string stdTemp;
-	stdTemp.append( CStringManager::GetSingleton().GetAbility( AT_DEF ) );
-	if( sItem.GetGrade() )
-		stdTemp.append(CStr::Printf(": %d ", GetDefence( sItem ) + ITEMGRADE_DEF(sItem.GetGrade()) ) );
-	else
-		stdTemp.append(CStr::Printf(": %d ", GetDefence( sItem ) ) );
+	int iDefence = GetDefence(sItem);
+	int iResistance = ITEM_RESISTENCE(nItemType, nItemIdx);
 
+	if (sItem.GetGrade())
+	{
+		iDefence += ITEMGRADE_DEF(sItem.GetGrade());
+		iResistance += ITEMGRADE_RES(sItem.GetGrade());
+	}
 
-	stdTemp.append( CStringManager::GetSingleton().GetAbility( AT_RES ) );
-	if( sItem.GetGrade() )
-		stdTemp.append( CStr::Printf(": %d", ITEM_RESISTENCE(nItemType, nItemIdx) + ITEMGRADE_RES( sItem.GetGrade() ) ) );
-	else
-		stdTemp.append( CStr::Printf(": %d", ITEM_RESISTENCE(nItemType, nItemIdx) ) )  ;
+	std::string strDefLabel =
+		CStringManager::GetSingleton().GetAbility(AT_DEF);
 
+	std::string strResLabel =
+		CStringManager::GetSingleton().GetAbility(AT_RES);
 
-	Info.AddString( stdTemp.c_str() );
+	strDefLabel += ": ";
+	strResLabel += ": ";
+
+	std::string strDefValue = std::to_string(iDefence) + "  ";
+	std::string strResValue = std::to_string(iResistance);
+
+	Info.AddMultiColorString(
+		strDefLabel.c_str(),
+		D3DCOLOR_ARGB(255, 166, 202, 240),
+		strDefValue.c_str(),
+		g_dwWHITE,
+		strResLabel.c_str(),
+		D3DCOLOR_ARGB(255, 166, 202, 240),
+		strResValue.c_str(),
+		g_dwWHITE,
+		g_GameDATA.m_hFONT[FONT_NORMAL]
+	);
 }
+
+
 void CItem::AddItemUseNeedData( tagITEM& sItem, CInfo& Info )
 {
 	short nItemIdx = sItem.GetItemNO();
@@ -2124,6 +2138,8 @@ int CItem::GetItemRareType( int type, int no )
 	case ITEM_TYPE_GAUNTLET:
 	case ITEM_TYPE_BOOTS:
 		return ( g_pTblSTBs[type]->m_ppDATA[ no ][ g_pTblSTBs[type]->m_nColCnt - 1 ] );
+	case ITEM_TYPE_RIDE_PART:
+		return PAT_ITEM_PREFIX(no);
 	default:
 		return 0;
 	}
@@ -2171,6 +2187,8 @@ int CItem::GetItemRareType( int type, int no )
 	case ITEM_TYPE_GAUNTLET:
 	case ITEM_TYPE_BOOTS:
 		return ( g_pTblSTBs[type]->m_ppDATA[ no ][ g_pTblSTBs[type]->m_nColCnt - 1 ] );
+	case ITEM_TYPE_RIDE_PART:
+		return PAT_ITEM_PREFIX(no);
 	default:
 		return 0;
 	}

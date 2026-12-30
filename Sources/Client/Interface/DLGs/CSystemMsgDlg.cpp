@@ -88,7 +88,7 @@ bool CSystemMsgDlg::SetMessage( const char* szTitle, const char* szMsg, short iT
 
 	m_dwMsgSetTime = g_GameDATA.GetGameTime();
 
-	int iBaseInfoDlgWidth   = 252;
+	int iBaseInfoDlgWidth   = 332;
 	int iMapDlgWidth		= 192;
 	int iImageMaxWidth		= 512;
 	int iPanelWidth			= 0;

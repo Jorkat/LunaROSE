@@ -308,6 +308,7 @@ void CObjUSER::Update_SPEED ()
  		///<- 2005/7/25 카트 시스템 파츠 추가로 수정 : nAvy
 		//m_nAtkAniSPEED = ( 1500.f / ( ( PAT_ITEM_ATK_SPD( m_sPetPartItemIDX[ RIDE_PART_ARMS ].m_nItemNo )) + 5 ) ) + this->m_iAddValue[ AT_ATK_SPD ];
 		m_nAtkAniSPEED = ( 1500.f / ( ( PAT_ITEM_ATK_SPD( m_sPetPartItemIDX[ RIDE_PART_ARMS ].m_nItemNo )) + 5 ) ) + this->m_iAddValue[ AT_ATK_SPD ];
+        m_nAtkAniSPEED=LunaClanStatBonus::AddShort(m_nAtkAniSPEED,ClanAttackSpeedBonus());
 		///->
 #endif
  	}
@@ -467,6 +468,20 @@ BYTE  CObjUSER::GetCur_MOVE_MODE ()
 /// 현재 펫이 조합이 다되어 탈수 있는가?
 bool CObjUSER::CanRidePET()
 {
+	tagITEM& body = m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+
+	if (body.GetTYPE() == ITEM_TYPE_RIDE_PART)
+	{
+		const int itemNo = body.GetItemNO();
+
+		if (itemNo > 0 &&
+			itemNo < g_PatITEM.m_ItemDATA.m_nDataCnt &&
+			ITEM_TYPE(ITEM_TYPE_RIDE_PART, itemNo) == TUNING_PART_BODY_MOUNT)
+		{
+			return body.GetLife() > 0;
+		}
+	}
+
 // 홍근 :
 #ifdef _GBC
 	for( int i = 0; i < MAX_RIDING_PART - 2; i++ )
@@ -490,13 +505,27 @@ bool CObjUSER::CanRidePET()
 }
 
 
+bool CObjUSER::HasMountEquipped()
+{
+	tagITEM& body =
+		m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+
+	const int itemNo = body.GetItemNO();
+
+	return body.GetTYPE() == ITEM_TYPE_RIDE_PART &&
+		itemNo > 0 &&
+		itemNo < g_PatITEM.m_ItemDATA.m_nDataCnt &&
+		ITEM_TYPE(ITEM_TYPE_RIDE_PART, itemNo) ==
+		TUNING_PART_BODY_MOUNT;
+}
+
+
 //2인승 카트
 bool	CObjUSER::IsRideItem(int iIndex_)
 {
 	if( iIndex_>=0 
 		&& iIndex_<MAX_RIDING_PART
-		&& m_Inventory.m_ItemRIDE[ iIndex_ ].GetTYPE() != 0 
-		&& PAT_ITEM_ABILITY_TYPE( m_Inventory.m_ItemRIDE[ iIndex_ ].GetItemNO() ) )
+		&& m_Inventory.m_ItemRIDE[ iIndex_ ].GetTYPE() != 0 )
 	{
 		return true;
 	}
@@ -949,7 +978,7 @@ void CObjUSER::ChangeModelInfo( short nType, int iValue )
 
 short CObjUSER::GetPsv_ATKSPEED (float fCurSpeed, short nRightWeaponItemNo)
 {
-	return this->GetPassiveSkillAttackSpeed( fCurSpeed, nRightWeaponItemNo ) + CUserDATA::m_iAddValue[ AT_ATK_SPD ];
+	return LunaClanStatBonus::AddShort(this->GetPassiveSkillAttackSpeed(fCurSpeed,nRightWeaponItemNo)+CUserDATA::m_iAddValue[AT_ATK_SPD], ClanAttackSpeedBonus());
 }
 
 /// 스킬에 의해 보정된 값이 있을경우 더해져서 리턴할 함수
@@ -1181,7 +1210,7 @@ BOOL CObjUSER::SetCoolTimeSkill(char* uName,int iSkill)
 		if( g_UseSkillDelay.GetUseItemDelay( iDelayType ) > 0.0f)
 		{
 			///Use item delay 가 설정되어 있다면 패스..
-			g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
+			//g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
 			return false;
 		}
 				
@@ -1194,7 +1223,7 @@ BOOL CObjUSER::SetCoolTimeSkill(char* uName,int iSkill)
 		//자기 자신의 딜렉 중이라면....
 		if( g_SoloSkillDelayTick.GetUseItemDelay( iSkill ) > 0.0f)
 		{	
-			g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
+			//g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
 			return false;
 		}
 

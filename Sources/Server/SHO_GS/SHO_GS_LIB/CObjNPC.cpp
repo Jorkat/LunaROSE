@@ -4,6 +4,9 @@
 #include "GS_ThreadSQL.h"
 #include "IO_Quest.h"
 #include "AchievementManager.h"
+#include "CThreadGUILD.h"
+#include "../../../Common/LunaClanMissions.h"
+#include "../../../Common/LunaClanMissionProtocol.h"
 #include <new>
 #include <map>
 
@@ -252,6 +255,29 @@ bool CObjMOB::Dead(CObjCHAR* pKiller)
 				pKillerUSER,
 				this->Get_CharNO()
 			);
+            // Clan kills use the authoritative monster death, never a client claim.
+            // Player summons do not count as hunt targets.
+            if(!this->GetCallerUsrIDX()&&pKillerUSER->GetClanID()&&
+               pKillerUSER->m_dwDBID&&g_pThreadGUILD)
+            {
+                bool configured=false;
+                for(const auto& mission:LunaClanMissions::Definitions().All())
+                    if(mission.type==LunaClanMissions::KillMonster&&mission.targetId==this->Get_CharNO())
+                    {configured=true;break;}
+                if(configured)
+                {
+                    namespace MW=LunaClanMissionWire;
+                    MW::Queued queued{{MW::MonsterKilled,0,this->Get_CharNO()},
+                        pKillerUSER->GetClanID(),pKillerUSER->m_dwDBID};
+                    t_PACKET internal{};
+                    internal.m_HEADER.m_wType=MW::InternalPacket;
+                    internal.m_HEADER.m_nSize=sizeof(t_PACKETHEADER)+sizeof(queued);
+                    ::CopyMemory(internal.m_pDATA+sizeof(t_PACKETHEADER),&queued,sizeof(queued));
+                    g_pThreadGUILD->Add_ClanCMD(MW::GuildQueueCommand,
+                        pKillerUSER->m_iSocketIDX,&internal,pKillerUSER->Get_NAME());
+                }
+            }
+
 		}
 
 

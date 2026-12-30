@@ -17,6 +17,8 @@
 
 #include <VECTOR>
 #include <numeric>
+#include <memory>
+#include <utility>
 
 
 #ifdef	__VIRTUAL_SERVER
@@ -837,6 +839,7 @@ public:
 	//박지호
 	//카트 변수들...
 	CObjCART*			m_pObjCART;					//카트 클래서 
+	CObjCART*			GetPlayerMorph();
 	CObjCHAR*			m_pRideUser;				//2인승 플레이어 
 
 	int					m_iPetType;
@@ -1420,15 +1423,27 @@ public:
 	
 
 	short						GetPartITEM(short nPartIdx)						{	return m_sPartItemIDX[ nPartIdx ].m_nItemNo;	}
-	void						SetPartITEM(short nPartIdx, tagPartITEM &sITEM)	{	m_sPartItemIDX[ nPartIdx ] = sITEM;				}
-	void						SetPartITEM(short nPartIdx, tagITEM &sITEM)		
-	{	
-		tagPartITEM sPartITEM;
+	void SetPartITEM(short nPartIdx, tagPartITEM& sITEM)
+	{
+		if (nPartIdx < 0 || nPartIdx >= MAX_BODY_PART)
+			return;
+
+		m_sPartItemIDX[nPartIdx] = sITEM;
+	}
+
+	void SetPartITEM(short nPartIdx, tagITEM& sITEM)
+	{
+		if (nPartIdx < 0 || nPartIdx >= MAX_BODY_PART)
+			return;
+
+		tagPartITEM sPartITEM{};
+
 		sPartITEM.m_nItemNo = sITEM.GetItemNO();
 		sPartITEM.m_bHasSocket = sITEM.m_bHasSocket;
 		sPartITEM.m_cGrade = sITEM.GetGrade();
 		sPartITEM.m_nGEM_OP = sITEM.GetGemNO();
-		m_sPartItemIDX[ nPartIdx ] = sPartITEM;
+
+		m_sPartItemIDX[nPartIdx] = sPartITEM;
 	}
 	void						SetPartITEM(short nPartIdx, short nItemNo);
 	void						SetAvataName (char *szName)						{	m_Name = szName;							}
@@ -1537,7 +1552,7 @@ public:
 //	int						m_iPetType;
 //	CObjCART*				m_pObjCART;
 
-	CEffect*				m_pWeaponJemEffect;
+	std::vector<std::unique_ptr<CEffect>> m_WeaponGemEffects;
 
 public:		
 	void					SetPetType( int iPetType ){ m_iPetType = iPetType; }

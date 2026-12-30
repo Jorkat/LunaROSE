@@ -16,15 +16,35 @@ enum enumPOINTEFFECTTYPE
 	POINT_LIGHT_CONTAINER = 2,
 };
 
-class CPointPART {
+class CPointPART
+{
 public:
-	t_HASHKEY		m_uiEftKEY;
-	short			m_nEffectType;
-	short			m_nParent;
+	t_HASHKEY m_uiEftKEY;
+	short m_nEffectType;
+	short m_nParent;
 
-	D3DXQUATERNION	m_Rotate;
-	D3DVECTOR		m_Transform;
-	D3DVECTOR		m_Scale;
+	D3DXQUATERNION m_Rotate;
+	D3DVECTOR m_Transform;
+	D3DVECTOR m_Scale;
+
+	CPointPART()
+	{
+		m_uiEftKEY = 0;
+		m_nEffectType = 0;
+		m_nParent = 0;
+
+		m_Rotate = D3DXQUATERNION(
+			0.0f, 0.0f, 0.0f, 1.0f);
+
+		m_Transform.x = 0.0f;
+		m_Transform.y = 0.0f;
+		m_Transform.z = 0.0f;
+
+		m_Scale.x = 1.0f;
+		m_Scale.y = 1.0f;
+		m_Scale.z = 1.0f;
+	}
+
 	bool Load(CFileSystem* pFilesystem);
 };
 
@@ -186,6 +206,7 @@ bool CMODEL<CModelPart>::Load(CFileSystem* pFileSystem, t_HASHKEY* pMeshKEY, t_H
 			m_pDummyPoints[nP].m_nEffectType = nEffectType;
 
 			m_pDummyPoints[nP].m_uiEftKEY = (nListIDX >= 0) ? pEftKEY[nListIDX] : 0;
+			m_pDummyPoints[nP].m_nParent = m_nRootPART;
 			m_pDummyPoints[nP].Load(pFileSystem);
 		}
 	}

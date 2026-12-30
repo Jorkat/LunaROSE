@@ -17,6 +17,10 @@ public:
 	virtual void Draw();
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
 	virtual void SetSelected();
+    void Activate();
+    const char* GetSender() const { return m_strName.c_str(); }
+    const SYSTEMTIME& GetReceiveTime() const { return m_RecvTime; }
+
 
 protected:
 	std::string	m_strName;

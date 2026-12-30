@@ -287,7 +287,7 @@ void CExternalUILobby::ShowMsgBox( char* szMsg, short int iButtonType, bool bMod
 
 		POINT pt = { 
 			g_pCApp->GetWIDTH() / 2 - m_pMsgBox->GetWidth() / 2,
-			g_pCApp->GetHEIGHT() / 2 - m_pMsgBox->GetWidth() / 2
+			g_pCApp->GetHEIGHT() / 2 - m_pMsgBox->GetHeight() / 2
 		};
 
 		m_pMsgBox->MoveWindow(pt);
@@ -362,4 +362,11 @@ void CExternalUILobby::SendReqFirstServerChannelList()
 CExternalUIManager& CExternalUILobby::GetExternalUIManager()
 {
 	return m_EUIManager;
+}
+
+bool CExternalUILobby::IsModalMessageBoxVisible() const
+{
+	return m_pMsgBox &&
+		m_pMsgBox->IsVision() &&
+		m_pMsgBox->IsModal();
 }

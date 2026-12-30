@@ -13,6 +13,9 @@
 #include "../../System/CGame.h"
 #include "../Command/CTCmdOpenDlg.h"
 #include "../icon/cicon.h"
+
+#include "../RmlUi/LunaRmlMsgBox.h"
+
 CMsgBox::CMsgBox(void)
 {
 	m_pCmdOk = NULL;
@@ -31,6 +34,15 @@ CMsgBox::CMsgBox(void)
 		Slot.SetOffset(2, 0);
 		m_Slots.push_back(Slot);
 	}
+}
+
+bool CMsgBox::Create(char* szIDD)
+{
+    if (!CTMsgBox::Create(szIDD))
+        return false;
+    LunaRmlMsgBox::ConfigureWidth(*this, m_pImageTop, m_pImageMiddle,
+        m_pImageBottom, GetCaption());
+    return true;
 }
 
 CMsgBox::~CMsgBox(void)
@@ -71,6 +83,9 @@ void CMsgBox::ClearCommand()
 unsigned int CMsgBox::Process(UINT uiMsg,WPARAM wParam,LPARAM lParam)
 {
 	if(!IsVision()) return 0;
+
+	LunaRmlMsgBox::SyncButtons(
+		*this, m_pButtonOk, m_pButtonCancel);
 	
 	unsigned iProcID = 0;
 	if( iProcID = CTMsgBox::Process(uiMsg,wParam,lParam)) 
@@ -166,7 +181,18 @@ void CMsgBox::Draw()
 	if (!IsVision())
 		return;
 
-	CTMsgBox::Draw();
+	if (!LunaRmlMsgBox::Draw(
+		*this,
+		m_pButtonOk,
+		m_pButtonCancel,
+		m_pImageTop,
+		m_pImageMiddle,
+		m_pImageBottom,
+		m_iExtraHeight,
+		m_message_parser))
+	{
+		CTMsgBox::Draw();
+	}
 
 	if (m_bCustomTitle && !m_strCustomTitle.empty())
 	{
@@ -296,6 +322,9 @@ void CMsgBox::MoveWindow( POINT pt )
 void CMsgBox::SetString(const char* szString)
 {
 	CTMsgBox::SetString(szString);
+    LunaRmlMsgBox::FinalizeLayout(*this, m_pButtonOk, m_pButtonCancel,
+        m_pImageTop, m_pImageMiddle, m_pImageBottom, m_iExtraHeight,
+        m_message_parser);
 
 	std::vector<CSlot>::iterator iter;
 	int iCount = 0;

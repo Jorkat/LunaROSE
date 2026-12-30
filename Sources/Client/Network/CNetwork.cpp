@@ -3,10 +3,15 @@
 */
 #include "stdAFX.h"
 #include "CNetwork.h"
+#include "../GameData/CClan.h"
+#include "../Interface/RmlUi/LunaClanMissionClient.h"
+#include "../Interface/RmlUi/LunaClanStatSkillClient.h"
+#include "../CObjUSER.h"
 #include "Game.h"
 #include "IO_Terrain.h"
 #include "../Interface/ExternalUI/ExternalUILobby.h"
 #include "../Interface/it_mgr.h"
+#include "../Interface/RmlUi/LunaSystemExitMode.h"
 #include "../System/CGame.h"
 #include "../util/CSocketWND.h"
 #include "../gameproc/LiveCheck.h"
@@ -146,6 +151,13 @@ void CNetwork::Proc_WorldPacket ()
 							// 게임 서버에 재접속 한다...
 							this->ConnectToServer( m_WSV_IP.Get(), m_wWSV_PORT, NS_CON_TO_WSV );
 							continue;
+						}
+						if (bAllInONE && CGame::GetInstance().GetCurrStateID() == CGame::GS_MAIN &&
+							g_itMGR.GetState() == IT_MGR::STATE_WAITDISCONNECT &&
+							g_itMGR.GetWaitDisconnectType() != LunaSystemExitMode::CharacterSelect)
+						{
+							CGame::GetInstance().ProcWndMsg(WM_USER_SERVER_DISCONNECTED,0,0);
+							return;
 						}
 						CGame::GetInstance().ProcWndMsg( WM_USER_WORLDSERVER_DISCONNECTED,0,0 );
 						//SendServerDisconnectMsg( "WorldServer" );
@@ -551,6 +563,40 @@ void CNetwork::Proc_ZonePacket ()
 			case GSV_ACHIEVEMENT_UPDATE:
 				Recv_gsv_ACHIEVEMENT_UPDATE();
 				break;
+            case LunaClanStatSkillWire::BonusPacket:
+            {
+                namespace SW=LunaClanStatSkillWire;
+                if(m_pRecvPacket->m_HEADER.m_nSize!=sizeof(t_PACKETHEADER)+sizeof(SW::BonusUpdate))break;
+                SW::BonusUpdate bonus{};
+                ::CopyMemory(&bonus,m_pRecvPacket->m_pDATA+sizeof(t_PACKETHEADER),sizeof(bonus));
+                if(g_pAVATAR&&LunaClanStatBonus::Valid(bonus.rates)&&g_pAVATAR->SetClanStatRates(bonus.rates))
+                    g_pAVATAR->UpdateAbility();
+                break;
+            }
+            case LunaClanStatSkillWire::ReplyPacket:
+            {
+                namespace SW=LunaClanStatSkillWire;
+                if(m_pRecvPacket->m_HEADER.m_nSize!=sizeof(t_PACKETHEADER)+sizeof(SW::Reply))break;
+                SW::Reply reply{};
+                ::CopyMemory(&reply,m_pRecvPacket->m_pDATA+sizeof(t_PACKETHEADER),sizeof(reply));
+                auto& clan=CClan::GetInstance();auto& cache=LunaClanStatSkillClient::State();
+                if(reply.clanId==(DWORD)clan.GetClanNo()&&cache.Accept(reply,GetTickCount())&&cache.Ready())
+                    clan.SetMoney(reply.funds);
+                break;
+            }
+            case LunaClanMissionWire::ReplyPacket:
+            {
+                namespace MW=LunaClanMissionWire;
+                if(m_pRecvPacket->m_HEADER.m_nSize!=sizeof(t_PACKETHEADER)+sizeof(MW::ReplyPart)) break;
+                MW::ReplyPart reply{};
+                ::CopyMemory(&reply,m_pRecvPacket->m_pDATA+sizeof(t_PACKETHEADER),sizeof(reply));
+                auto& clan=CClan::GetInstance();
+                auto& cache=LunaClanMissionClient::State();
+                if(reply.clanId==(DWORD)clan.GetClanNo()&&cache.AcceptPart(reply,GetTickCount())&&cache.Ready())
+                    clan.SetMoney(reply.funds);
+                break;
+            }
+
 
 			case GSV_P_STORE_MONEYnINV:
 				Recv_gsv_P_STORE_MONEYnINV();

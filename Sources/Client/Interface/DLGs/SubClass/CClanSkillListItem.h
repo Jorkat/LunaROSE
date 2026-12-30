@@ -30,6 +30,9 @@ public:
 	void			SetIcon( CIconSkillClan* pIcon );
 	CIconSkillClan*	GetIcon();
 
+    void RmlPosition(POINT position);
+    void RmlDrawIcon();
+    void RmlReset();
 protected:
 	CSlot		m_Slot;
 	//CTButton*	m_pButton;

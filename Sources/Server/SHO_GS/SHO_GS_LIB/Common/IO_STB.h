@@ -5,6 +5,7 @@
 	#include "../GameCommon/StringManager.h"
 #endif
 #include <classstr.h>
+#include <DataTYPE.h>
 //-------------------------------------------------------------------------------------------------
 
 /**

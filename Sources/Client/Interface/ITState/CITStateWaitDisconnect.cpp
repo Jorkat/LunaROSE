@@ -6,6 +6,24 @@
 #include "../command/uicommand.h"
 #include "../../System/CGame.h"
 #include "../../System/TCmdSystem.h"
+#include "../RmlUi/LunaSystemExitMode.h"
+
+namespace
+{
+    const char* WaitMessage(int seconds)
+    {
+        if (seconds < 0) seconds = 0;
+        switch (g_itMGR.GetWaitDisconnectType())
+        {
+        case LunaSystemExitMode::LogOut:
+            return seconds ? CStr::Printf("Logging out in %d seconds...",seconds) : "Logging out...";
+        case LunaSystemExitMode::CharacterSelect:
+            return seconds ? CStr::Printf("Character Select in %d seconds...",seconds) : "Returning to Character Select...";
+        default:
+            return CStr::Printf(STR_WAITTIME_EXITGAME,seconds);
+        }
+    }
+}
 
 CITStateWaitDisconnect::CITStateWaitDisconnect(void)
 {
@@ -23,7 +41,7 @@ void CITStateWaitDisconnect::Enter()
 	if( CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_MSGBOX_SPECIAL ) )
 	{
 		CMsgBoxSpecial* pSpecialMsgBox = (CMsgBoxSpecial*)pDlg;
-		pSpecialMsgBox->SetString(CStr::Printf(STR_WAITTIME_EXITGAME ,m_iWaitDisconnectedTime ) );
+		pSpecialMsgBox->SetString(WaitMessage(m_iWaitDisconnectedTime) );
 		pSpecialMsgBox->SetModeless();
 
 
@@ -84,7 +102,7 @@ void CITStateWaitDisconnect::Update( POINT ptMouse )
 		if( CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_MSGBOX_SPECIAL ) )
 		{
 			CMsgBoxSpecial* pSpecialMsgBox = (CMsgBoxSpecial*)pDlg;
-			pSpecialMsgBox->SetString(CStr::Printf( STR_WAITTIME_EXITGAME,iWaitTime ) );
+			pSpecialMsgBox->SetString(WaitMessage(iWaitTime) );
 		}
 		m_dwPrevUpdateTime = dwCurrTime;
 	}

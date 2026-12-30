@@ -17,6 +17,12 @@ public:
 	virtual void Draw();
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
 	virtual void SetSelected();
+    void Activate();
+    WORD GetRoomID() const { return m_wID; }
+    BYTE GetRoomType() const { return m_btRoomType; }
+    BYTE GetUserCount() const { return m_btUserCount; }
+    const char* GetTitle() const { return m_strTitle.c_str(); }
+
 
 protected:
 	WORD		m_wID;

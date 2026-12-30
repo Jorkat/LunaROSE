@@ -979,7 +979,7 @@ bool CSkillManager::FireSkill( int iSkillSlotIDX, int iTargetObj, D3DXVECTOR3 &P
 	/// 현재 스킬 시도 중일때는 스킬 사용불가..	
 	if( g_pAVATAR->CanApplyCommand() == false )
 	{
-		g_itMGR.AppendChatMsg( STR_DOING_SKILL_ACTION,  IT_MGR::CHAT_TYPE_SYSTEM);
+		//g_itMGR.AppendChatMsg( STR_DOING_SKILL_ACTION,  IT_MGR::CHAT_TYPE_SYSTEM);
 		return false;
 	}
 
@@ -996,10 +996,10 @@ bool CSkillManager::FireSkill( int iSkillSlotIDX, int iTargetObj, D3DXVECTOR3 &P
 	//----------------------------------------------------------------------------------------------------
 	/// 현재 사용하려는 스킬이 요청된 스킬과 같은것이라면 무시..( 연타.. 방지 )
 	//----------------------------------------------------------------------------------------------------	
-	if( g_pAVATAR->m_nToDoSkillIDX == pSkill->GetSkillIndex() )
+	/*if (g_pAVATAR->m_nToDoSkillIDX == pSkill->GetSkillIndex())
 	{
 		g_itMGR.AppendChatMsg( STR_DOING_SKILL_ACTION,  IT_MGR::CHAT_TYPE_SYSTEM);
-	}
+	}*/
 
 	//----------------------------------------------------------------------------------------------------
 	/// PVP 가능존이라면 소환몹 소환금지
@@ -1115,7 +1115,7 @@ bool CSkillManager::FireSkill( int iSkillSlotIDX, int iTargetObj, D3DXVECTOR3 &P
 			if( g_UseSkillDelay.GetUseItemDelay( iDelayType ) > 0.0f)
 			{
 				///Use item delay 가 설정되어 있다면 패스..
-				g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
+				//g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
 				return false;
 			}
 		}
@@ -1125,7 +1125,7 @@ bool CSkillManager::FireSkill( int iSkillSlotIDX, int iTargetObj, D3DXVECTOR3 &P
 			//자기 자신의 딜렉 중이라면....
 			if( g_SoloSkillDelayTick.GetUseItemDelay( iSkill ) > 0.0f)
 			{	
-				g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
+				//g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
 				return false;
 			}
 		} 
@@ -1137,7 +1137,7 @@ bool CSkillManager::FireSkill( int iSkillSlotIDX, int iTargetObj, D3DXVECTOR3 &P
 		/// 스킬 타이머가 정지 했는가? (정지하지 않았다면 메세지 창에 출력)
 		if( CSkillManager::CheckSkillTimer( iSkillSlotIDX ) == false )
 		{
-			g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
+			//g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
 			return false;
 		}
 		//if( CSkillManager::CheckConditionForFireSkill( pSkill->GetSkillIndex(), iCurrentTarget ) == false )
@@ -1153,7 +1153,7 @@ bool CSkillManager::FireSkill( int iSkillSlotIDX, int iTargetObj, D3DXVECTOR3 &P
 		//-----------------------------------------------------------------------------------------------	
 		if( CSkillCommandDelay::GetSingleton().CanCastSkill() == false )
 		{
-			g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
+			//g_itMGR.AppendChatMsg( CStr::Printf("%s", STR_NOTIFY_04 ), IT_MGR::CHAT_TYPE_SYSTEM );
 			return false;
 		}else
 		{

@@ -1,6 +1,7 @@
 #ifndef _CManufacture_
 #define _CManufacture_
 #include "CRequireMaterial.h"
+#include "LunaCraftBatch.h"
 #include "../gamecommon/cobservable.h"
 #include "../gamecommon/iobserver.h"
 #include "../common/citem.h"
@@ -63,10 +64,16 @@ public:
 	int     GetMaterialCount();
 	CItem*  GetMakeItem();
 
-	const std::list<tagITEM>& GetMakableItems();			
+	const std::list<tagITEM>& GetMakableItems();
+	bool GetRecipesForClass(int iClass, std::list<tagITEM>& recipes);			
 	const std::list<int>& GetMakableClasses();				
 
 	int		IsValidSendMakeItemReq();
+    bool CaptureBatchMaterials(LunaCraftBatch::Material (&materials)[g_iMaxCountMaterial]);
+    int GetBatchLimit();
+    bool RefillBatchMaterials(const LunaCraftBatch::Material (&materials)[g_iMaxCountMaterial]);
+    int GetMaterialAvailable(int index);
+    void SetBatchMaterialLock(bool locked){m_batchMaterialLock=locked;}
 
 	int		GetMakeType();
 
@@ -92,6 +99,9 @@ public:
 
 
 private:
+    bool m_batchMaterialLock=false;
+    void RemoveMaterialItemInternal(CItem* item);
+    void CollectBatchStacks(const LunaCraftBatch::Material (&materials)[g_iMaxCountMaterial],std::vector<LunaCraftBatch::Stack>& stacks);
 
 	void	AddMaterialItem( CItem* pItem , int index , int iQuantity);
 	int		GetEstimateProbability(int fItemDif, int fItemQuality, int fMatQuality, int iNumMat, short nWorldProd);
@@ -105,16 +115,17 @@ private:
 
 	/// 유저가 선택한 아이템 종류와 스킬인덱스, 레벨로 제조 가능한 아이템들을 STB에서 로드한다.
 	bool	LoadMakableItem( int iClass, int iSkillNo, int iSkillLv );
+	bool CollectMakableItems(int iClass, int iSkillNo, int iSkillLv, std::list<tagITEM>& recipes);
 
 	/// STB에서 아이템 종류를 로드하는 Method
 	int		LoadClassesFromSTB( t_eITEM itemType, int iMakeNo, int iSkillLv );
 	/// STB에서 아이템을 로드하는 Method
-	int		LoadItemsFromSTB( t_eITEM itemType, int iClass, int iMakeNo, int iSkillLv );
+	int		LoadItemsFromSTB( t_eITEM itemType, int iClass, int iMakeNo, int iSkillLv, std::list<tagITEM>& recipes );
 
 
 	/// 보석의 경우 정해진 규칙에 따라 로드하는 방식이 다른 아이템들과 다르다
 	int		LoadGemClassesFromSTB( t_eITEM itemType, int iMakeNo, int iSkillLv );
-	int		LoadGemItemsFromSTB( t_eITEM itemType, int iLineNo, int iMakeNo, int iSkillLv );
+	int		LoadGemItemsFromSTB( t_eITEM itemType, int iLineNo, int iMakeNo, int iSkillLv, std::list<tagITEM>& recipes );
 
 
 	bool	IsLoadedClass( int iClass );

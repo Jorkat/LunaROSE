@@ -2,6 +2,7 @@
 #include "StdAfx.h"
 #include "..\\Object.h"
 #include "it_mgr.h"
+#include "RmlUi/LunaSystemExitMode.h"
 #include "IO_ImageRes.h"
 //#include "LookUpImageIndex.h"
 #include "InterfaceType.h"
@@ -753,11 +754,7 @@ void IT_MGR::DrawDLGs( POINT ptMouse )
 
 	m_pNotifyButtonDlg->Update( ptMouse );
 
-	for_each( m_Icons.begin(), m_Icons.end(), std::mem_fn( &CIcon::Draw ));
-	for_each( m_Dlgs.begin(), m_Dlgs.end(), std::mem_fn( &CTDialog::Draw ));
-	m_pNotifyButtonDlg->Draw();
-
-
+	// Register the world-cursor tooltip first; HUD and dialog tooltips have priority.
 	if( !IsMouseOnInterface() )
 	{
 		CInfo& 	MouseInfo = CCursor::GetInstance().GetMouseInfo();
@@ -771,7 +768,26 @@ void IT_MGR::DrawDLGs( POINT ptMouse )
 		}
 	}
 
-	g_pAVATAR->m_EndurancePack.Draw();
+	for_each( m_Icons.begin(), m_Icons.end(), std::mem_fn( &CIcon::Draw ));
+	bool statusDrawn = false;
+	for_each( m_Dlgs.begin(), m_Dlgs.end(),
+		[&statusDrawn](CTDialog* dialog)
+		{
+			dialog->Draw();
+			// Draw directly after the avatar HUD at its normal z-order.
+			// Open menus and other dialogs can then cover the status strip.
+			if (!statusDrawn && dialog->GetDialogType() == DLG_TYPE_INFO && dialog->IsVision())
+			{
+				g_pAVATAR->m_EndurancePack.Draw();
+				statusDrawn = true;
+			}
+		});
+	m_pNotifyButtonDlg->Draw();
+
+	// Retain the original behaviour when the HUD is hidden or unavailable,
+	// including No Experience expiration processing.
+	if (!statusDrawn)
+		g_pAVATAR->m_EndurancePack.Draw();
 
 	CNameBox::DrawCurrentTargetMonsterInfo();
 
@@ -1536,14 +1552,21 @@ void IT_MGR::ServerDisconnected()
 	{
 		m_bOfflineVendingDisconnect = false;
 
-		if (g_itMGR.GetWaitDisconnectType() == 0)
+		const int mode = GetWaitDisconnectType();
+		if (mode == LunaSystemExitMode::LogOut)
 		{
-#ifdef __SRVDISCONNECTRELOGIN
+			// The game server has completed logout. Close the world
+			// connection and use the native relogin cleanup.
+			g_pNet->DisconnectFromServer();
+			ChangeState(STATE_NORMAL);
+			SetWaitDisconnectType(LunaSystemExitMode::ExitGame);
 			CGame::GetInstance().ChangeState(CGame::GS_RELOGIN);
-#else
-			g_pCApp->SetExitGame();
-#endif
 		}
+		else if (mode == LunaSystemExitMode::ExitGame)
+		{
+			g_pCApp->SetExitGame();
+		}
+		// Character select is completed by WSV_CHAR_CHANGE as before.
 	}
 	else
 	{

@@ -246,7 +246,7 @@ void  CToolTipMgr::Draw()
 	if( m_bHasDrawInfo )
 	{
 		if( !CDragNDropMgr::GetInstance().IsDraging() )
-			m_Info.Draw();
+			m_Info.DrawTooltip();
 		m_bHasDrawInfo = false;
 	}
 }

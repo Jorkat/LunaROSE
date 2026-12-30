@@ -350,17 +350,19 @@ bool zz_vfs_pkg::open (const char * filename_in, const zz_vfs_mode mode)
 	return true;
 }
 
-bool zz_vfs_pkg::close (void)
+bool zz_vfs_pkg::close(void)
 {
-	//ZZ_LOG("vfs_pkg:close(%s)\n", filename_.get());
-	//ZZ_PROFILER_INSTALL(vfs_pkg_close);
-
 	set_status(zz_vfs::ZZ_VFS_INI);
 	filename_.reset();
-	if (fp_) {
+
+	ZZ_SAFE_DELETE_ARRAY(data_);
+
+	if (fp_)
+	{
 		VCloseFile(fp_);
 		fp_ = NULL;
 	}
+
 	return true;
 }
 

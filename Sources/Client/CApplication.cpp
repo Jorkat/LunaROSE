@@ -21,6 +21,8 @@
 
 #include "TriggerIme.h"
 
+#include "../Interface/RmlUi/LunaRmlDx9.h"
+
 CApplication* CApplication::m_pInstance = NULL;
 
 
@@ -394,7 +396,7 @@ void CApplication::ResizeWindowByClientSize( int& iClientWidth, int& iClientHeig
 		{
 			setScreen ( iClientWidth, iClientHeight, iDepth, g_pCApp->IsFullScreenMode() ); // getFullScreen() );
 			setBuffer ( iClientWidth, iClientHeight, iDepth );
-			resetScreen();
+			LunaRmlDx9::ResetScreen();
 		}
 
 		MoveWindow( m_hWND, 0,0, GetSystemMetrics (SM_CXSCREEN), GetSystemMetrics (SM_CYSCREEN), FALSE );
@@ -425,7 +427,7 @@ void CApplication::ResizeWindowByClientSize( int& iClientWidth, int& iClientHeig
 			{
 				setScreen ( iClientWidth, iClientHeight, iDepth, g_pCApp->IsFullScreenMode() ); // getFullScreen() );
 				setBuffer ( iClientWidth, iClientHeight, iDepth );
-				resetScreen();
+				LunaRmlDx9::ResetScreen();
 			}
 
 			MoveWindow( m_hWND, 0,0, window_width, window_height, TRUE );
@@ -436,6 +438,21 @@ void CApplication::ResizeWindowByClientSize( int& iClientWidth, int& iClientHeig
 		else
 		{
 			assert( 0 && "AdjustWindowRect is Failed" );
+		}
+	}
+
+	// Resolution changes while playing must update the avatar projection
+	// too. Leave separate login/character-select/cutscene cameras alone.
+	if( update_engine )
+	{
+		const HNODE worldCamera = ::findNode( "avatar_camera" );
+		const int renderWidth = ::getScreenWidth();
+		const int renderHeight = ::getScreenHeight();
+		if( worldCamera && worldCamera == ::getCameraDefault() &&
+			renderWidth > 0 && renderHeight > 0 )
+		{
+			::setCameraAspectRatio( worldCamera,
+				static_cast<float>(renderWidth) / renderHeight );
 		}
 	}
 

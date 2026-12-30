@@ -13,6 +13,7 @@
 #include "GS_Party.h"
 #include "IO_Quest.h"
 #include "AchievementManager.h"
+#include "LunaSkillTreeLearn.h"
 #include "Calculation.h"
 #include "GS_ThreadMALL.h"
 #include "DEF_STB.h"
@@ -21,6 +22,13 @@
 #include "CChatROOM.h"
 #endif
 #include "CThreadGUILD.h"
+#include "../../../Common/LunaClanMissionProtocol.h"
+#include "../../../Common/LunaClanContribution.h"
+#include "../../../Common/LunaClanStatSkillWire.h"
+#include "../../../Common/LunaClanStatSkills.h"
+#include "LunaClanStatRateCache.h"
+#include "../../../Common/LunaClanDonationInventory.h"
+#include "LunaClanDonationLock.h"
 
 #define	RET_FAILED		false	
 #define	RET_OK			true
@@ -116,7 +124,12 @@ bool classUSER::Send_gsv_ADJ_CLAN_VAR(BYTE btVarType, int iValue)
 		pCPacket->m_gsv_ADJ_CLAN_VAR.m_btCMD = GCMD_ADJ_VAR;
 		pCPacket->m_gsv_ADJ_CLAN_VAR.m_dwClanID = this->GetClanID();
 		pCPacket->m_gsv_ADJ_CLAN_VAR.m_btVarType = btVarType;	// CLVAR_INC_LEV;
-		pCPacket->m_gsv_ADJ_CLAN_VAR.m_iAdjValue = iValue;		// 1;
+        pCPacket->m_gsv_ADJ_CLAN_VAR.m_biResult = 0;
+        if (btVarType == CLVAR_ADD_SCORE)
+            pCPacket->m_gsv_ADJ_CLAN_VAR.m_biResult =
+                LunaClanContribution::ScoreRequest(iValue, this->m_dwDBID);
+        else
+            pCPacket->m_gsv_ADJ_CLAN_VAR.m_iAdjValue = iValue;
 
 		g_pThreadGUILD->Add_ClanCMD(GCMD_ADJ_VAR, this->m_iSocketIDX, (t_PACKET*)(pCPacket->m_pDATA), this->Get_NAME());
 		Packet_ReleaseNUnlock(pCPacket);
@@ -1840,7 +1853,6 @@ bool classUSER::Use_InventoryITEM(t_PACKET* pPacket)
 					tagITEM sSingleItem;
 					sSingleItem.Clear();
 					sSingleItem.Init(iFullItemID);
-					sSingleItem.m_uiQuantity = 1;
 
 					this->Add_ItemNSend(sSingleItem);
 				}
@@ -3365,6 +3377,7 @@ bool classUSER::Recv_cli_DELETE_CHAR(t_PACKET* pPacket)
 /// 클라이언트에서 존에 입장하겠다는 패킷
 bool classUSER::Recv_cli_JOIN_ZONE(t_PACKET* pPacket)
 {
+    m_dwClanStatRatePush=0;m_dwClanStatRateCheck=0;
 	if (this->GetZONE() || this->Get_INDEX()) {
 		IS_HACKING(this, "Recv_cli_JOIN_ZONE:: must !this->GetZONE() && !this->Get_INDEX() ");
 		return false;
@@ -3541,8 +3554,98 @@ bool classUSER::Recv_cli_SET_VAR_REQ(t_PACKET* pPacket)
 /// 걷기/뛰기, 카트 타기/내리기 상태 변경
 bool classUSER::Recv_cli_TOGGLE(t_PACKET* pPacket)
 {
-	if (this->m_IngSTATUS.IsIgnoreSTATUS()) return true;
-	return this->SetCMD_TOGGLE(pPacket->m_cli_TOGGLE.m_btTYPE);
+	if (this->m_IngSTATUS.IsIgnoreSTATUS())
+		return true;
+
+	const BYTE toggleType =
+		pPacket->m_cli_TOGGLE.m_btTYPE;
+
+	if (toggleType == TOGGLE_TYPE_RUN ||
+		toggleType == TOGGLE_TYPE_SIT)
+	{
+		return SetCMD_TOGGLE(toggleType);
+	}
+
+	// Dismount request (including passengers)
+	if (toggleType == TOGGLE_REQ_DISMOUNT)
+	{
+		if (GetCur_RIDE_MODE() != 0)
+			return SetCMD_TOGGLE(TOGGLE_TYPE_DRIVE);
+
+		return true;
+	}
+
+	int requiredType = 0;
+	int requiredSkill = 0;
+	const char* errorMessage = nullptr;
+
+	switch (toggleType)
+	{
+	case TOGGLE_REQ_DRIVE_CART:
+		requiredType = TUNING_PART_BODY_CART;
+		requiredSkill = 17;
+		errorMessage = "You can only drive Carts with this skill";
+		break;
+
+	case TOGGLE_REQ_DRIVE_CASTLEGEAR:
+		requiredType = TUNING_PART_BODY_CASTLEGEAR;
+		requiredSkill = 28;
+		errorMessage = "You can only drive Castle Gears with this skill";
+		break;
+
+	case TOGGLE_REQ_RIDE_MOUNT:
+		requiredType = TUNING_PART_BODY_MOUNT;
+		requiredSkill = 70;
+		errorMessage = "You can only ride Mounts with this skill";
+		break;
+
+	default:
+		return true;
+	}
+
+	tagITEM& body =
+		m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+
+	const int itemNo = body.GetItemNO();
+
+	if (body.GetTYPE() != ITEM_TYPE_RIDE_PART ||
+		itemNo <= 0 ||
+		itemNo >= g_PatITEM.m_ItemDATA.m_nDataCnt ||
+		ITEM_TYPE(ITEM_TYPE_RIDE_PART, itemNo) != requiredType)
+	{
+		Send_gsv_CUSTOM_MESSAGE(
+			errorMessage, 255, 0, 0, 255
+		);
+
+		return true;
+	}
+
+	// Only check learned skills when mounting.
+	if (GetCur_RIDE_MODE() == 0)
+	{
+		bool hasSkill = false;
+
+		for (int i = 0; i < MAX_LEARNED_SKILL_CNT; ++i)
+		{
+			if (m_Skills.m_nSkillINDEX[i] == requiredSkill)
+			{
+				hasSkill = true;
+				break;
+			}
+		}
+
+		if (!hasSkill)
+		{
+			Send_gsv_CUSTOM_MESSAGE(
+				"You have not learned this skill.",
+				255, 0, 0, 255
+			);
+
+			return true;
+		}
+	}
+
+	return SetCMD_TOGGLE(TOGGLE_TYPE_DRIVE);
 }
 
 /// 특정 모션을 취한다는 패킷( 감정관련 동작등... )
@@ -3982,9 +4085,14 @@ bool classUSER::Recv_cli_MOUSECMD(t_PACKET* pPacket)
 			return true;
 		}
 
-		tagITEM* pItem = &m_Inventory.m_ItemRIDE[RIDE_PART_ENGINE];
-		if (pItem->GetLife() <= 0)
-			return true;
+		if (!HasMountEquipped())
+		{
+			tagITEM* pItem =
+				&m_Inventory.m_ItemRIDE[RIDE_PART_ENGINE];
+
+			if (pItem->GetLife() <= 0)
+				return true;
+		}
 	}
 
 	int iDistance = distance((int)m_PosCUR.x, (int)m_PosCUR.y, (int)pPacket->m_cli_MOUSECMD.m_PosTO.x, (int)pPacket->m_cli_MOUSECMD.m_PosTO.y);
@@ -10633,6 +10741,169 @@ bool classUSER::HandlePACKET(t_PACKETHEADER * pPacketHeader)
 int classUSER::Proc_ZonePACKET(t_PACKET * pPacket)
 {
 	switch (pPacket->m_HEADER.m_wType) {
+    case LunaClanStatSkillWire::RequestPacket:
+    {
+        namespace SW=LunaClanStatSkillWire;
+        if(pPacket->m_HEADER.m_nSize!=sizeof(t_PACKETHEADER)+sizeof(SW::Request))return false;
+        SW::Request request{};
+        ::CopyMemory(&request,pPacket->m_pDATA+sizeof(t_PACKETHEADER),sizeof(request));
+        if(!SW::Valid(request))return false;
+        if(!GetClanID()||!m_dwDBID||!g_pThreadGUILD||m_bOfflineVending)return true;
+        const DWORD now=GetTickCount();
+        if(m_dwClanStatReqAt&&now-m_dwClanStatReqAt<350)return true;
+        if(m_dwClanStatToken&&static_cast<std::int32_t>(request.token-m_dwClanStatToken)<=0)return true;
+        m_dwClanStatReqAt=now;m_dwClanStatToken=request.token;
+        SW::Queued job{request,GetClanID(),m_dwDBID,SW::Ok};
+        bool mustRelog=false;
+        if(request.action==SW::Donate)
+        {
+            std::unique_lock<std::mutex> inventorySave(ClanDonationSaveLock(),std::try_to_lock);
+            const auto* def=LunaClanStatSkills::Definitions().Find(request.row);
+            if(!inventorySave.owns_lock()||m_STORE.m_bActive||m_iTradeUserIDX||m_btTradeBIT||
+                m_btWishLogOutMODE||m_btLogOutMODE)job.contributionResult=SW::Busy;
+            else if(!def||def->root!=request.root||!def->next||request.amount>def->amount||
+                def->item%1000<=0||!tagBaseITEM::IsValidITEM(def->item/1000,def->item%1000))
+                job.contributionResult=SW::Invalid;
+            else if(!g_pThreadSQL)job.contributionResult=SW::DatabaseError;
+            else
+            {
+                CInventory planned;::CopyMemory(&planned,&m_Inventory,sizeof(planned));
+                short weight=m_Battle.m_nWEIGHT;std::vector<int> changed;
+                if(!LunaClanDonationInventory::Plan(planned,LunaClanMissions::DonateItems,def->item,
+                    request.amount,MAX_EQUIP_IDX,INVENTORY_SHOT_ITEM0,weight,changed))
+                    job.contributionResult=SW::Insufficient;
+                else
+                {
+                    bool uncertain=false;
+                    job.contributionResult=(BYTE)g_pThreadSQL->PersistClanStatDonation(this,request,
+                        def->next,def->amount,planned,uncertain);
+                    if(uncertain)
+                    {
+                        m_bClanDonationUncertain=true;
+                        LunaClanStatRateCache::Invalidate(GetClanID());
+                        return RET_FAILED;
+                    }
+                    if(job.contributionResult==SW::Upgraded)
+                        LunaClanStatRateCache::Invalidate(GetClanID());
+                    if(job.contributionResult==SW::Ok||job.contributionResult==SW::Upgraded)
+                    {
+                        ::CopyMemory(&m_Inventory,&planned,sizeof(planned));m_Battle.m_nWEIGHT=weight;
+                        for(size_t base=0;base<changed.size();base+=32)
+                        {
+                            classPACKET* update=Init_gsv_SET_MONEYnINV();
+                            if(!update){mustRelog=true;break;}
+                            for(size_t i=base;i<changed.size()&&i<base+32;++i)
+                            {
+                                const int slot=changed[i];
+                                auto& entry=update->m_gsv_SET_MONEYnINV.m_sInvITEM[update->m_gsv_SET_MONEYnINV.m_btItemCNT++];
+                                entry.m_btInvIDX=(BYTE)slot;entry.m_ITEM=m_Inventory.m_ItemLIST[slot];
+                            }
+                            Send_gsv_SET_MONEYnINV(update);
+                        }
+                    }
+                }
+            }
+        }
+        t_PACKET internal{};
+        internal.m_HEADER.m_wType=SW::InternalPacket;
+        internal.m_HEADER.m_nSize=sizeof(t_PACKETHEADER)+sizeof(job);
+        ::CopyMemory(internal.m_pDATA+sizeof(t_PACKETHEADER),&job,sizeof(job));
+        g_pThreadGUILD->Add_ClanCMD(SW::GuildQueueCommand,m_iSocketIDX,&internal,Get_NAME());
+        return mustRelog?RET_FAILED:true;
+    }
+    case LunaClanMissionWire::RequestPacket:
+    {
+        namespace MW=LunaClanMissionWire;
+        if(pPacket->m_HEADER.m_nSize!=sizeof(t_PACKETHEADER)+sizeof(MW::Request))
+            return false;
+        MW::Request request{};
+        ::CopyMemory(&request,pPacket->m_pDATA+sizeof(t_PACKETHEADER),sizeof(request));
+        if(!MW::ValidRequest(request)) return false;
+        if(!GetClanID()||!m_dwDBID||!g_pThreadGUILD||m_bOfflineVending) return true;
+        const DWORD now=GetTickCount();
+        if(m_dwClanMissionReqAt&&now-m_dwClanMissionReqAt<350) return true;
+        if(m_dwClanMissionToken&&static_cast<std::int32_t>(request.token-m_dwClanMissionToken)<=0) return true;
+        m_dwClanMissionReqAt=now;m_dwClanMissionToken=request.token;
+        // Never allow a client to specify a clan, character, kill or reward.
+        MW::Queued queued{request,GetClanID(),m_dwDBID,MW::Ok,0};
+        bool mustRelog=false;
+        if(request.action==MW::Donate)
+        {
+            // The zone thread owns gameplay inventory, including trade/pickup.
+            // Prevent the backup and mall workers from observing or replacing a half-commit.
+            std::unique_lock<std::mutex> inventorySave(ClanDonationSaveLock(),std::try_to_lock);
+            const auto* def=LunaClanMissions::Definitions().Find(request.missionId);
+            if(!inventorySave.owns_lock()) queued.contributionResult=MW::Busy;
+            else if(!def||def->type==LunaClanMissions::KillMonster)
+                queued.contributionResult=MW::InvalidMission;
+            else if(m_STORE.m_bActive||m_iTradeUserIDX||m_btTradeBIT||m_btWishLogOutMODE||m_btLogOutMODE)
+                queued.contributionResult=MW::Busy;
+            else if(def->type==LunaClanMissions::DonateItems&&
+                (def->targetId%1000<=0||!tagBaseITEM::IsValidITEM(def->targetId/1000,def->targetId%1000)))
+                queued.contributionResult=MW::InvalidMission;
+            else if(!g_pThreadSQL) queued.contributionResult=MW::DatabaseError;
+            else
+            {
+                CInventory planned;
+                ::CopyMemory(&planned,&m_Inventory,sizeof(planned));
+                short weight=m_Battle.m_nWEIGHT;
+                std::vector<int> changed;
+                if(!LunaClanDonationInventory::Plan(planned,def->type,def->targetId,request.amount,
+                    MAX_EQUIP_IDX,INVENTORY_SHOT_ITEM0,weight,changed))
+                    queued.contributionResult=MW::Insufficient;
+                else
+                {
+                    bool completed=false,uncertain=false;
+                    queued.contributionResult=(BYTE)g_pThreadSQL->PersistClanDonation(this,request,
+                        def->type,def->targetId,planned,completed,uncertain);
+                    if(uncertain)
+                    {
+                        m_bClanDonationUncertain=true;
+                        // Refresh the WS cache even if a lost response hides a committed reward.
+                        queued.completed=1;
+                        t_PACKET reconcile{};
+                        reconcile.m_HEADER.m_wType=MW::InternalPacket;
+                        reconcile.m_HEADER.m_nSize=sizeof(t_PACKETHEADER)+sizeof(queued);
+                        ::CopyMemory(reconcile.m_pDATA+sizeof(t_PACKETHEADER),&queued,sizeof(queued));
+                        g_pThreadGUILD->Add_ClanCMD(MW::GuildQueueCommand,m_iSocketIDX,&reconcile,Get_NAME());
+                        // The zone removes this user; normal save preserves SQL inventory/money.
+                        return RET_FAILED;
+                    }
+                    if(queued.contributionResult==MW::Ok)
+                    {
+                        ::CopyMemory(&m_Inventory,&planned,sizeof(planned));
+                        m_Battle.m_nWEIGHT=weight;
+                        queued.completed=completed?1:0;
+                        if(changed.empty()&&!Send_gsv_SET_MONEYONLY(GSV_SET_MONEY_ONLY)) mustRelog=true;
+                        for(size_t base=0;base<changed.size();base+=32)
+                        {
+                            classPACKET* update=Init_gsv_SET_MONEYnINV();
+                            if(!update)
+                            {
+                                // Keep committed state; a relog refreshes the inventory.
+                                mustRelog=true;
+                                break;
+                            }
+                            for(size_t i=base;i<changed.size()&&i<base+32;++i)
+                            {
+                                const int slot=changed[i];
+                                auto& entry=update->m_gsv_SET_MONEYnINV.m_sInvITEM[update->m_gsv_SET_MONEYnINV.m_btItemCNT++];
+                                entry.m_btInvIDX=(BYTE)slot;entry.m_ITEM=m_Inventory.m_ItemLIST[slot];
+                            }
+                            Send_gsv_SET_MONEYnINV(update);
+                        }
+                    }
+                }
+            }
+        }
+        t_PACKET internal{};
+        internal.m_HEADER.m_wType=MW::InternalPacket;
+        internal.m_HEADER.m_nSize=sizeof(t_PACKETHEADER)+sizeof(queued);
+        ::CopyMemory(internal.m_pDATA+sizeof(t_PACKETHEADER),&queued,sizeof(queued));
+        g_pThreadGUILD->Add_ClanCMD(MW::GuildQueueCommand,m_iSocketIDX,&internal,Get_NAME());
+        return mustRelog?RET_FAILED:true;
+    }
+
 #ifdef	__INC_WORLD
 	case CLI_CHATROOM:
 		return g_pChatROOMs->Recv_cli_CHATROOM(this, pPacket);
@@ -10860,6 +11131,32 @@ int classUSER::Proc_ZonePACKET(t_PACKET * pPacket)
 				case CLI_SKILL_LEARN_REQ :
 					return Recv_cli_SKILL_LEARN_REQ ( pPacket->m_cli_SKILL_LEARN_REQ.m_nSkillIDX  );
 		*/
+	case LunaSkillTreeLearn::Request:
+	{
+		if (pPacket->m_HEADER.m_nSize != sizeof(cli_SKILL_LEVELUP_REQ))
+			return false;
+
+		if (pPacket->m_cli_SKILL_LEVELUP_REQ.m_btSkillSLOT !=
+			LunaSkillTreeLearn::Marker)
+			return false;
+
+		if (m_IngSTATUS.IsIgnoreSTATUS() || Get_HP() <= 0)
+			return true;
+
+		short skillID =
+			pPacket->m_cli_SKILL_LEVELUP_REQ.m_nNextLevelSkillIDX;
+
+		if (!LunaSkillTreeLearn::Purchasable(skillID) ||
+			!LunaSkillTreeLearn::Job(skillID, GetCur_JOB()))
+		{
+			Send_gsv_SKILL_LEARN_REPLY(0, true);
+			return true;
+		}
+
+		Send_gsv_SKILL_LEARN_REPLY(skillID, true);
+		return true;
+	}
+
 	case CLI_SKILL_LEVELUP_REQ:
 		return Recv_cli_SKILL_LEVELUP_REQ(pPacket);
 
@@ -11048,126 +11345,192 @@ bool classUSER::Send_wsv_RESULT_CLAN_SET(char* szClanName)
 /**
  * \brief 다인승 탑승 패킷 처리
  */
-bool classUSER::Recv_cli_CART_RIDE(t_PACKET * pPacket)
+bool classUSER::Recv_cli_CART_RIDE(t_PACKET* pPacket)
 {
-	classUSER* pUSER;
+	const WORD owner =
+		pPacket->m_cli_CART_RIDE.m_wOwnerObjIDX;
 
-	switch (pPacket->m_cli_CART_RIDE.m_btType) {
+	const WORD guest =
+		pPacket->m_cli_CART_RIDE.m_wGuestObjIDX;
+
+	auto CanCarryPassenger = [](classUSER* pDriver) -> bool
+		{
+			if (!pDriver ||
+				pDriver->Get_HP() <= 0 ||
+				pDriver->GetCur_RIDE_MODE() != RIDE_MODE_DRIVE ||
+				pDriver->m_iLinkedCartObjIDX)
+			{
+				return false;
+			}
+
+			tagITEM& body =
+				pDriver->m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+
+			const int itemNo = body.GetItemNO();
+
+			return itemNo > 0 &&
+				itemNo < g_PatITEM.m_ItemDATA.m_nDataCnt &&
+				g_PatITEM.m_ItemDATA.m_nColCnt > 39 &&
+				ITEM_TYPE(ITEM_TYPE_RIDE_PART, itemNo) == TUNING_PART_BODY_CART &&
+				PAT_ITEM_SEAT_CNT(itemNo) > 0;
+		};
+
+	switch (pPacket->m_cli_CART_RIDE.m_btType)
+	{
 	case CART_RIDE_REQ:
 	{
-		if (RIDE_MODE_DRIVE != this->GetCur_RIDE_MODE() || this->m_iLinkedCartObjIDX) {
-			// 탑승시에만 & 태우고 있지 않을 경우에만...
-			return true;
-		}
-		else {
-#ifdef __KCHS_BATTLECART__
-			tagITEM* pChair = &this->m_Inventory.m_ItemRIDE[RIDE_PART_ABIL];
-			if (!pChair->GetItemNO() || 1 != PAT_ABILITY_TYPE(pChair->GetItemNO())) {
-				// 탑승시키려면 어빌리티에 의자가 붙어야함.
-				return true;
-			}
-#else
-			return true;
-#endif
-		}
+		if (!CanCarryPassenger(this))
+		{
+			Send_gsv_CUSTOM_MESSAGE(
+				"This Cart cannot carry passengers.",
+				255, 0, 0, 255);
 
-		pUSER = g_pObjMGR->Get_UserOBJ(pPacket->m_cli_CART_RIDE.m_wGuestObjIDX);
-		if (!pUSER) {
-			this->Send_gsv_CART_RIDE(CART_RIDE_GUEST_NOT_FOUND,
-				pPacket->m_cli_CART_RIDE.m_wOwnerObjIDX,
-				pPacket->m_cli_CART_RIDE.m_wGuestObjIDX);
-			return true;
-		}
-		if (pUSER->GetCur_RIDE_MODE()) {
-			// 탑승중인 대상은 못태워~
 			return true;
 		}
 
-		pUSER->Send_gsv_CART_RIDE(CART_RIDE_REQ,
-			pPacket->m_cli_CART_RIDE.m_wOwnerObjIDX,
-			pPacket->m_cli_CART_RIDE.m_wGuestObjIDX);
-		return true;
+		classUSER* pGuest =
+			g_pObjMGR->Get_UserOBJ(guest);
+
+		if (!pGuest || pGuest == this ||
+			pGuest->GetZONE() != GetZONE() ||
+			pGuest->Get_HP() <= 0 ||
+			pGuest->GetCur_RIDE_MODE() ||
+			pGuest->m_iLinkedCartObjIDX ||
+			pGuest->Get_WeightRATE() >= 100 ||
+			pGuest->m_STORE.m_bActive ||
+			Get_DISTANCE(pGuest) >= SKILL_SCOPE(25))
+		{
+			Send_gsv_CUSTOM_MESSAGE(
+				"This player cannot ride with you.",
+				255, 0, 0, 255);
+
+			return true;
+		}
+
+		pGuest->m_iCartInviteOwner = Get_INDEX();
+		pGuest->m_dwCartInviteOwnerDBID = m_dwDBID;
+		pGuest->m_dwCartInviteTick = ::GetTickCount();
+
+		return pGuest->Send_gsv_CART_RIDE(
+			CART_RIDE_REQ,
+			Get_INDEX(),
+			pGuest->Get_INDEX());
 	}
+
 	case CART_RIDE_ACCEPT:
-	{
-		pUSER = g_pObjMGR->Get_UserOBJ(pPacket->m_cli_CART_RIDE.m_wOwnerObjIDX);
-		// 탄데...
-		if (!pUSER) {
-			this->Send_gsv_CART_RIDE(CART_RIDE_OWNER_NOT_FOUND,
-				pPacket->m_cli_CART_RIDE.m_wOwnerObjIDX,
-				pPacket->m_cli_CART_RIDE.m_wGuestObjIDX);
-			return true;
-		}
-
-		if (this->GetCur_RIDE_MODE() || !pUSER->GetCur_RIDE_MODE()) {
-			// 탑승시에만 태우기 가능...
-			return true;
-		}
-		if (this->m_iLinkedCartObjIDX || pUSER->m_iLinkedCartObjIDX) {
-			return true;
-		}
-
-		/// 탑승 상태 변경전에 정지 명령할당
-		this->SetCMD_STOP();
-
-		pUSER->m_btRideMODE = RIDE_MODE_DRIVE;
-		pUSER->m_iLinkedCartObjIDX = this->Get_INDEX();
-		pUSER->m_iLinkedCartUsrIDX = this->m_iSocketIDX;
-
-		this->m_btRideMODE = RIDE_MODE_GUEST;
-		this->m_iLinkedCartObjIDX = pUSER->Get_INDEX();
-		this->m_iLinkedCartUsrIDX = pUSER->m_iSocketIDX;
-
-		pUSER->Send_gsv_CART_RIDE(CART_RIDE_ACCEPT,
-			pPacket->m_cli_CART_RIDE.m_wOwnerObjIDX,
-			pPacket->m_cli_CART_RIDE.m_wGuestObjIDX, true);
-		break;
-	}
 	case CART_RIDE_REFUSE:
 	{
-		pUSER = g_pObjMGR->Get_UserOBJ(pPacket->m_cli_CART_RIDE.m_wOwnerObjIDX);
-		// 안탄데...
-		if (!pUSER) {
-			// 거부 패킷 보낼 케릭이 없네 ?
+		if (guest != Get_INDEX() ||
+			!m_iCartInviteOwner ||
+			m_iCartInviteOwner != owner ||
+			::GetTickCount() - m_dwCartInviteTick >= 30000)
+		{
 			return true;
 		}
-		pUSER->Send_gsv_CART_RIDE(CART_RIDE_REFUSE,
-			pPacket->m_cli_CART_RIDE.m_wOwnerObjIDX,
-			pPacket->m_cli_CART_RIDE.m_wGuestObjIDX, true);
-		break;
+
+		classUSER* pDriver =
+			g_pObjMGR->Get_UserOBJ(owner);
+
+		const DWORD ownerDBID =
+			m_dwCartInviteOwnerDBID;
+
+		m_iCartInviteOwner = 0;
+		m_dwCartInviteOwnerDBID = 0;
+		m_dwCartInviteTick = 0;
+
+		if (!pDriver ||
+			pDriver->m_dwDBID != ownerDBID ||
+			pDriver->GetZONE() != GetZONE())
+		{
+			return true;
+		}
+
+		if (pPacket->m_cli_CART_RIDE.m_btType ==
+			CART_RIDE_REFUSE)
+		{
+			return pDriver->Send_gsv_CART_RIDE(
+				CART_RIDE_REFUSE,
+				pDriver->Get_INDEX(),
+				Get_INDEX());
+		}
+
+		if (!CanCarryPassenger(pDriver) ||
+			Get_HP() <= 0 ||
+			GetCur_RIDE_MODE() ||
+			m_iLinkedCartObjIDX ||
+			Get_WeightRATE() >= 100 ||
+			m_STORE.m_bActive ||
+			Get_DISTANCE(pDriver) >= SKILL_SCOPE(25))
+		{
+			Send_gsv_CUSTOM_MESSAGE(
+				"You can no longer board this Cart.",
+				255, 0, 0, 255);
+
+			return true;
+		}
+
+		// Stop the passenger.
+		SetCMD_STOP();
+
+		// Link driver to passenger.
+		pDriver->m_iLinkedCartObjIDX = Get_INDEX();
+		pDriver->m_iLinkedCartUsrIDX = m_iSocketIDX;
+
+		// Link passenger to driver.
+		m_btRideMODE = RIDE_MODE_GUEST;
+		m_btRideATTR = RIDE_ATTR_CART_SUB;
+		m_iLinkedCartObjIDX = pDriver->Get_INDEX();
+		m_iLinkedCartUsrIDX = pDriver->m_iSocketIDX;
+
+		pDriver->UpdateCartGuest();
+
+		return pDriver->Send_gsv_CART_RIDE(
+			CART_RIDE_ACCEPT,
+			pDriver->Get_INDEX(),
+			Get_INDEX(),
+			true);
 	}
 
-	default:
-		return false;
-	} // switch( pPacket->m_cli_CART_RIDE.m_btType )
+	case CART_RIDE_LEAVE:
+	{
+		if (GetCur_RIDE_MODE() != RIDE_MODE_GUEST)
+			return true;
 
-	return true;
+		return SetCMD_TOGGLE(TOGGLE_TYPE_DRIVE, true);
+	}
+	}
+
+	return false;
 }
 
 /**
  *
  *
  */
-bool classUSER::Send_gsv_CART_RIDE(BYTE btType, WORD wSourObjIdx, WORD wDestObjIdx, bool bSendToSector)
+bool classUSER::Send_gsv_CART_RIDE(
+	BYTE btType,
+	WORD wSourObjIdx,
+	WORD wDestObjIdx,
+	bool bSendToSector)
 {
-	/*classPACKET *pCPacket = Packet_AllocNLock ();
-	if ( !pCPacket )
+	classPACKET* pCPacket = Packet_AllocNLock();
+
+	if (!pCPacket)
 		return false;
 
 	pCPacket->m_HEADER.m_wType = GSV_CART_RIDE;
-	pCPacket->m_HEADER.m_nSize = sizeof( gsv_CART_RIDE );
+	pCPacket->m_HEADER.m_nSize = sizeof(gsv_CART_RIDE);
 
 	pCPacket->m_gsv_CART_RIDE.m_btType = btType;
 	pCPacket->m_gsv_CART_RIDE.m_wOwnerObjIDX = wSourObjIdx;
 	pCPacket->m_gsv_CART_RIDE.m_wGuestObjIDX = wDestObjIdx;
 
-	if ( bSendToSector )
-		this->GetZONE()->SendPacketToSectors( this, pCPacket );
+	if (bSendToSector)
+		this->GetZONE()->SendPacketToSectors(this, pCPacket);
 	else
-		this->SendPacket( pCPacket );
+		this->SendPacket(pCPacket);
 
-	Packet_ReleaseNUnlock( pCPacket );
-	*/
+	Packet_ReleaseNUnlock(pCPacket);
 
 	return true;
 }
@@ -11441,7 +11804,49 @@ int	 classUSER::Proc(void)
 	}
 
 	m_csRecvQ.Unlock();
-
+    // Refresh stats even when the Clan window is closed. Apply only on the owning zone thread.
+    if(this->GetZONE())
+    {
+        namespace SW=LunaClanStatSkillWire;
+        const DWORD now=GetTickCount(),clan=GetClanID();
+        if(clan!=m_dwClanStatRateClan||!m_dwClanStatRateCheck||now-m_dwClanStatRateCheck>=1000)
+        {
+            m_dwClanStatRateCheck=now;
+            if(clan&&g_pThreadGUILD&&LunaClanStatRateCache::Request(clan,now))
+            {
+                SW::Queued refresh{};refresh.request.action=SW::Refresh;refresh.clanId=clan;
+                t_PACKET packet{};packet.m_HEADER.m_wType=SW::InternalPacket;
+                packet.m_HEADER.m_nSize=sizeof(t_PACKETHEADER)+sizeof(refresh);
+                ::CopyMemory(packet.m_pDATA+sizeof(t_PACKETHEADER),&refresh,sizeof(refresh));
+                if(!g_pThreadGUILD->Add_ClanCMD(SW::GuildQueueCommand,m_iSocketIDX,&packet,Get_NAME()))
+                    LunaClanStatRateCache::Publish(clan,now,{},false);
+            }
+            const auto rates=LunaClanStatRateCache::Read(clan,now);
+            const bool changed=SetClanStatRates(rates);
+            if(changed)
+            {
+                UpdateAbility();
+                bool clamped=false;
+                if(Get_HP()>GetCur_MaxHP()){Set_HP(GetCur_MaxHP());clamped=true;}
+                if(Get_MP()>GetCur_MaxMP()){Set_MP(GetCur_MaxMP());clamped=true;}
+                if(clamped)Send_gsv_SET_HPnMP(3);
+                Send_gsv_SPEED_CHANGED(false);
+            }
+            if(changed||clan!=m_dwClanStatRateClan||!m_dwClanStatRatePush||now-m_dwClanStatRatePush>=10000)
+            {
+                auto* response=Packet_AllocNLock();
+                if(response)
+                {
+                    SW::BonusUpdate bonus{clan,rates};
+                    response->m_HEADER.m_wType=SW::BonusPacket;
+                    response->m_HEADER.m_nSize=sizeof(t_PACKETHEADER)+sizeof(bonus);
+                    ::CopyMemory(response->m_pDATA+sizeof(t_PACKETHEADER),&bonus,sizeof(bonus));
+                    SendPacket(response);Packet_ReleaseNUnlock(response);
+                    m_dwClanStatRatePush=now;m_dwClanStatRateClan=clan;
+                }
+            }
+        }
+    }
 	// Periodically evaluate achievement conditions on the GameServer.
 	// The server remains authoritative; the client only displays results.
 	if (this->GetZONE() != NULL)

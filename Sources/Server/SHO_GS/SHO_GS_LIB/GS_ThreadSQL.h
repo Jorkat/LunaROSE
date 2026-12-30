@@ -6,6 +6,10 @@
 #ifndef	__GS_THREADSQL_H
 #define	__GS_THREADSQL_H
 #include "CSqlTHREAD.h"
+#include "../../../Common/LunaClanMissionProtocol.h"
+#include "../../../Common/LunaClanStatSkillWire.h"
+class classODBC;
+class CInventory;
 //-------------------------------------------------------------------------------------------------
 
 #pragma pack (push, 1)
@@ -101,6 +105,7 @@ class GS_CThreadSQL : public CSqlTHREAD
 private:
 	bool __fastcall ConvertBasicETC ();
 	bool	m_bWaiting;
+    classODBC* m_pClanDonationSQL=nullptr;
 
 private:
 	CCriticalSection			m_csUserLIST;
@@ -194,6 +199,12 @@ public :
 	int  WaitUserCNT()		{	return m_AddUserLIST.GetNodeCount();	}
 
 	bool UpdateUserRECORD (classUSER *pUSER);
+    bool InitClanDonationSQL(const char* dsn,const char* user,const char* password);
+    // Caller holds ClanDonationSaveLock and is the owning zone thread.
+    int PersistClanDonation(classUSER* user,const LunaClanMissionWire::Request& request,
+        int type,int target,const CInventory& planned,bool& completed,bool& uncertain);
+    int PersistClanStatDonation(classUSER* user,const LunaClanStatSkillWire::Request& request,
+        int next,int goal,const CInventory& planned,bool& uncertain);
 } ;
 extern GS_CThreadSQL *g_pThreadSQL;
 

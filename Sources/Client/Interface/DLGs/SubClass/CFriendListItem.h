@@ -15,6 +15,8 @@ public:
 	virtual void Draw();
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
 	virtual void SetSelected();
+    void Activate();
+
 	
 	void	SetStatus( BYTE btStatus );
 	

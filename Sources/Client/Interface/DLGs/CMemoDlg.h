@@ -1,6 +1,7 @@
 #ifndef _MemoDlg_
 #define _MemoDlg_
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlMessengerState.h"
 /**
 * 오프라인인 친구에게 메모보내기용 다이얼로그
 *
@@ -10,6 +11,10 @@
 class CMemoDlg : public CTDialog
 {
 public:
+    virtual void Update(POINT mouse);
+    virtual void Show();
+    virtual void Hide();
+
 	CMemoDlg( int iDlgType );
 	virtual ~CMemoDlg(void);
 	
@@ -30,5 +35,9 @@ private:
 	};
 
 	std::string	m_strName;
+private:
+    LunaRmlMessenger::State m_messenger;
+    LunaRmlMessenger::Data RmlData();
+    void RmlAction(int action);
 };
 #endif

@@ -16,6 +16,7 @@ private:
 	HNODE					m_ShopTitleBox;
 	int						m_iShopTitleBoxWidth;
 	int						m_iShopTitleBoxHeight;
+	bool						m_bModernShopTitle;
 
 public:
 	CPersonalStoreManager(void);

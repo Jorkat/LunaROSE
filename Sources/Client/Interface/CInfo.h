@@ -48,6 +48,7 @@ public:
 	CInfo(void);
 	~CInfo(void);
 	void Draw();
+	void DrawTooltip();
 	void DrawLineImage( int x, int y, int iWidth );
 	void Clear();
 	void SetPosition( POINT pt );
@@ -62,6 +63,11 @@ public:
 		bool bColorLabel = true
 	);
 	void AddString( CTString& TString );
+	// Description paragraphs are resolved at final tooltip width.
+	void AddDescription(const char* text,
+		DWORD color = D3DCOLOR_ARGB(255, 255, 255, 255),
+		HNODE hFont = g_GameDATA.m_hFONT[FONT_NORMAL],
+		bool separate = false, bool colorLabels = false);
 	bool IsEmpty();
 
 	void AddSplitString(
@@ -87,6 +93,18 @@ public:
 
 protected:
 	void AdjustPosition();
+	void ResolveDescriptions();
+
+	struct PendingDescription
+	{
+		std::size_t insertAt;
+		std::string text;
+		DWORD color;
+		HNODE font;
+		bool separate;
+		bool colorLabels;
+	};
+	std::vector<PendingDescription> m_pendingDescriptions;
 
 protected:
 //	CJStringParser	m_Title;

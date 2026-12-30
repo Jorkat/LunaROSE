@@ -9,12 +9,15 @@
 
 #include "../../Game.h"
 #include "../it_mgr.h"
+#include "../../CApplication.h"
+#include "../RmlUi/LunaRmlNumberInput.h"
 
 CNumberInputDlg::CNumberInputDlg(void)
 {
 	m_iLastInputNumber	= 0;
 	m_iMaxNumber		= -1;
 	m_pCmd				= NULL;
+	m_pCommandParam = NULL;
 }
 
 CNumberInputDlg::~CNumberInputDlg(void)
@@ -24,6 +27,8 @@ CNumberInputDlg::~CNumberInputDlg(void)
 unsigned int CNumberInputDlg::Process( UINT uiMsg,WPARAM wParam,LPARAM lParam )
 {
 	if( !IsVision() ) return 0;
+	if (m_rmlActive && (!LunaRmlDx9::IsReady() || !LunaRmlNumberInput::Fits(::getScreenWidth(), ::getScreenHeight())))
+		RestoreRmlLayout();
 
 	if( uiMsg == WM_KEYDOWN && wParam == VK_RETURN )
 	{
@@ -61,6 +66,13 @@ unsigned int CNumberInputDlg::Process( UINT uiMsg,WPARAM wParam,LPARAM lParam )
 void CNumberInputDlg::Update( POINT ptMouse )
 {
 	if( !IsVision() ) return;
+	if (m_rmlActive)
+	{
+		if (!LunaRmlDx9::IsReady() || !LunaRmlNumberInput::Fits(::getScreenWidth(), ::getScreenHeight()))
+			RestoreRmlLayout();
+		else
+			FitRmlWindow();
+	}
 	CTDialog::Update( ptMouse );
 
 }
@@ -130,7 +142,7 @@ void CNumberInputDlg::DeleteOneChar()
 		pEditBox->delete_one_char(1);
 	}
 }
-void CNumberInputDlg::AppendText( char* szText )
+void CNumberInputDlg::AppendText( const char* szText )
 {
 	if( szText == NULL )
 		return;
@@ -149,40 +161,25 @@ __int64 CNumberInputDlg::GetNumberFromEditBox()
 	if( pCtrl && pCtrl->GetControlType() == CTRL_EDITBOX )
 	{
 		CTEditBox* pEditBox = (CTEditBox*)pCtrl;
-		char szText[255] = {0}; 
-		char* pszText = pEditBox->get_text(); 
-		if( pszText == NULL )
-			return 0;
-
-
-		int iSize = 0;
-		if( sizeof( szText ) <= strlen( pszText ) )
-			iSize = sizeof( szText ) - 1;
-		else
-			iSize = strlen( pszText );
-
-		strncpy( szText, pszText ,iSize);
-		
-		__int64 iRet = _atoi64( szText );
-
-		///맥스 제한이 걸렸고 입력값이 맥스보다 클경우
-		if( m_iMaxNumber >= 0 && m_iMaxNumber < iRet )
-			iRet = m_iMaxNumber;
-	
-		return iRet;
+		return LunaRmlNumberInput::ParseAmount(pEditBox->get_text(), m_iMaxNumber);
 	}
 	return 0;
 }
 void CNumberInputDlg::Show()
 {
 	CTDialog::Show();
+	LunaRmlNumberInput::View view;
+	if (LunaRmlNumberInput::Ensure(::getScreenWidth(), ::getScreenHeight(), view))
+		ApplyRmlLayout();
+	else
+		RestoreRmlLayout();
 	SetFocusEditBox();
 }
 
 void CNumberInputDlg::SetFocusEditBox()
 {
 	CWinCtrl* pCtrl = Find( IID_EDITBOX );
-	if( pCtrl->GetControlType() != CTRL_EDITBOX )
+	if( !pCtrl || pCtrl->GetControlType() != CTRL_EDITBOX )
 		return;
 
 	pCtrl->SetFocus( true );
@@ -221,5 +218,134 @@ void CNumberInputDlg::SetCommand( CTCmdNumberInput* pCmd, CTObject* pObj )
 void CNumberInputDlg::Hide()
 {
 	CTDialog::Hide();
+	RestoreRmlLayout();
 	ClearCommand();
+}
+    
+bool CNumberInputDlg::ApplyRmlLayout()
+{
+    using namespace LunaRmlNumberInput;
+    if (m_rmlActive)
+    {
+        FitRmlWindow();
+        return true;
+    }
+
+    // Validate all native controls before changing anything.
+    CWinCtrl* controls[KeyCount+1] = {};
+    controls[0] = Find(IID_EDITBOX);
+    if (!controls[0] || controls[0]->GetControlType() != CTRL_EDITBOX)
+        return false;
+    for (int i = 0; i < KeyCount; ++i)
+    {
+        controls[i+1] = Find(Keys[i].id);
+        if (!controls[i+1] || controls[i+1]->GetControlType() != CTRL_BUTTON)
+            return false;
+    }
+
+    m_rmlOldWidth = GetWidth();
+    m_rmlOldHeight = GetHeight();
+    POINT parentOffset = GetOffset();
+    // CTDialog moves its children relative to its parent origin, not to
+    // the dialog's own offset. Include that offset in each control.
+    for (int i = 0; i <= KeyCount; ++i)
+    {
+        CWinCtrl* ctrl = controls[i];
+        m_rmlOriginal[i].offset = ctrl->GetOffset();
+        m_rmlOriginal[i].width = ctrl->GetWidth();
+        m_rmlOriginal[i].height = ctrl->GetHeight();
+        const Box box = i == 0 ? Edit : Keys[i-1].rect;
+        ctrl->SetOffset(parentOffset.x + box.x, parentOffset.y + box.y);
+        ctrl->SetWidth(box.w);
+        ctrl->SetHeight(box.h);
+        if (i != 0)
+            static_cast<CTButton*>(ctrl)->SetButtonState(CTButton::BS_NORMAL);
+    }
+    SetWidth(Width);
+    SetHeight(Height);
+    m_rmlActive = true;
+    FitRmlWindow();
+    return true;
+}
+
+void CNumberInputDlg::FitRmlWindow()
+{
+    using namespace LunaRmlNumberInput;
+    POINT pos = GetPosition();
+    const POINT offset = GetOffset();
+    const int sw = ::getScreenWidth(), sh = ::getScreenHeight();
+    if (!Fits(sw,sh)) return;
+
+    if (pos.x < 0) pos.x = 0;
+    if (pos.y < 0) pos.y = 0;
+    if (pos.x > sw - Width) pos.x = sw - Width;
+    if (pos.y > sh - Height) pos.y = sh - Height;
+    POINT parent = {pos.x-offset.x,pos.y-offset.y};
+    CTDialog::MoveWindow(parent);
+}
+
+void CNumberInputDlg::RestoreRmlLayout()
+{
+    using namespace LunaRmlNumberInput;
+    if (!m_rmlActive) return;
+    for (int i = 0; i <= KeyCount; ++i)
+    {
+        CWinCtrl* ctrl = Find(i == 0 ? IID_EDITBOX : Keys[i-1].id);
+        if (!ctrl) continue;
+        ctrl->SetOffset(m_rmlOriginal[i].offset);
+        ctrl->SetWidth(m_rmlOriginal[i].width);
+        ctrl->SetHeight(m_rmlOriginal[i].height);
+        if (i != 0 && ctrl->GetControlType() == CTRL_BUTTON)
+            static_cast<CTButton*>(ctrl)->SetButtonState(CTButton::BS_NORMAL);
+    }
+    const POINT pos = GetPosition(), offset = GetOffset();
+    SetWidth(m_rmlOldWidth);
+    SetHeight(m_rmlOldHeight);
+    POINT parent = {pos.x-offset.x,pos.y-offset.y};
+    CTDialog::MoveWindow(parent);
+    m_rmlActive = false;
+}
+
+bool CNumberInputDlg::DrawRmlNumberInput()
+{
+    using namespace LunaRmlNumberInput;
+    const int sw = ::getScreenWidth(), sh = ::getScreenHeight();
+    View view;
+    if (!Ensure(sw,sh,view) || !ApplyRmlLayout())
+    {
+        RestoreRmlLayout();
+        return false;
+    }
+    const POINT pos = GetPosition();
+    Px(view.Get("panel"),"left",pos.x);
+    Px(view.Get("panel"),"top",pos.y);
+
+    CWinCtrl* edit = Find(IID_EDITBOX);
+    Place(view.Get("amount_field"), InputFrame);
+    view.Get("amount_field")->SetClass("is-focused",edit->IsFocus());
+    for (const Key& key : Keys)
+    {
+        CTButton* button = static_cast<CTButton*>(Find(key.id));
+        const int state = button->GetButtonState();
+        Button(view.Get(key.element),key,
+            state == CTButton::BS_MOUSEOVER, state == CTButton::BS_CLICKED,
+            button->IsEnable() && (key.id != IID_BTN_MAX || m_iMaxNumber >= 0));
+    }
+    // Use the active engine scene. Only flush the sprite batch; do not
+    // begin or end another scene or sprite pass.
+    if (!::flushSprite() || !LunaRmlDx9::RenderContext(view.context,sw,sh))
+    {
+        RestoreRmlLayout();
+        return false;
+    }
+    // The original edit control remains responsible for text, caret,
+    // keyboard input, input limits and focus.
+    edit->Draw();
+    return true;
+}
+
+void CNumberInputDlg::Draw()
+{
+    if (!IsVision()) return;
+    if (!DrawRmlNumberInput()) CTDialog::Draw();
 }

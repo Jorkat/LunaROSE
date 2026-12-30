@@ -38,6 +38,8 @@
 
 #define	PAT_ITEM_MOV_SPD(I)					g_PatITEM.GetValue(I, 33)
 
+#define PAT_MOUNT_SCALE(I)					g_PatITEM.GetValue(I, 34)
+
 #define PAT_ITEM_ATK_RANGE(I)				g_PatITEM.GetValue(I, 35)
 #define	PAT_ITEM_ATK_POW(I)					g_PatITEM.GetValue(I, 36)
 #define	PAT_ITEM_ATK_SPD(I)					g_PatITEM.GetValue(I, 37)
@@ -58,7 +60,7 @@
 #define PAT_RIDE_EFFECT(I)					g_PatITEM.GetValue(I, 42)
 #define PAT_RIDE_SOUND(I)					g_PatITEM.GetValue(I, 43)
 #define PAT_GETOFF_EFFECT(I)				g_PatITEM.GetValue(I, 44)
-#define PAT_GETOFF_SOUND(I)					g_PatITEM.GetValue(I, 45)
+#define PAT_ITEM_PREFIX(I)					g_PatITEM.GetValue(I, 45)
 #define PAT_DEAD_EFFECT(I)					g_PatITEM.GetValue(I, 46)
 #define PAT_DEAD_SOUND(I)					g_PatITEM.GetValue(I, 47)
 #define PAT_STOP_SOUND(I)					g_PatITEM.GetValue(I, 48)		// 정지시 효과음
@@ -87,8 +89,9 @@
 #define PAT_ITEM_ATTACHED_EFFECT(I,T)		g_PatITEM.GetValue(I, 56 + T)		// 이동시 효과음
 
 #define PAT_ITEM_CART_GAUAGE(I)				g_PatITEM.GetValue(I, 67)			// 카트 게이지
-#define PAT_ITEM_EQUIP_REQUIRE_CLASS(I)		g_PatITEM.GetValue(I, 68)			// 장착/사용가능 직업군
-#define PAT_ITEM_ABILITY_TYPE(I)			g_PatITEM.GetValue(I, 70)			// 어빌리티 구분.
+#define PAT_MORPH_L_WEAPON(I)				g_PatITEM.GetValue(I, 68)
+#define PAT_MORPH_R_WEAPON(I)				g_PatITEM.GetValue(I, 69)
+#define PAT_MOUNT_HIDE_PLAYER(I)			g_PatITEM.GetValue(I, 70)
 
 class CPatITEM
 {
@@ -106,9 +109,14 @@ public :
 	/// icarus:  : 2004. 6. 3 기준가격의 범위 초과 입력으로 short => int로 변환
 	int GetValue(WORD wLine, WORD wCol)
 	{
-		_ASSERT( wLine < m_ItemDATA.m_nDataCnt );
+		if (!m_ItemDATA.m_ppDATA ||
+			wLine >= m_ItemDATA.m_nDataCnt ||
+			wCol >= m_ItemDATA.m_nColCnt)
+		{
+			return 0;
+		}
 
-		return m_ItemDATA.m_ppDATA[ wLine ][ wCol ];
+		return m_ItemDATA.m_ppDATA[wLine][wCol];
 	}
 } ;
 extern CPatITEM	g_PatITEM;

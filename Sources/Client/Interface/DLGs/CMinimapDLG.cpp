@@ -33,6 +33,8 @@
 
 #include "AvatarInfoDlg.h"
 
+#include "../RmlUi/LunaRmlMinimap.h"
+
 #define AVATA_POS_INFO_X			110
 #define AVATA_POS_INFO_Y			198
 
@@ -293,6 +295,16 @@ void CMinimapDLG::Draw()
 		
 	}
 
+	LunaRmlMinimap::Draw(
+		*this,
+		m_bExpand,
+		m_bMinimize,
+		m_hMiniMap && m_hArrow,
+		m_zonename.get_string(),
+		g_pAVATAR ? (int)g_pAVATAR->Get_CurPOS().x / 100 : 0,
+		g_pAVATAR ? (int)g_pAVATAR->Get_CurPOS().y / 100 : 0,
+		c_iCaptionHeight
+	);
 
 }
 void CMinimapDLG::DrawCoordinatesIndicator()

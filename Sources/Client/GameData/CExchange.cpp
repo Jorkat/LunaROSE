@@ -10,10 +10,14 @@
 //#include "../gamecommon/citempat.h"
 #include "../gamecommon/item.h"
 #include "Event/CTEventItem.h"
+#include "../Object.h"
 
 CExchange::CExchange(void)
 {
 	m_bExchange = false;
+    m_bReadyMe=m_bReadyOther=false;
+    m_i64MyTradeMoney=m_i64OtherTradeMoney=0;
+    m_wOtherServerObjectIdx=0;
 	for( int iSlot = 0; iSlot < TOTAL_EXCHANGE_INVENTORY; ++iSlot )
 	{
 		m_MyItems[iSlot] = NULL;
@@ -58,14 +62,26 @@ __int64 CExchange::GetOtherTradeMoney()
 	return m_i64OtherTradeMoney;
 }
 
-void CExchange::SetReadyMe( bool bReady )
+void CExchange::SetReadyMe(bool ready)
 {
-	m_bReadyMe = bReady;
+    if(m_bReadyMe==ready)return;
+    m_bReadyMe=ready;++m_tradeRevision;
+    m_pEventExchange->SetID(CTEventExchange::EID_CHANGE_READYME);
+    SetChanged();NotifyObservers(m_pEventExchange);
+}
+
+void CExchange::RequestReady(bool ready)
+{
+    if(!IsExchange()||IsReadyMe()==ready)return;
+    SendTradePacket(ready?RESULT_TRADE_CHECK_READY:RESULT_TRADE_UNCHECK_READY);
+    SetReadyMe(ready);
 }
 
 void CExchange::SetReadyOther( bool bReady )
 {
-	m_bReadyOther = bReady;
+	if(!IsExchange()||m_bReadyOther==bReady)return;
+    m_bReadyOther = bReady;
+    ++m_tradeRevision;
 	m_pEventExchange->SetID( CTEventExchange::EID_CHANGE_READYOTHER );
 	m_pEventExchange->SetReadyOther( bReady );
 	SetChanged();
@@ -92,6 +108,7 @@ bool CExchange::IsReadyAll()
 /////////////////////////////////////////////////////////////////
 void CExchange::Clear()
 {
+    ++m_tradeRevision;
 	m_bReadyMe		= false;
 	m_bReadyOther	= false;
 	m_i64MyTradeMoney	= 0;
@@ -128,6 +145,7 @@ void CExchange::Clear()
 void CExchange::StartExchange( WORD wServerObjectIdx, const char* pszName )
 {
 	m_bExchange = true;
+    ++m_tradeSession;
 	assert( pszName );
 	m_wOtherServerObjectIdx = wServerObjectIdx;
 	m_strTargetAvatarName = pszName;
@@ -212,16 +230,23 @@ int CExchange::GetCountTradeItem(t_InvTYPE InvenType )
 //	return false;
 //}
 
-void CExchange::SetMyTradeMoney( __int64 i64Money )
+void CExchange::SetMyTradeMoney(__int64 amount)
 {
-	m_i64MyTradeMoney = i64Money;
-	g_pNet->Send_cli_TRADE_P2P_ITEM( TRADE_MONEY_SLOT_NO, 0, (DWORD)i64Money );
+    if(!IsExchange()||IsReadyMe()||!g_pAVATAR)return;
+    if(amount<0)amount=0;
+    if(amount>MoneyLimit())amount=MoneyLimit();
+    const __int64 balance=g_pAVATAR->Get_MONEY();
+    if(amount>balance)amount=balance>0?balance:0;
+    if(amount==m_i64MyTradeMoney)return;
+    m_i64MyTradeMoney=amount;++m_tradeRevision;
+    g_pNet->Send_cli_TRADE_P2P_ITEM(TRADE_MONEY_SLOT_NO,0,(DWORD)amount);
 }
 
 void CExchange::AddMyItem( CItem* pItem, int iQuantity )
 {
-	assert( pItem );
-	
+	if(!pItem||!IsExchange()||iQuantity<=0)return;
+    assert(pItem);
+
 	tagITEM& Item = pItem->GetItem();
 
 	if( !Item.IsEnableExchange() )
@@ -253,6 +278,7 @@ void CExchange::AddMyItem( CItem* pItem, int iQuantity )
 			m_pEventExchange->SetSlotIndex( iSlot );
 			
 			m_MyItems[iSlot] = pFragmentItem;
+            ++m_tradeRevision;
 
 			SetChanged();
 			NotifyObservers( m_pEventExchange );
@@ -320,6 +346,8 @@ void CExchange::RemoveMyItemBySlotIndex( int iSlotIndex , bool bSendPacket )
 		return;
 	}
 	
+    if(bSendPacket&&IsReadyMe())RequestReady(false);
+    ++m_tradeRevision;
 	m_pEventExchange->SetID( CTEventExchange::EID_REMOVE_MYITEM );
 	m_pEventExchange->SetSlotIndex( iSlotIndex );
 
@@ -333,78 +361,46 @@ void CExchange::RemoveMyItemBySlotIndex( int iSlotIndex , bool bSendPacket )
 	m_MyItems[iSlotIndex] = NULL;
 }
 
-bool CExchange::UpdateOtherItem( int iIndex, tagITEM& item )
+bool CExchange::UpdateOtherItem(int index,tagITEM& item)
 {
-	if( iIndex < 0 || iIndex >= MAX_TRADE_ITEM_SLOT )
-		return false;
+    if(!IsExchange()||index<0||index>=MAX_TRADE_ITEM_SLOT)return false;
+    if(index!=TRADE_MONEY_SLOT_NO&&index>=TOTAL_EXCHANGE_INVENTORY)return false;
 
-	if( iIndex == TRADE_MONEY_SLOT_NO )//돈
-	{
-		if( item.GetTYPE() == 0 )
-			m_i64OtherTradeMoney = 0;
-		else
-			m_i64OtherTradeMoney = item.GetMoney();
-	}
-	else
-	{
-		if( item.GetTYPE() == 0 )
-		{
-			///삭제
-			if( m_OtherItems[ iIndex ] )
-			{
-				///UI에게 알린다
-				m_pEventExchange->SetID( CTEventExchange::EID_REMOVE_OTHERITEM );
-				m_pEventExchange->SetSlotIndex( iIndex );
-				SetChanged();
-				NotifyObservers( m_pEventExchange );
+    // A changed incoming offer requires a fresh review from us.
+    // The existing protocol clears our ready and the partner's final bit.
+    ++m_tradeRevision;
+    if(IsReadyMe())RequestReady(false);
 
-				delete m_OtherItems[iIndex];
-				m_OtherItems[iIndex] = NULL;
-			}
-			else
-			{
-				assert( m_OtherItems[ iIndex ] && "없는 아이템을 빼려고 합니다 @CExchange::UpdateOtherItem " );
-			}
-		}
-		else
-		{
-			if( m_OtherItems[ iIndex ] )
-			{
-				assert( m_OtherItems[ iIndex ] && "비어 있지 않은 슬롯에 아이템을 넣으려고 합니다 @CExchange::UpdateOtherItem " );
-			}
-			else
-			{
-				CItem*	pItem = new CItem;
-				pItem->SetItem( item );
-				pItem->SetIndex( iIndex );
-
-				m_OtherItems[ iIndex ] = pItem;
-				///UI에게 알린다.
-				m_pEventExchange->SetID( CTEventExchange::EID_ADD_OTHERITEM );
-				m_pEventExchange->SetItem( pItem );
-				m_pEventExchange->SetSlotIndex( iIndex );
-
-				SetChanged();
-				NotifyObservers( m_pEventExchange );
-
-				///만약 상대방이 올린 품목의 갯수 - 내가 올린 품목의 갯수가 현재 인벤토리의 빈 슬롯갯수보다 클경우
-				///상대방에게 내 인벤이 꽉찼다고 알려주고 이미 올린것을 빼라고 한다.
-//				if( !(CExchange::GetInstance().IsEnoughEmptyInvenSlots( item )) )
-
-				std::list< tagITEM > appendItems;
-				appendItems.push_back( item );
-
-				if( g_pAVATAR && g_pAVATAR->IsInventoryFull( appendItems ) )
-				{	
-					SendTradePacket( RESULT_TRADE_OUT_OF_INV,iIndex );
-					g_itMGR.OpenMsgBox(STR_NOT_ENOUGH_INVENTORY_SPACE);
-				}
-			}
-		}
-	}
-	///SetOtherReadyState( false ); 흠 이걸 해주어야 하나 ??????
-	return true;
+    if(index==TRADE_MONEY_SLOT_NO)
+    {
+        m_i64OtherTradeMoney=item.GetTYPE()==0?0:item.GetMoney();
+        return true;
+    }
+    // Replacement is handled explicitly so the displayed item can never
+    // remain stale if an updated offer is received for an occupied slot.
+    if(m_OtherItems[index])
+    {
+        m_pEventExchange->SetID(CTEventExchange::EID_REMOVE_OTHERITEM);
+        m_pEventExchange->SetSlotIndex(index);
+        SetChanged();NotifyObservers(m_pEventExchange);
+        delete m_OtherItems[index];m_OtherItems[index]=nullptr;
+    }
+    if(item.GetTYPE()==0)return true;
+    CItem* output=new CItem;
+    output->SetItem(item);output->SetIndex(index);
+    m_OtherItems[index]=output;
+    m_pEventExchange->SetID(CTEventExchange::EID_ADD_OTHERITEM);
+    m_pEventExchange->SetItem(output);m_pEventExchange->SetSlotIndex(index);
+    SetChanged();NotifyObservers(m_pEventExchange);
+    std::list<tagITEM> appendItems;appendItems.push_back(item);
+    if(g_pAVATAR&&g_pAVATAR->IsInventoryFull(appendItems))
+    {
+        SendTradePacket(RESULT_TRADE_OUT_OF_INV,index);
+        g_itMGR.OpenMsgBox(STR_NOT_ENOUGH_INVENTORY_SPACE);
+    }
+    return true;
 }
+
 //
 //CItem* CExchange::CreateItem( tagITEM& Item )
 //{
@@ -471,7 +467,7 @@ void CExchange::Update( CObservable* pObservable, CTObject* pObj )
 					if( m_MyItems[i] && m_MyItems[i]->GetIndex() == iIndex )
 					{
 						if( pItem->GetQuantity() < m_MyItems[i]->GetQuantity() )
-							RemoveMyItemBySlotIndex( i );
+                            RemoveMyItemBySlotIndex(i,!IsReadyMe());
 						return;
 					}
 				}

@@ -39,6 +39,8 @@ public:
 
 	
 	void	SendSelectAvataReq();
+	bool RmlWaiting() const { return m_bWaitServerReply; }
+	void RmlAction(unsigned int controlID);
 	void	RecvAvataList( t_PACKET* recvPacket );
 
 	void	RefreshCharacterSlots();

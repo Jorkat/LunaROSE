@@ -20,6 +20,8 @@ public   :
 	virtual	~CSendPACKET();
 
 	void Send_cli_HEADER (WORD wType, bool bSendToWorld );
+	void Send_cli_CLAN_STAT_SKILL(BYTE action,DWORD token,int root,int page,int row=0,__int64 amount=0);
+	void Send_cli_CLAN_MISSION(BYTE action,DWORD token,int missionId,__int64 amount=0,__int64 cycleId=0);
 
 	void Send_cli_LOGIN_REQ (char *szAccount, char *szPassword, bool bEncode );
 	void Send_cli_LOGOUT_REQ ();

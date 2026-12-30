@@ -54,6 +54,7 @@ public:
 	virtual void Update( POINT ptMouse );
 	virtual void Draw();
 	virtual void Show();
+	virtual void Hide();
 	virtual unsigned int Process(UINT uiMsg,WPARAM wParam,LPARAM lParam);
 
 
@@ -173,5 +174,35 @@ protected:
 	AdapterInformation*				m_pAdptInfo;				/// 비디오 드라이버 정보
 	std::vector<SupportedScreen>	m_SupportedScreens;			/// 클라이언트 하드웨어가 지원하는 해상도들 
 	std::vector< SupportedAntiAlising >				m_SupportedAntiAlising;		/// AntiAlising
+
+private:
+    bool m_rmlActive=false, m_rmlApplying=false;
+    int m_oldWidth=0,m_oldHeight=0,m_rmlPage=0,m_rmlDrop=0,m_rmlDropOffset=0;
+    int m_rmlHover=0,m_rmlPressed=0,m_rmlWheel=0;
+    POINT m_rmlDrag={0,0};
+    CWinCtrl* OptionControl(int tab,int id,int type);
+    int OptionList(int tab,int id);
+    int OptionCombo(int id);
+    int OptionRadio(int tab,int id);
+    bool OptionCheck(int tab,int id);
+    void OptionSetRadio(int tab,int id,int button);
+    void OptionSetCheck(int tab,int id,bool value);
+    void OptionSetSlider(int tab,int id,int value);
+    bool RmlModelValid();
+    void RmlMove(int x,int y);
+    bool RmlApply();
+    void RmlRestore();
+    int RmlDropCount(int action);
+    int RmlDropSelected(int action);
+    std::string RmlDropLabel(int action,int index);
+    void RmlSelect(int action,int index);
+    int RmlCommunityRadio(int index);
+    int RmlCommunityButton(int index,bool accept);
+    bool RmlSelected(int action);
+    void RmlSlider(int action,int x);
+    void RmlAction(int action);
+    bool RmlDraw();
+    unsigned RmlProcess(UINT msg,WPARAM wp,LPARAM lp);
+    void RmlUpdate(POINT mouse);
 };
 #endif

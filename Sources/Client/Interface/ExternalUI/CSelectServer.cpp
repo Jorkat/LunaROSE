@@ -14,12 +14,15 @@
 #include "../../Debug.h"
 #include "TListBox.h"
 #include "TMsgBox.h"
+#include "../RmlUi/LunaRmlServerSelect.h"
 
 CSelectServer::CSelectServer()
 {
 	m_ServerInfoList.clear();;
 	m_Channels.clear();;
 	m_bWaitServerReply = false;
+	m_rmlWorldID = 0;
+	m_rmlChannelNo = 0;
 }
 
 CSelectServer::~CSelectServer()
@@ -40,7 +43,7 @@ void CSelectServer::SetEUIObserver( CExternalUIManager* pObserver )
 UINT CSelectServer::Process( UINT uiMsg,WPARAM wParam,LPARAM lParam )
 {
 	UINT Ret = 0;
-	if( !IsVision() || m_bWaitServerReply )
+	if( !IsVision() || m_bWaitServerReply || LunaRmlServerSelect::IsDrawing() )
 		return Ret;
 
 	if( uiMsg == WM_KEYDOWN )
@@ -100,6 +103,11 @@ void CSelectServer::SendSelectServerReq( )
 		if( FindSvrId(pListBox->GetSelectedItemID()) )
 		{
 			unsigned int uiSelectedServerID = FindSvrId(pListBox->GetSelectedItemID());
+			if (m_rmlWorldID != uiSelectedServerID)
+			{
+				m_rmlWorldID = uiSelectedServerID;
+				m_rmlChannelNo = 0;
+			}
 			g_pNet->Send_cli_CHANNEL_LIST_REQ( uiSelectedServerID );
 
 
@@ -247,6 +255,8 @@ void CSelectServer::Show()
 		pListBox->SetSelectedItem( 0 );
 	}
 	m_bWaitServerReply = false;
+	m_rmlWorldID = m_ServerInfoList.empty() ? 0 : m_ServerInfoList.front().iServerID;
+	m_rmlChannelNo = 0;
 }
 
 void CSelectServer::MsgBoxProc(  unsigned int iMsgType, short int iButton )
@@ -274,53 +284,147 @@ int  CSelectServer::FindChannelNo( int iIndex )
 }
 
 
-void CSelectServer::SendSelectChannel()
+void CSelectServer::SendSelectChannelRequest(DWORD serverID, int channelNo, const char* channelName)
 {
-	CWinCtrl* pCtrl = Find( IID_LISTBOX_SERVER );
-	assert( pCtrl );
-	if( pCtrl == NULL )
-		return;
-	
-	CTListBox* pListBox = (CTListBox*)pCtrl;
-	DWORD dwServerID = FindSvrId(pListBox->GetSelectedItemID());
+    if (!serverID || channelNo <= 0 || m_bWaitServerReply)
+        return;
 
-	pCtrl = Find( IID_LISTBOX_CHANNEL );
-	if( pCtrl && pCtrl->GetControlType() == CTRL_LISTBOX )
-	{
-		CTListBox* pListBox = (CTListBox*)pCtrl;
-		int iChannelNo = FindChannelNo( pListBox->GetSelectedItemID());
-		assert( iChannelNo );
-		if( iChannelNo )
-		{
-			CTCommand* pCmd = new CTCmdExit;
-			g_EUILobby.ShowMsgBox( STR_RECEIVE_CHARACTER_LIST,CTMsgBox::BT_CANCEL ,true ,GetDialogType() ,NULL, pCmd);
-			g_pNet->Send_cli_SELECT_SERVER( dwServerID, iChannelNo );
-			CGame::GetInstance().SetJoinChannelNo( iChannelNo );
-			CGame::GetInstance().SetSelectedServerID( dwServerID );
-			CGame::GetInstance().ClearWndMsgQ();
-			m_bWaitServerReply = true;
-			if( pListBox->GetSelectedItem() )
-				g_GameDATA.m_strJoinChannelName = pListBox->GetSelectedItem();
-		}
-	}
-	else
-	{
-		if( !m_Channels.empty() )
-		{
-			int iChannelNo = m_Channels.begin()->m_btChannelNO;
-			CTCommand* pCmd = new CTCmdExit;
-			g_EUILobby.ShowMsgBox( STR_RECEIVE_CHARACTER_LIST,CTMsgBox::BT_CANCEL ,true ,GetDialogType() ,NULL, pCmd);
-			g_pNet->Send_cli_SELECT_SERVER( dwServerID, iChannelNo );
-			CGame::GetInstance().SetSelectedServerID( dwServerID );
-			CGame::GetInstance().SetJoinChannelNo( iChannelNo );
-			CGame::GetInstance().ClearWndMsgQ();
-			m_bWaitServerReply = true;
-			g_GameDATA.m_strJoinChannelName = "NOT-CHANNEL";
-		}
-	}
+    CTCommand* pCmd = new CTCmdExit;
+    g_EUILobby.ShowMsgBox(STR_RECEIVE_CHARACTER_LIST, CTMsgBox::BT_CANCEL,
+        true, GetDialogType(), NULL, pCmd);
+    g_pNet->Send_cli_SELECT_SERVER(serverID, channelNo);
+    CGame::GetInstance().SetJoinChannelNo(channelNo);
+    CGame::GetInstance().SetSelectedServerID(serverID);
+    CGame::GetInstance().ClearWndMsgQ();
+    m_bWaitServerReply = true;
+    if (channelName)
+        g_GameDATA.m_strJoinChannelName = channelName;
 }
 
+void CSelectServer::SendSelectChannel()
+{
+    auto* server = Find(IID_LISTBOX_SERVER);
+    if (!server || server->GetControlType() != CTRL_LISTBOX)
+        return;
 
+    const DWORD serverID = FindSvrId(
+        static_cast<CTListBox*>(server)->GetSelectedItemID());
+
+    auto* channel = Find(IID_LISTBOX_CHANNEL);
+    if (channel && channel->GetControlType() == CTRL_LISTBOX)
+    {
+        auto* list = static_cast<CTListBox*>(channel);
+        const int channelNo = FindChannelNo(list->GetSelectedItemID());
+        SendSelectChannelRequest(serverID, channelNo, list->GetSelectedItem());
+    }
+    else if (!m_Channels.empty())
+    {
+        SendSelectChannelRequest(serverID, m_Channels.front().m_btChannelNO,
+            "NOT-CHANNEL");
+    }
+}
+
+void CSelectServer::Draw()
+{
+    // Do not hide/destroy the old dialog: its server observer and callbacks
+    // remain in use. Only suppress drawing when RmlUi drew this frame.
+    if (!LunaRmlServerSelect::IsDrawing())
+        CTDialog::Draw();
+}
+
+bool CSelectServer::RmlSelectWorld(unsigned int serverID)
+{
+    if (!IsVision() || m_bWaitServerReply || !serverID ||
+        !CServerList::GetInstance().IsShowChannel())
+        return false;
+
+    for (size_t i = 0; i < m_ServerInfoList.size(); ++i)
+    {
+        auto& world = m_ServerInfoList[i];
+        if (world.iServerID != serverID)
+            continue;
+
+        // Synchronise the legacy selection for fallback. The RmlUi lists
+        // themselves use IDs from CServerList, even with multiple worlds.
+        auto* control = Find(IID_LISTBOX_SERVER);
+        if (control && control->GetControlType() == CTRL_LISTBOX)
+            static_cast<CTListBox*>(control)->SetSelectedItem(static_cast<short>(i));
+
+        const bool changed = m_rmlWorldID != serverID;
+        m_rmlWorldID = serverID;
+        CGame::GetInstance().SetServerInfo(world);
+        g_GameDATA.m_strJoinServerName = world.strServerName;
+        auto& servers = CServerList::GetInstance();
+        if (changed || servers.GetChannelServerList(serverID).empty())
+        {
+            // Clear stale results before requesting a fresh list. Responses
+            // for other worlds cannot be selected in the RmlUi document.
+            m_rmlChannelNo = 0;
+            servers.ClearChannelServerList(serverID);
+            g_pNet->Send_cli_CHANNEL_LIST_REQ(serverID);
+        }
+        return true;
+    }
+    return false;
+}
+
+bool CSelectServer::RmlSelectChannel(int channelNo)
+{
+    if (!IsVision() || m_bWaitServerReply || !m_rmlWorldID || channelNo <= 0)
+        return false;
+
+    const auto& channels = CServerList::GetInstance().GetChannelServerList(m_rmlWorldID);
+    for (const auto& channel : channels)
+    {
+        if (channel.m_channel_id != channelNo)
+            continue;
+        m_rmlChannelNo = channelNo;
+        // Update the legacy channel selection where that list still
+        // corresponds to this selected world's reply.
+        auto* control = Find(IID_LISTBOX_CHANNEL);
+        if (control && control->GetControlType() == CTRL_LISTBOX)
+        {
+            for (size_t i = 0; i < m_Channels.size(); ++i)
+                if (m_Channels[i].m_btChannelNO == channelNo)
+                {
+                    static_cast<CTListBox*>(control)->SetSelectedItem(static_cast<short>(i));
+                    break;
+                }
+        }
+        return true;
+    }
+    return false;
+}
+
+bool CSelectServer::RmlJoin()
+{
+    if (!IsVision() || m_bWaitServerReply || !m_rmlWorldID || !m_rmlChannelNo)
+        return false;
+
+    // Revalidate both IDs against the current network-fed model at the
+    // instant of submission; do not send stale channel indices.
+    for (auto& world : m_ServerInfoList)
+    {
+        if (world.iServerID != m_rmlWorldID)
+            continue;
+        const auto& channels = CServerList::GetInstance().GetChannelServerList(world.iServerID);
+        for (const auto& channel : channels)
+        {
+            if (channel.m_channel_id != m_rmlChannelNo)
+                continue;
+            CGame::GetInstance().SetServerInfo(world);
+            g_GameDATA.m_strJoinServerName = world.strServerName;
+            std::string label = channel.m_channel_name;
+            if (channel.m_user_percent <= 20) label += STR_SERVERSTATE_SMOOTH;
+            else if (channel.m_user_percent <= 60) label += STR_SERVERSTATE_NORMAL;
+            else if (channel.m_user_percent <= 99) label += STR_SERVERSTATE_CONFUSION;
+            else label += STR_SERVERSTATE_EXCESS;
+            SendSelectChannelRequest(world.iServerID, channel.m_channel_id, label.c_str());
+            return m_bWaitServerReply;
+        }
+    }
+    return false;
+}
 
 void CSelectServer::OnLButtonDown( unsigned iProcID )
 {
@@ -361,6 +465,8 @@ void CSelectServer::Update( CObservable* pObservable, CTObject* pObj )
 	case CTEventServerList::EID_CLEAR_WORLDSERVER_LIST:
 		{
 			m_ServerInfoList.clear();
+			m_rmlWorldID = 0;
+			m_rmlChannelNo = 0;
 			CWinCtrl* pCtrl = Find( IID_LISTBOX_SERVER );
 			if( pCtrl && pCtrl->GetControlType() == CTRL_LISTBOX )
 			{

@@ -5,6 +5,7 @@
 #include "../gamecommon/IObserver.h"
 #include "subclass/CSlot.h"
 #include <string>
+#include <deque>
 
 class CItem;
 
@@ -71,7 +72,17 @@ private:
 	std::string m_strAchievementPopupRewardTitle;
 
 
-	void DrawAchievementPopup();
+    struct AchievementPopup
+    {
+        std::string title,reward;
+        int module=0,icon=0;
+    };
+    std::deque<AchievementPopup> m_AchievementPopupQueue;
+    std::string m_AchievementPopupOwner;
+    void BeginAchievementPopup(const AchievementPopup& popup);
+    void ResetAchievementPopupsForAvatar();
+    bool DrawRmlAchievementPopup(DWORD elapsed);
+    void DrawAchievementPopup();
 
 };
 #endif

@@ -517,539 +517,336 @@ void CQuickBAR::SetQuickBarType( short nType )
 
 
 
-#else		// old ui~~~
+#else       // LunaROSE RmlUi skillbar (the active non-_NEWUI client)
 
+#include "../RmlUi/LunaRmlSkillbar.h"
+#include "../RmlUi/LunaRmlSkillbarLayout.h"
+#include "TButton.h"
+#include "TCaption.h"
 
+using namespace LunaSkillbarLayout;
 
+static_assert(HOT_ICONS_PER_PAGE == kSlots, "Skillbar slot count mismatch");
+static_assert(MAX_ICONS_PAGES == kPages, "Skillbar page count mismatch");
+static_assert(MAX_HOT_ICONS == 48 && sizeof(CHotICONS) == 96,
+    "Client and game server must agree on CHotICONS layout");
 
-CQuickBAR::CQuickBAR( int iType )
+CQuickBAR::CQuickBAR(int iType)
 {
-	SetDialogType( iType );
-	m_nCurrentPage	= 0;
-	m_nType			= TYPE_HORIZONTAL;
-	m_nCurrentPage	= 0;	
+    SetDialogType(iType);
+    m_nCurrentPage = 0;
+    m_nType = TYPE_HORIZONTAL;
 
-	m_pDragItem = new CDragItem;
-	CTCommand* pCmd = new CTCmdDragItemFromQuickBar;
-	m_pDragItem->AddTarget( CDragItem::TARGET_ALL, pCmd );
-	pCmd = new CTCmdMoveIconInQuickBar;
-	m_pDragItem->AddTarget( DLG_TYPE_QUICKBAR , pCmd );
+    m_pDragItem = new CDragItem;
+    m_pDragItem->AddTarget(CDragItem::TARGET_ALL, new CTCmdDragItemFromQuickBar);
+    m_pDragItem->AddTarget(DLG_TYPE_QUICKBAR, new CTCmdMoveIconInQuickBar);
+    m_pCmdDragItemFromQuickBar = new CTCmdDragItemFromQuickBar;
 
-	m_pCmdDragItemFromQuickBar = new CTCmdDragItemFromQuickBar;
-
-
-
-	for( int i = 0 ; i < HOT_ICONS_PER_PAGE; ++i )
-	{
-		m_QuickSlot[i].SetParent( iType );
-		m_QuickSlot[i].SetDragAvailable();
-		m_QuickSlot[i].SetDragItem( m_pDragItem );
-
-
-	}
+    for (int i = 0; i < HOT_ICONS_PER_PAGE; ++i)
+    {
+        m_QuickSlot[i].SetParent(iType);
+        m_QuickSlot[i].SetDragAvailable();
+        m_QuickSlot[i].SetDragItem(m_pDragItem);
+    }
 }
 
 CQuickBAR::~CQuickBAR()
-{	
-	if( m_pDragItem )
-	{
-		delete m_pDragItem;
-		m_pDragItem = NULL;
-	}
+{
+    for (auto*& b : m_rmlButtons)
+    {
+        if (b)
+        {
+            Remove(b->GetControlID());
+            delete b;
+            b = nullptr;
+        }
+    }
+    delete m_pCmdDragItemFromQuickBar;
+    delete m_pDragItem;
+}
+
+// An Rml document owns the visuals; create only the native input controls.
+// The old XML path remains accepted by IT_MGR, but its eight-slot layout
+// is no longer needed for this dialog.
+bool CQuickBAR::Create(const char* /*IDD*/)
+{
+    const auto layout = Make(false);
+    if (!CTDialog::Create(0, 0, layout.width, layout.height))
+        return false;
+    SetControlID(1);
+    SetDefaultPosX(CTDialog::TDXP_CENTER);
+    SetDefaultPosY(CTDialog::TDYP_BOTTOM);
+    SetDefaultAdjustPosX(0);
+    SetDefaultAdjustPosY(-6);
+    SetDefaultVisible(true);
+
+    auto* caption = new CTCaption;
+    caption->Create(layout.caption.x, layout.caption.y,
+        layout.caption.w, layout.caption.h);
+    SetCaption(caption);
+
+    for (int i = 0; i < kButtons; ++i)
+    {
+        const auto r = layout.buttons[i];
+        auto* button = new CTButton;
+        button->Create(r.x, r.y, r.w, r.h, 0, 0, 0, IMAGE_RES_UI);
+        button->SetNoImage();
+        button->SetControlID(IID_RML_PAGE1 + i);
+        m_rmlButtons[i] = button;
+        Add(button);
+    }
+    ChangeType(TYPE_HORIZONTAL, true);
+    return true;
 }
 
 void CQuickBAR::Show()
 {
-	CTDialog::Show();
-	ChangeType( m_nType );
+    CTDialog::Show();
+    ChangeType(m_nType, true);
+}
+
+void CQuickBAR::DrawFallback()
+{
+    // Even if the document is missing, all 48 shortcuts and page buttons
+    // are usable. The engine still draws the actual icons/cooldowns.
+    const auto layout = Make(m_nType == TYPE_VERTICAL);
+    D3DXMATRIX mat;
+    D3DXMatrixIdentity(&mat);
+    ::setTransformSprite(mat);
+    const POINT pos = GetPosition();
+    const D3DCOLOR gold = D3DCOLOR_XRGB(240, 212, 131);
+    const D3DCOLOR light = D3DCOLOR_XRGB(205, 217, 231);
+    ::drawFontf(g_GameDATA.m_hFONT[FONT_NORMAL_BOLD], true,
+        pos.x + 6, pos.y + 5, gold, "Skillbar");
+    for (int i = 0; i < kPages; ++i)
+        ::drawFontf(g_GameDATA.m_hFONT[FONT_NORMAL_BOLD], true,
+            pos.x + layout.buttons[i].x + 4,
+            pos.y + layout.buttons[i].y + 3,
+            i == m_nCurrentPage ? gold : light, "%d", i + 1);
+    ::drawFontf(g_GameDATA.m_hFONT[FONT_NORMAL_BOLD], true,
+        pos.x + layout.buttons[4].x + 5,
+        pos.y + layout.buttons[4].y + 3, gold, "R");
+    for (int i = 0; i < kSlots; ++i)
+        ::drawFontf(g_GameDATA.m_hFONT[FONT_NORMAL_BOLD], true,
+            pos.x + layout.slots[i].x + 9,
+            pos.y + layout.slots[i].y - 14, light, "F%d", i + 1);
 }
 
 void CQuickBAR::Draw()
 {
-	if( !IsVision() ) return;
+    if (!IsVision()) return;
+    if (!LunaRmlSkillbar::Draw(*this, m_nType == TYPE_VERTICAL,
+        m_nCurrentPage, m_rmlButtons))
+        DrawFallback();
 
-	CTDialog::Draw();
-
-	/// 게이지 진행상태를 보여주기 위해서..
-	::endSprite();
-	::beginSprite( D3DXSPRITE_ALPHABLEND ); 
-
-	/// quick slot rendering
-	DrawQuickSlot();
-
-	//	DrawItemInfo();
+    // Preserve the original separate sprite batch for cooldown gauges.
+    ::endSprite();
+    ::beginSprite(D3DXSPRITE_ALPHABLEND);
+    DrawQuickSlot();
 }
 
-
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief 각 CSlot 들의 MoveWindow 호출..
-//----------------------------------------------------------------------------------------------------
-
-void CQuickBAR::MoveWindow( POINT pt )
+void CQuickBAR::MoveWindow(POINT pt)
 {
-	CTDialog::MoveWindow( pt );
-
-	/// offset 먼저 설정..
-	UpdateCSlotPosition();
-
-	for( int i = 0 ; i < HOT_ICONS_PER_PAGE; i++ )
-	{
-		m_QuickSlot[ i ].MoveWindow( this->m_sPosition );
-	}	
+    // CTDialog's position is parent position + its own offset.
+    const POINT offset = GetOffset();
+    const int sw = ::getScreenWidth(), sh = ::getScreenHeight();
+    if (sw > 0) pt.x = Clamp(int(pt.x + offset.x), GetWidth(), sw) - offset.x;
+    if (sh > 0) pt.y = Clamp(int(pt.y + offset.y), GetHeight(), sh) - offset.y;
+    CTDialog::MoveWindow(pt);
+    UpdateCSlotPosition();
+    const POINT pos = GetPosition();
+    for (auto& slot : m_QuickSlot)
+        slot.MoveWindow(pos);
 }
 
+void CQuickBAR::SetInterfacePos_After()
+{
+    if (m_nType == TYPE_HORIZONTAL && ::getScreenWidth() > 0 &&
+        ::getScreenWidth() < Make(false).width)
+    {
+        ChangeType(TYPE_VERTICAL, true);
+        return;
+    }
+    const POINT pos = GetPosition();
+    const POINT offset = GetOffset();
+    POINT parent = {pos.x - offset.x, pos.y - offset.y};
+    MoveWindow(parent);
+}
 
-/// quick slot rendering
 void CQuickBAR::DrawQuickSlot()
 {
-	for( int i = 0 ; i < HOT_ICONS_PER_PAGE; i++ )
-	{
-		m_QuickSlot[ i ].Draw();
-	}
+    for (auto& slot : m_QuickSlot)
+        slot.Draw();
 }
 
-//----------------------------------------------------------------------------------------------------
-/// @param PINT ptMouse
-/// @brief	매프레임 호출..
-//----------------------------------------------------------------------------------------------------
-
-void CQuickBAR::Update( POINT ptMouse )
+void CQuickBAR::Update(POINT ptMouse)
 {
-	if( !IsVision() ) return;
-
-	CTDialog::Update( ptMouse );
-
-	for( int i = 0 ; i < HOT_ICONS_PER_PAGE; ++i )
-		m_QuickSlot[i].Update( ptMouse );
+    if (!IsVision()) return;
+    CTDialog::Update(ptMouse);
+    for (auto& slot : m_QuickSlot)
+        slot.Update(ptMouse);
 }
 
-
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief 유져 이벤트( 마우스, 키보드.. ) 처리..
-//----------------------------------------------------------------------------------------------------
-
-unsigned int CQuickBAR::Process( UINT uiMsg, WPARAM wParam, LPARAM lParam )
+void CQuickBAR::SelectPage(int page)
 {
-	switch( uiMsg )
-	{
-	case WM_SYSKEYDOWN :
-		switch( wParam )
-		{
-		case '1':
-			m_nCurrentPage = 0;
-			UpdateHotIconSlot();
-			return uiMsg;
-			break;
-		case '2':
-		case VK_F10:
-			m_nCurrentPage = 1;
-			UpdateHotIconSlot();
-			return uiMsg;
-		case '3':
-			m_nCurrentPage = 2;
-			UpdateHotIconSlot();
-			return uiMsg;
-		case '4':
-			m_nCurrentPage = 3;
-			UpdateHotIconSlot();
-			return uiMsg;
-
-		default:
-			break;
-		}
-		break;
-	case WM_KEYUP:
-		{
-			switch ( wParam ) 
-			{
-			case '1':
-			case '2':
-			case '3':
-			case '4':
-				{
-					if( CCountry::GetSingleton().IsApplyNewVersion() && CTControlMgr::GetInstance()->GetKeyboardInputType() == CTControlMgr::INPUTTYPE_NORMAL && NULL == CTEditBox::s_pFocusEdit )
-					{
-						m_nCurrentPage = wParam - '1';
-						UpdateHotIconSlot();
-						return uiMsg;
-					}
-				}
-				break;
-			case VK_F1:
-			case VK_F2:
-			case VK_F3:
-			case VK_F4:
-			case VK_F5:
-			case VK_F6:
-			case VK_F7:
-			case VK_F8:
-				{
-					CIcon* pIcon = m_QuickSlot[ wParam - VK_F1 ].GetIcon();			
-					if( pIcon )
-						pIcon->ExecuteCommand();
-					return uiMsg;
-				}
-			case VK_F9:
-				m_nCurrentPage = 0;
-				UpdateHotIconSlot();
-				return uiMsg;
-			case VK_F11:
-				m_nCurrentPage = 2;
-				UpdateHotIconSlot();
-				return uiMsg;
-			case VK_F12:
-				m_nCurrentPage = 3;
-				UpdateHotIconSlot();
-				return uiMsg;
-
-			default:
-				break;
-			}
-			break;
-		}
-	default:
-		break;
-	}
-
-
-
-	if(!IsVision()) return 0;
-
-	unsigned iProcID = 0;
-	if( iProcID = CTDialog::Process(uiMsg,wParam,lParam) )
-	{
-		for( int i  = 0; i < HOT_ICONS_PER_PAGE; ++i )
-		{
-			if( m_QuickSlot[i].Process( uiMsg, wParam, lParam ) )
-				return uiMsg;
-		}
-		switch(uiMsg)
-		{
-		case WM_LBUTTONUP:
-			On_LButtonUP( iProcID, wParam, lParam );
-			break;
-		default:
-			break;
-		}
-		return uiMsg;
-	}
-
-	return 0;
+    if (page < 0 || page >= MAX_ICONS_PAGES || page == m_nCurrentPage)
+        return;
+    m_nCurrentPage = static_cast<short>(page);
+    UpdateHotIconSlot();
 }
 
+unsigned int CQuickBAR::Process(UINT uiMsg, WPARAM wParam, LPARAM lParam)
+{
+    // F10 can arrive as WM_SYSKEYDOWN (there is no SYSKEYUP in AppMsgQ).
+    // Execute all F-keys on the initial press, never the auto-repeat.
+    // The context bit distinguishes bare F10 from Alt+F10.
+    const bool sysF10 = uiMsg == WM_SYSKEYDOWN && wParam == VK_F10 &&
+        (lParam & (1L << 29)) == 0;
+    if (g_pAVATAR && (uiMsg == WM_KEYDOWN || sysF10) &&
+        wParam >= VK_F1 && wParam <= VK_F12)
+    {
+        if ((lParam & (1L << 30)) == 0)
+            if (CIcon* icon = m_QuickSlot[wParam - VK_F1].GetIcon())
+                icon->ExecuteCommand();
+        return uiMsg;
+    }
 
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief update cslot of hoticon
-//----------------------------------------------------------------------------------------------------
+    // Top-row digits and NumPad 1-4. Keep text entry intact.
+    int page = -1;
+    if (wParam >= '1' && wParam <= '4')
+        page = int(wParam - '1');
+    else if (wParam >= VK_NUMPAD1 && wParam <= VK_NUMPAD4)
+        page = int(wParam - VK_NUMPAD1);
+
+    if (g_pAVATAR && page >= 0)
+    {
+        // Keep the older Alt+1..4 shortcut for AutoEnter chat mode.
+        const bool altPage = uiMsg == WM_SYSKEYDOWN &&
+            wParam >= '1' && wParam <= '4' && (lParam & (1L << 29)) != 0;
+        const bool plainPage = uiMsg == WM_KEYUP &&
+            CTControlMgr::GetInstance()->GetKeyboardInputType() == CTControlMgr::INPUTTYPE_NORMAL &&
+            CTEditBox::s_pFocusEdit == nullptr &&
+            !(GetAsyncKeyState(VK_CONTROL) & 0x8000) &&
+            !(GetAsyncKeyState(VK_SHIFT) & 0x8000);
+        if (altPage || plainPage)
+        {
+            SelectPage(page);
+            return uiMsg;
+        }
+    }
+
+    // Reset any held slots even when released outside the bar.
+    if (uiMsg == WM_LBUTTONUP)
+        for (auto& slot : m_QuickSlot)
+            slot.ResetClicked();
+    if (!IsVision()) return 0;
+
+    // Native CTButton owns the page/rotate clicks; CSlot handles the
+    // existing double click, drag/drop, item/skill command behavior.
+    const unsigned id = CTDialog::Process(uiMsg, wParam, lParam);
+    if (id)
+    {
+        if (id >= IID_RML_PAGE1 && id <= IID_RML_ROTATE)
+        {
+            if (uiMsg == WM_LBUTTONUP)
+                On_LButtonUP(id, wParam, lParam);
+            return uiMsg;
+        }
+        for (auto& slot : m_QuickSlot)
+            if (slot.Process(uiMsg, wParam, lParam))
+                return uiMsg;
+        return uiMsg;
+    }
+    return 0;
+}
+
 void CQuickBAR::UpdateHotIconSlot()
 {
-	for( int i = 0 ; i < HOT_ICONS_PER_PAGE; i++ )
-	{
-		m_QuickSlot[ i ].DetachIcon();
-
-		CHotIconSlot* pHotIconSlot	= g_pAVATAR->GetHotIconSlot();
-		CIcon* pIcon				= pHotIconSlot->GetHotIcon( m_nCurrentPage * HOT_ICONS_PER_PAGE + i );
-
-		m_QuickSlot[ i ].AttachIcon( pIcon );
-	}
-
-
-	UpdateCSlotPosition();
-
-	///현재 페이지번호를 바꾸어 준다.	
-
-	CWinCtrl* pCtrl = Find( IID_NUMBER );
-	if( pCtrl )
-	{
-		CTImage* pImage = (CTImage*)pCtrl;
-		int iGraphicID = 0;
-		int iModuleID  = IMAGE_RES_UI;
-		switch( m_nCurrentPage )
-		{
-		case 0:
-			iGraphicID = CResourceMgr::GetInstance()->GetImageNID( iModuleID, "UI21_NUMBER_1");
-			break;
-		case 1:
-			iGraphicID = CResourceMgr::GetInstance()->GetImageNID( iModuleID, "UI21_NUMBER_2");
-			break;
-		case 2:
-			iGraphicID = CResourceMgr::GetInstance()->GetImageNID( iModuleID, "UI21_NUMBER_3");
-			break;
-		case 3:
-			iGraphicID = CResourceMgr::GetInstance()->GetImageNID( iModuleID, "UI21_NUMBER_4");
-			break;
-		default:
-			break;
-		}
-		pImage->SetImage(iGraphicID, iModuleID );
-	}
+    if (!g_pAVATAR) return;
+    CHotIconSlot* icons = g_pAVATAR->GetHotIconSlot();
+    for (int i = 0; i < HOT_ICONS_PER_PAGE; ++i)
+    {
+        m_QuickSlot[i].ResetClicked();
+        m_QuickSlot[i].DetachIcon();
+        const int index = HotIconStorageIndex(m_nCurrentPage, i);
+        if (index >= 0)
+            m_QuickSlot[i].AttachIcon(icons->GetHotIcon(index));
+    }
 }
-
-
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief 현재의 상태에 따라 각 Slot 객체들의 위치를 갱신한다.
-//----------------------------------------------------------------------------------------------------
 
 void CQuickBAR::UpdateCSlotPosition()
 {
-	POINT pt = { 0, 0 };
-
-	if( m_nType == TYPE_HORIZONTAL )
-	{
-		pt.x = 40; pt.y = 21;
-		for( int i = 0 ; i < HOT_ICONS_PER_PAGE ; ++i )
-		{
-			pt.x = 40 + ( m_QuickSlot[0].GetWidth() + 1 ) * i + ( 2 * i / HOT_ICONS_PER_PAGE ) * 9;
-			m_QuickSlot[i].SetOffset( pt );
-		}
-	}
-	else
-	{
-		pt.x = 3; pt.y = 40;
-		for( int i = 0; i < HOT_ICONS_PER_PAGE; ++i )
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-		{
-			pt.y = 40 + (m_QuickSlot[0].GetHeight() + 1) * i + ( 2 * i / HOT_ICONS_PER_PAGE ) * 10;
-			m_QuickSlot[i].SetOffset( pt );
-
-
-
-
-
-
-
-
-
-
-		}
-	}
+    const auto layout = Make(m_nType == TYPE_VERTICAL);
+    for (int i = 0; i < HOT_ICONS_PER_PAGE; ++i)
+    {
+        const auto r = layout.slots[i];
+        m_QuickSlot[i].SetOffset(r.x, r.y);
+        m_QuickSlot[i].SetWidth(r.w);
+        m_QuickSlot[i].SetHeight(r.h);
+    }
 }
 
-
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief 현재 선택된 퀵 슬롯을 얻는다. 절대위치 슬롯번호이다.
-//----------------------------------------------------------------------------------------------------
-
-short CQuickBAR::GetMouseClickSlot( POINT& ptMouse )
+short CQuickBAR::GetMouseClickSlot(POINT& ptMouse)
 {
-	/// 현재 페이지에 등록된 슬롯들을 돌며 체크
-	for( int i = 0 ; i < HOT_ICONS_PER_PAGE; i++ )
-	{
-		if( m_QuickSlot[ i ].IsInside( ptMouse.x, ptMouse.y ) == true )
-		{
-			return m_nCurrentPage * HOT_ICONS_PER_PAGE + i;
-		}
-	}
-
-	return -1;
-}
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief process each child control..
-//----------------------------------------------------------------------------------------------------
-
-bool CQuickBAR::On_LButtonUP( unsigned iProcID, WPARAM wParam, LPARAM lParam )
-{	
-	switch( iProcID )
-	{
-	case IID_BTN_HORIZONTAL_PREV:
-	case IID_BTN_VERTICAL_PREV:
-		{
-			--m_nCurrentPage;
-			if( m_nCurrentPage < 0 )
-				m_nCurrentPage = MAX_ICONS_PAGES -1;
-
-			UpdateHotIconSlot();
-			break;
-		}
-	case IID_BTN_HORIZONTAL_NEXT:
-	case IID_BTN_VERTICAL_NEXT:
-		{
-			m_nCurrentPage++;
-
-			if( m_nCurrentPage >= MAX_ICONS_PAGES ) 
-				m_nCurrentPage = 0;
-
-			UpdateHotIconSlot();
-		}
-		return true;
-	case IID_BTN_ROTATE:
-		{
-
-			if( m_nType == TYPE_HORIZONTAL )
-				ChangeType( TYPE_VERTICAL );
-			else
-				ChangeType( TYPE_HORIZONTAL );
-
-			UpdateCSlotPosition();	
-
-			break;
-		}
-	default:
-		break;
-	}
-
-
-
-	return false;
+    if (!IsVision()) return -1;
+    for (int i = 0; i < HOT_ICONS_PER_PAGE; ++i)
+        if (m_QuickSlot[i].IsInside(ptMouse.x, ptMouse.y))
+            return static_cast<short>(HotIconStorageIndex(m_nCurrentPage, i));
+    return -1;
 }
 
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief Change quick bar type ( vertical <-> horizontal 
-/// @todo  Number Image Offset, Rotate Button Offset Change
-//----------------------------------------------------------------------------------------------------
-
-void CQuickBAR::ChangeType( int iType , bool bInit )
+bool CQuickBAR::On_LButtonUP(unsigned id, WPARAM, LPARAM)
 {
-	RECT rc = {0,0,0,0};
-
-
-	if( iType == TYPE_HORIZONTAL )
-	{
-		ShowChild( IID_BG_HORIZONTAL );
-		ShowChild( IID_BTN_HORIZONTAL_PREV );
-		ShowChild( IID_BTN_HORIZONTAL_NEXT );
-		HideChild( IID_BG_VERTICAL );
-		HideChild( IID_BTN_VERTICAL_PREV );
-		HideChild( IID_BTN_VERTICAL_NEXT );
-
-		POINT pt = GetPosition();
-
-		int iWidth = GetWidth();
-		int iHeight = GetHeight();
-		if( iType != m_nType )
-		{
-			if( !bInit )
-			{
-				pt.x += GetWidth() / 2 - GetHeight() / 2 ;
-				pt.y += GetHeight() / 2 - GetWidth() / 2;
-			}
-
-			SetHeight( iWidth );
-			SetWidth( iHeight );
-		}			
-
-		SetRect( &rc,0,0,18,63 );
-		ChangeCaptionRect( rc );
-
-		if( pt.x < 0 ) pt.x = 1;
-		if( pt.y < 0 ) pt.y = 1;
-		if( pt.x + GetWidth()  > g_pCApp->GetWIDTH() )
-			pt.x = g_pCApp->GetWIDTH() - GetWidth();
-
-		if( pt.y + GetHeight()  > g_pCApp->GetHEIGHT() )
-			pt.y = g_pCApp->GetHEIGHT() - GetHeight();
-
-		/// 타입을 먼저 바꾼후에 MoveWindow 호출 04/5/31 jeddli
-		m_nType = iType;	
-
-
-		CWinCtrl* pCtrl = Find( IID_BTN_ROTATE );
-		if( pCtrl )
-			pCtrl->SetOffset( 377, 27);
-
-		pCtrl = Find( IID_NUMBER );
-		if( pCtrl )
-			pCtrl->SetOffset( 19, 24 );
-
-
-		MoveWindow( pt );
-	}
-	else
-	{
-		HideChild( IID_BG_HORIZONTAL );
-		HideChild( IID_BTN_HORIZONTAL_PREV );
-		HideChild( IID_BTN_HORIZONTAL_NEXT );
-		ShowChild( IID_BG_VERTICAL );
-		ShowChild( IID_BTN_VERTICAL_PREV );
-		ShowChild( IID_BTN_VERTICAL_NEXT );
-
-		POINT pt = GetPosition();
-		int iWidth = GetWidth();
-		int iHeight = GetHeight();
-		if( iType != m_nType )
-		{
-			if( !bInit )
-			{
-				pt.x += GetWidth() / 2 - GetHeight() / 2 ;
-				pt.y += GetHeight() / 2 - GetWidth() / 2;
-			}
-			SetHeight( iWidth );
-			SetWidth( iHeight );
-		}			
-
-		SetRect( &rc,1,1, 63 ,18 );
-		ChangeCaptionRect( rc );
-
-		if( pt.x < 0 ) pt.x = 1;
-		if( pt.y < 0 ) pt.y = 1;
-		if( pt.x + GetWidth()  > g_pCApp->GetWIDTH() )
-			pt.x = g_pCApp->GetWIDTH() - GetWidth();
-
-
-		if( pt.y + GetHeight()  > g_pCApp->GetHEIGHT() )
-			pt.y = g_pCApp->GetHEIGHT() - GetHeight();
-
-
-
-		/// 타입을 먼저 바꾼후에 MoveWindow 호출 04/5/31 jeddli
-		m_nType = iType;
-
-
-
-
-		CWinCtrl* pCtrl = Find( IID_BTN_ROTATE );
-		if( pCtrl )
-			pCtrl->SetOffset( 17, 377);
-
-		pCtrl = Find( IID_NUMBER );
-		if( pCtrl )
-			pCtrl->SetOffset( 21, 20 );
-
-
-		MoveWindow( pt );
-	}
+    if (id >= IID_RML_PAGE1 && id < IID_RML_ROTATE)
+    {
+        SelectPage(int(id - IID_RML_PAGE1));
+        return true;
+    }
+    if (id == IID_RML_ROTATE)
+    {
+        ChangeType(m_nType == TYPE_HORIZONTAL ? TYPE_VERTICAL : TYPE_HORIZONTAL);
+        return true;
+    }
+    return false;
 }
 
-//----------------------------------------------------------------------------------------------------
-/// @param
-/// @brief CItemSlot이 변경되어질때마다 호출되는 Method : 추후 CSkillSlot에서도 호출되어질수 있다( Skill이 없어지는 경우가 생긴다면 )
-//----------------------------------------------------------------------------------------------------
+void CQuickBAR::ChangeType(int type, bool initial)
+{
+    type = type == TYPE_VERTICAL ? TYPE_VERTICAL : TYPE_HORIZONTAL;
+    // Keep the layout usable on a particularly narrow client.
+    const int sw = ::getScreenWidth();
+    if (type == TYPE_HORIZONTAL && sw > 0 && sw < Make(false).width)
+        type = TYPE_VERTICAL;
+
+    const auto layout = Make(type == TYPE_VERTICAL);
+    POINT pos = GetPosition();
+    if (!initial && type != m_nType)
+    {
+        pos.x += (GetWidth() - layout.width) / 2;
+        pos.y += (GetHeight() - layout.height) / 2;
+    }
+    m_nType = static_cast<short>(type);
+    SetWidth(layout.width);
+    SetHeight(layout.height);
+
+    for (int i = 0; i < kButtons; ++i)
+    {
+        if (!m_rmlButtons[i]) continue;
+        const auto r = layout.buttons[i];
+        m_rmlButtons[i]->SetOffset(r.x, r.y);
+        m_rmlButtons[i]->SetWidth(r.w);
+        m_rmlButtons[i]->SetHeight(r.h);
+        m_rmlButtons[i]->SetButtonState(CTButton::BS_NORMAL);
+    }
+    const auto c = layout.caption;
+    RECT captionRect = {c.x, c.y, c.x + c.w, c.y + c.h};
+    ChangeCaptionRect(captionRect);
+
+    const POINT offset = GetOffset();
+    POINT parent = {pos.x - offset.x, pos.y - offset.y};
+    MoveWindow(parent);
+}
+
 void CQuickBAR::Update( CObservable* pObservable, CTObject* pObj )
 {
 	////등록된 아이콘중 아이템이고 위와 같은것일경우 지운다.
@@ -1069,7 +866,7 @@ void CQuickBAR::Update( CObservable* pObservable, CTObject* pObj )
 
 			for( int i = 0 ; i < HOT_ICONS_PER_PAGE; ++i )
 			{
-				if( g_pAVATAR->m_HotICONS.m_IconPAGE[ m_nCurrentPage ][ i ].m_cType == 1 )
+				if( g_pAVATAR->m_HotICONS.m_IconLIST[ HotIconStorageIndex(m_nCurrentPage, i) ].m_cType == 1 )
 				{
 					if( pIcon = m_QuickSlot[i].GetIcon() )
 					{
@@ -1102,6 +899,7 @@ void CQuickBAR::Clear()
 {
 	for( int i = 0; i < HOT_ICONS_PER_PAGE; ++i )
 		m_QuickSlot[ i ].DetachIcon();
+	m_nCurrentPage = 0;
 }
 
 

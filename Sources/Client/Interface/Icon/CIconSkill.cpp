@@ -21,6 +21,7 @@
 //----------------------------------------------------------------------------------------------------
 CIconSkill::CIconSkill(void)
 {
+	m_iSkillSlot = -1;
 }
 
 //----------------------------------------------------------------------------------------------------
@@ -93,10 +94,12 @@ CIcon*	CIconSkill::Clone()
 }
 const char*	CIconSkill::GetName()
 {
+	if (!g_pAVATAR || m_iSkillSlot < 0 || m_iSkillSlot >= MAX_LEARNED_SKILL_CNT) return NULL;
 	CSkillSlot* pSkillSlot = g_pAVATAR->GetSkillSlot();
+	if (!pSkillSlot) return NULL;
 	int iSkillIndex = pSkillSlot->GetSkillIndex( m_iSkillSlot );
 
-	if( iSkillIndex >= 1 && iSkillIndex <= g_SkillList.Get_SkillCNT() )
+	if( iSkillIndex >= 1 && iSkillIndex < g_SkillList.Get_SkillCNT() )
 		return SKILL_NAME( iSkillIndex );
 
 	return NULL;
@@ -108,8 +111,14 @@ void	CIconSkill::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 	switch( dwDialogType )
 	{
 	case DLG_TYPE_QUICKBAR:
-		dwType = INFO_STATUS_FEW;
-		break;
+        dwType = INFO_STATUS_FEW;
+        break;
+    case DLG_TYPE_SKILL:
+        if (GetAsyncKeyState(VK_RBUTTON) < 0)
+            dwType = INFO_STATUS_DETAIL;
+        else if (!dwType)
+            dwType = INFO_STATUS_SIMPLE;
+        break;
 	default:
 		if( GetAsyncKeyState( VK_RBUTTON ) < 0 )
 			dwType = INFO_STATUS_DETAIL;
@@ -123,8 +132,9 @@ void	CIconSkill::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 	int		iWidth  = 0;
 	int		iHeight = 0;
 
+	if (!g_pAVATAR) return;
 	int		iSkillNo = GetSkillIndex();
-	int		iSkillLv = GetSkillLevel();
+	if (iSkillNo <= 0 || iSkillNo >= g_SkillList.Get_SkillCNT()) return;
 
 	if( dwType & INFO_STATUS_FEW )
 	{
@@ -142,7 +152,7 @@ void	CIconSkill::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 				if( (dwType & INFO_STATUS_SIMPLE) || (dwType & INFO_STATUS_DETAIL) )
 					AddSkillTypeTarget( iSkillNo, ToolTip );
 				
-				if( dwType & INFO_STATUS_DETAIL )
+				if( (dwType & INFO_STATUS_DETAIL) || dwDialogType == DLG_TYPE_SKILL )
 					AddSkillDesc( iSkillNo, ToolTip );
 
 				break;
@@ -509,6 +519,8 @@ void	CIconSkill::GetToolTip( CInfo& ToolTip,  DWORD dwDialogType, DWORD dwType )
 				AddSkillName( iSkillNo, ToolTip );
 				AddSkillTypeTarget( iSkillNo, ToolTip, false );
 				AddSkillUseProperty( iSkillNo, ToolTip );
+				if ((dwType & INFO_STATUS_DETAIL) || dwDialogType == DLG_TYPE_SKILL)
+					AddSkillDesc(iSkillNo, ToolTip);
 				break;
 			}
 		case SKILL_ACTION_SELF_DAMAGE:/// = 17
@@ -647,6 +659,7 @@ void CIconSkill::AddSkillTypeTarget(
 		CStringManager::GetSingleton().GetSkillType(
 			SKILL_TYPE(iSkillNo)
 		);
+	if (!pszSkillType || !*pszSkillType) return;
 
 	if (bAddTarget)
 	{
@@ -654,6 +667,11 @@ void CIconSkill::AddSkillTypeTarget(
 			CStringManager::GetSingleton().GetSkillTarget(
 				SKILL_CLASS_FILTER(iSkillNo)
 			);
+		if (!pszSkillTarget || !*pszSkillTarget)
+		{
+			AddSkillTypeTarget(iSkillNo, ToolTip, false);
+			return;
+		}
 
 		char szTypeLabel[64];
 		char szTypeValue[128];
@@ -931,11 +949,18 @@ void CIconSkill::AddSkillScope(
 
 void CIconSkill::AddSkillName( int iSkillNo ,CInfo& ToolTip, bool bAddLevel )
 {
+    const char* name = SKILL_NAME(iSkillNo);
+    std::string fallback;
+    if (!name || !*name)
+    {
+        fallback = "Skill " + std::to_string(iSkillNo);
+        name = fallback.c_str();
+    }
 	if (bAddLevel)
 	{
 		char* pszBuf = CStr::Printf(
 			"%s[%s:%d]",
-			SKILL_NAME(iSkillNo),
+			name,
 			STR_LEVEL,
 			SKILL_LEVEL(iSkillNo)
 		);
@@ -951,7 +976,7 @@ void CIconSkill::AddSkillName( int iSkillNo ,CInfo& ToolTip, bool bAddLevel )
 	else
 	{
 		ToolTip.AddString(
-			SKILL_NAME(iSkillNo),
+			name,
 			g_dwYELLOW,
 			g_GameDATA.m_hFONT[FONT_NORMAL_BOLD],
 			DT_LEFT,
@@ -995,7 +1020,7 @@ void CIconSkill::AddSkillDuration(
 int  CIconSkill::GetSkillNextLevelNo( int iSkillNo )
 {
 
-	if( iSkillNo >= g_SkillList.Get_SkillCNT() )///최대값
+	if( iSkillNo <= 0 || iSkillNo + 1 >= g_SkillList.Get_SkillCNT() )///최대값
 		return 0;
 
 	if( SKILL_1LEV_INDEX( iSkillNo ) == SKILL_1LEV_INDEX( iSkillNo + 1 ) )
@@ -1043,16 +1068,8 @@ void CIconSkill::AddSkillPower( int iSkillNo, CInfo& ToolTip  )
 
 void  CIconSkill::AddSkillDesc( int iSkillNo, CInfo& ToolTip )
 {
-	int iMaxSizeString = ToolTip.GetMaxSizeString();
-
-	CSplitHangul	splitHAN( (char*)SKILL_DESC( iSkillNo ), iMaxSizeString ,CLocalizing::GetSingleton().GetCurrentCodePageNO());
-	short	nCNT   = splitHAN.GetLineCount();
-	if( nCNT > 0 )
-		ToolTip.AddString(" ");
-
-	for(short nI=0;nI<nCNT;nI++) 
-		ToolTip.AddString( splitHAN.GetString(nI) );
-
+	ToolTip.AddDescription(SKILL_DESC(iSkillNo), g_dwWHITE,
+		g_GameDATA.m_hFONT[FONT_NORMAL], true, true);
 }
 void CIconSkill::AddSkillUseProperty( int iSkillNo, CInfo& ToolTip )
 {
@@ -1640,8 +1657,9 @@ int CIconSkill::GetSkillIndex()
 
 CSkill* CIconSkill::GetSkill()
 {
+	if (!g_pAVATAR || m_iSkillSlot < 0 || m_iSkillSlot >= MAX_LEARNED_SKILL_CNT) return NULL;
 	CSkillSlot* pSkillSlot = g_pAVATAR->GetSkillSlot();
-	return  pSkillSlot->GetSkill( m_iSkillSlot );
+	return pSkillSlot ? pSkillSlot->GetSkill( m_iSkillSlot ) : NULL;
 }
 
 void CIconSkill::AddSkillRequireSkillPoint2Learn( int iSkillNo, CInfo& ToolTip )

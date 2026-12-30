@@ -1,6 +1,7 @@
 #ifndef _CSkillTreeDlg_
 #define _CSkillTreeDlg_
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlSkillTreeLayout.h"
 #include "../../gamecommon/IObserver.h"
 class CIconSkill;
 struct node_skill
@@ -79,7 +80,28 @@ private:
 		IID_TEXT_DEALER
 	};
 
-	s_userdata	m_userdata;
+    bool RmlDraw();
+    bool RmlApply();
+    void RmlRestore();
+    void RmlMove(int x,int y);
+    void RmlBuild();
+    void RmlRefreshFamily();
+    void RmlScrollTo(int value);
+    int RmlHit(POINT mouse);
+    unsigned RmlProcess(UINT msg,WPARAM wParam,LPARAM lParam);
+    void RmlUpdate(POINT mouse);
+    void RmlBuy();
+    void LoadLegacy();
+
+    std::vector<LunaRmlSkillTree::Node> m_nodes;
+    int m_family=-1, m_tab=0, m_rows=0, m_scroll=0, m_selected=0;
+    int m_hover=0, m_pressed=0, m_wheel=0;
+    int m_pendingBase=0, m_pendingTarget=0;
+    DWORD m_pendingAt=0;
+    POINT m_dragOffset={0,0};
+    int m_oldWidth=0,m_oldHeight=0;
+    bool m_rmlActive=false,m_legacyLoaded=false,m_detailReset=true;
+    s_userdata m_userdata;
 };
 
 

@@ -14,6 +14,8 @@ class CMsgBoxSpecial :	public CTMsgBox
 public:
 	CMsgBoxSpecial(void);
 	virtual ~CMsgBoxSpecial(void);
+	virtual bool Create(char* szIDD);
+	virtual void SetString(const char* szString);
 
 	virtual unsigned int Process(UINT uiMsg,WPARAM wParam,LPARAM lParam);
 	virtual void Hide();
@@ -24,6 +26,9 @@ public:
 		IID_BTN_OK		= 255,
 		IID_BTN_CANCEL	= 256
 	};
+
+	virtual void Draw();
+
 protected:
 	void SendCommand( unsigned int iDlgID, CTCommand* pCmd );
 	void ClearCommand();

@@ -12,6 +12,8 @@
 #include "../GameData/CGameDataCreateAvatar.h"
 
 #include "TriggerIme.h"
+#include "../Interface/RmlUi/LunaRmlCreateCharacter.h"
+#include "../Interface/RmlUi/LunaRmlInput.h"
 
 CGameStateCreateAvatar::CGameStateCreateAvatar( int iID )
 { 
@@ -25,6 +27,11 @@ CGameStateCreateAvatar::~CGameStateCreateAvatar(void)
 
 int	CGameStateCreateAvatar::Update( bool bLostFocus )
 {
+    LunaRmlCreateCharacter::Tick(g_pCApp->IsActive() != 0 && !bLostFocus);
+    // Back may synchronously enter Select Avatar. Stop processing this state.
+    if (CGame::GetInstance().GetCurrStateID() != CGame::GS_CREATEAVATAR)
+        return 0;
+
 	g_EUILobby.Update();
 
 	g_pCamera->Update ();
@@ -44,6 +51,10 @@ int	CGameStateCreateAvatar::Update( bool bLostFocus )
 
 		::clearScreen();
 		::renderScene();
+
+        // Render before the lobby sprite batch: the existing messageboxes
+        // and mouse cursor stay on top of the new panel.
+        LunaRmlCreateCharacter::Draw();
 	
 		::beginSprite( D3DXSPRITE_ALPHABLEND );
 
@@ -79,12 +90,18 @@ int CGameStateCreateAvatar::Enter( int iPrevStateID )
 
 int CGameStateCreateAvatar::Leave( int iNextStateID )
 {
+	LunaRmlCreateCharacter::Close();
 	CSystemProcScript::GetSingleton().CallLuaFunction( "LeaveCreateAvatar", ZZ_PARAM_END );
 	return 0;
 }
 
 int CGameStateCreateAvatar::ProcMouseInput( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 {
+    LunaRmlCreateCharacter::Sync(g_pCApp->IsActive() != 0);
+    if (LunaRmlCreateCharacter::IsDrawing() &&
+        LunaRmlInput::ProcessMouse(g_pCApp->GetHWND(), uiMsg, wParam, lParam))
+        return 1;
+
 	if( g_EUILobby.MsgProc( uiMsg ,wParam, lParam) )
 		return 1;
 
@@ -93,6 +110,11 @@ int CGameStateCreateAvatar::ProcMouseInput( UINT uiMsg, WPARAM wParam, LPARAM lP
 
 int CGameStateCreateAvatar::ProcKeyboardInput( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 {
+    LunaRmlCreateCharacter::Sync(g_pCApp->IsActive() != 0);
+    if (LunaRmlCreateCharacter::IsDrawing() &&
+        LunaRmlInput::ProcessKeyboard(g_pCApp->GetHWND(), uiMsg, wParam, lParam))
+        return 1;
+
 	if( g_EUILobby.MsgProc( uiMsg ,wParam, lParam) )
 		return 1;
 

@@ -55,6 +55,10 @@ public:
 	bool				IsReadyOther();
 	///나와 상대방이 모두 준비상태인가?
 	bool				IsReadyAll();
+    DWORD GetRevision() const { return m_tradeRevision; }
+    DWORD GetSession() const { return m_tradeSession; }
+    static __int64 MoneyLimit() { return 1000000000LL; }
+    void RequestReady(bool ready);
 
 
 	///현재 교환중인가의 Flag
@@ -82,6 +86,7 @@ public:
 
 private:
 	void				Clear();
+    DWORD m_tradeRevision=0,m_tradeSession=0;
 
 	///	트레이드 완료시 새로 인벤토리에 추가될 아이템의 갯수:교환후 인벤토리가 꽉차서 아이템을 넣을수 없는경우 방지
 	int					GetCountTradeItem(t_InvTYPE InvenType );

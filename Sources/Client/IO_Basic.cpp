@@ -24,6 +24,85 @@ short CBasicDATA::GetPartModelCount(short nPartIdx, bool bIsFemale)
 }
 
 
+bool CBasicDATA::LoadMountSkeletons()
+{
+	m_MountSkeletonKeys.clear();
+
+	char fileName[] = "3DDATA\\STB\\MountSkeletons.stb";
+
+	if (!CVFSManager::GetSingleton().IsExistFile(fileName))
+	{
+		LogString(LOG_NORMAL,
+			"[MOUNT WARNING] MountSkeletons.stb not found.\n");
+		return false;
+	}
+
+	CGameSTB stb;
+
+	if (!stb.Open(fileName))
+		return false;
+
+	const int rowCount = stb.GetRowCount();
+
+	m_MountSkeletonKeys.resize(rowCount, 0);
+
+	int loadedCount = 0;
+
+	for (int row = 0; row < rowCount; ++row)
+	{
+		char* skeletonPath = stb.GetString(0, row);
+
+		if (!skeletonPath || !skeletonPath[0])
+			continue;
+
+		if (!CVFSManager::GetSingleton().IsExistFile(skeletonPath))
+		{
+			LogString(LOG_NORMAL,
+				"[MOUNT WARNING] Skeleton not found: %s\n",
+				skeletonPath);
+			continue;
+		}
+
+		m_MountSkeletonKeys[row] =
+			m_SKELETON.Add_SKELETON(skeletonPath);
+
+		++loadedCount;
+
+		LogString(LOG_NORMAL,
+			"[MOUNT OK] Part Type %d: %s\n",
+			MOUNT_PART_TYPE_BASE + row,
+			skeletonPath);
+	}
+
+	stb.Close();
+
+	LogString(LOG_NORMAL,
+		"[MOUNT OK] Registered %d mount skeletons.\n",
+		loadedCount);
+
+	return loadedCount > 0;
+}
+
+HNODE CBasicDATA::Get_MountSKELETON(int partType)
+{
+	if (partType < MOUNT_PART_TYPE_BASE)
+		return 0;
+
+	const size_t index =
+		static_cast<size_t>(partType - MOUNT_PART_TYPE_BASE);
+
+	if (index >= m_MountSkeletonKeys.size())
+		return 0;
+
+	const t_HASHKEY key = m_MountSkeletonKeys[index];
+
+	if (!key)
+		return 0;
+
+	return m_SKELETON.Get_DATAUseKEY(key);
+}
+
+
 //-------------------------------------------------------------------------------------------------
 // Load global 3D data.
 //-------------------------------------------------------------------------------------------------
@@ -248,6 +327,9 @@ bool CBasicDATA::Load3DDATA()
 	}
 #endif
 
+	// Load dynamic mount definitions
+	LoadMountSkeletons();
+
 	// Ocean material.
 	m_MatOCEAN = ::loadOceanMaterial(
 		"mat_ocean",
@@ -331,6 +413,7 @@ void CBasicDATA::Free3DDATA()
 
 	SAFE_DELETE(m_pMD_CartPARTS);
 
+	m_MountSkeletonKeys.clear();
 	m_SKELETON.Free();
 
 	m_SkelMALE = 0;

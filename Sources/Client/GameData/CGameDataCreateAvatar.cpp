@@ -312,30 +312,19 @@ void CGameDataCreateAvatar::SelectAvatar(const char* pszName)
 	);
 }
 
-void CGameDataCreateAvatar::SelectAvatar( int iIndex )
+void CGameDataCreateAvatar::SelectAvatar(int iIndex)
 {
-	std::multimap< int, CJustModelAVT* >::reverse_iterator riter;
-	int iCount = 0 ;
+    // Use the very same sorted list as the character selection window.
+    // The display index is NOT the original server/packet character index.
+    std::vector<CJustModelAVT*> avatars;
+    GetAvatarList(avatars);
 
-	for( riter = m_avatars_premium.rbegin(); riter != m_avatars_premium.rend(); ++riter,++iCount )
-	{
-		if( iCount == iIndex )
-		{
-			SelectAvatar( riter->second->GetName().c_str() );
-			break;
-		}
-	}
+    if (iIndex < 0 || iIndex >= static_cast<int>(avatars.size()))
+        return;
 
-	iCount = 3;
-	for( riter = m_avatars_platinum.rbegin(); riter != m_avatars_platinum.rend(); ++riter,++iCount )
-	{
-		if( iCount == iIndex )
-		{
-			SelectAvatar( riter->second->GetName().c_str() );
-			break;
-		}
-	}
-
+    CJustModelAVT* avatar = avatars[iIndex];
+    if (avatar)
+        SelectAvatar(avatar->GetName().c_str());
 }
 
 void CGameDataCreateAvatar::SelectHighestLevelAvatar()

@@ -76,6 +76,11 @@ public:
 	void SendCreateAvata( );
 
 	void FailCreateAvata();
+
+    // RmlUi uses the same legacy controls, Lua options and packet creation.
+    bool RmlOptionsReady() const;
+    void RmlAction(unsigned int controlID);
+    void RmlSubmit(const char* name);
 	///
 	/// Packet receive proc
 	///

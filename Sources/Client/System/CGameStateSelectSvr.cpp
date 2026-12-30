@@ -27,6 +27,8 @@
 #include "../CSkyDOME.H"
 #include "TIme.h"
 #include "SystemProcScript.h"
+#include "../Interface/RmlUi/LunaRmlServerSelect.h"
+#include "../Interface/RmlUi/LunaRmlInput.h"
 
 CGameStateSelectSvr::CGameStateSelectSvr( int iID )
 {
@@ -40,6 +42,7 @@ CGameStateSelectSvr::~CGameStateSelectSvr(void)
 int CGameStateSelectSvr::Update( bool bLostFocus )
 {
 	g_EUILobby.Update();
+	LunaRmlServerSelect::Tick(g_pCApp->IsActive() != 0 && !bLostFocus);
 	
 	g_pCamera->Update ();
 
@@ -57,6 +60,9 @@ int CGameStateSelectSvr::Update( bool bLostFocus )
 		{
 			::clearScreen();
 			::renderScene();
+
+			// The new panel is drawn before the legacy lobby messageboxes and cursor.
+			LunaRmlServerSelect::Draw();
 			
 		
 			::beginSprite( D3DXSPRITE_ALPHABLEND );
@@ -84,6 +90,7 @@ int CGameStateSelectSvr::Enter( int iPrevStateID )
 
 int CGameStateSelectSvr::Leave( int iNextStateID )
 {
+	LunaRmlServerSelect::Close();
 	
 	return 1;
 }
@@ -95,6 +102,10 @@ void CGameStateSelectSvr::ServerDisconnected()
 
 int CGameStateSelectSvr::ProcMouseInput( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 {
+	LunaRmlServerSelect::Sync(g_pCApp->IsActive() != 0);
+	if (LunaRmlServerSelect::IsDrawing() && LunaRmlInput::ProcessMouse(g_pCApp->GetHWND(), uiMsg, wParam, lParam))
+		return 1;
+
 	if( g_EUILobby.MsgProc( uiMsg ,wParam, lParam) )
 		return 1;	
 
@@ -103,6 +114,10 @@ int CGameStateSelectSvr::ProcMouseInput( UINT uiMsg, WPARAM wParam, LPARAM lPara
 
 int CGameStateSelectSvr::ProcKeyboardInput( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 {
+	LunaRmlServerSelect::Sync(g_pCApp->IsActive() != 0);
+	if (LunaRmlServerSelect::IsDrawing() && LunaRmlInput::ProcessKeyboard(g_pCApp->GetHWND(), uiMsg, wParam, lParam))
+		return 1;
+
 	if( g_EUILobby.MsgProc( uiMsg ,wParam, lParam) )
 		return 1;
 

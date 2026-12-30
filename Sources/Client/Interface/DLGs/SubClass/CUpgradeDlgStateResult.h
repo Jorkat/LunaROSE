@@ -24,6 +24,9 @@ public:
 	virtual void Draw();
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam ){ return 1; }
 	virtual void MoveWindow( POINT ptMouse );
+    int GetProgressValue() const;
+    int GetProgressLimit() const { return m_iRmlResultLimit; }
+    bool IsResultRevealed() const { return m_bWaitUserinput; }
 private:
 	CUpgradeDlg*	m_pParent;
 	CGuage*			m_pResultGuage;
@@ -33,7 +36,8 @@ private:
 	int				m_iGreenGuageImageID;
 	int				m_iVirtualSuccessPoint;
 
-	bool			m_bWaitUserinput;
+	bool			m_bWaitUserinput=false;
+    int m_iRmlResultLimit=100;
 
 };
 #endif

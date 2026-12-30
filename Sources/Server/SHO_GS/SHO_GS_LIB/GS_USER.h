@@ -114,6 +114,10 @@ public:
 	float m_fSUCPOINT[4];
 #endif
 
+	int m_iCartInviteOwner;
+	DWORD m_dwCartInviteOwnerDBID;
+	DWORD m_dwCartInviteTick;
+
 	void ClearUnlockedPlayerTitles();
 	bool HasUnlockedPlayerTitle(short nTitleID) const;
 	bool AddUnlockedPlayerTitle(short nTitleID);
@@ -729,6 +733,11 @@ public:
 	DWORD		m_dwLoginTIME;
 	__int64		m_i64StartMoney;
 	int			m_iClanCreateMoney;
+	DWORD m_dwClanMissionReqAt=0;
+    DWORD m_dwClanStatReqAt=0,m_dwClanStatToken=0;
+    DWORD m_dwClanStatRateClan=0,m_dwClanStatRateCheck=0,m_dwClanStatRatePush=0;
+    DWORD m_dwClanMissionToken=0;
+    bool m_bClanDonationUncertain=false;
 
 	bool		m_bInAGIT;
 
@@ -831,6 +840,10 @@ public:
 		this->Set_NAME(NULL);
 		m_HashCHAR = 0;
 
+		m_iCartInviteOwner = 0;
+		m_dwCartInviteOwnerDBID = 0;
+		m_dwCartInviteTick = 0;
+
 		m_nPlayerTitleID = 0;
 		m_UnlockedPlayerTitles.clear();
 		m_AchievementProgress.clear();
@@ -879,6 +892,12 @@ public:
 
 		ClanINIT();
 		m_iClanCreateMoney = 0;
+		m_dwClanMissionReqAt=0;
+        m_dwClanMissionToken=0;
+        m_dwClanStatReqAt=m_dwClanStatToken=0;
+        m_dwClanStatRateClan=m_dwClanStatRateCheck=m_dwClanStatRatePush=0;
+        SetClanStatRates({});
+        m_bClanDonationUncertain=false;
 
 		m_bKickOutFromGUMS = false;
 		m_bOfflineVending = false;

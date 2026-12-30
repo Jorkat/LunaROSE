@@ -14,6 +14,7 @@
 
 CClanMemberItem::CClanMemberItem( const char* pszName, int iClass ,int iClanPoint, int iChannelNo, short nLevel, short nJob )
 {
+	m_nLevel=0; m_nJob=0;
 	assert( pszName );
 	if( pszName  )
 	{
@@ -25,9 +26,9 @@ CClanMemberItem::CClanMemberItem( const char* pszName, int iClass ,int iClanPoin
 		if( iChannelNo != 0xff )
 		{
 			m_strChannel = CStr::Printf( "Channel-%d", iChannelNo );
-			SetLevel( nLevel );
-			SetJob( nJob );
 		}
+        SetLevel(nLevel);
+        SetJob(nJob);
 	}
 	SetWidth( 200 );
 	SetHeight( 18 );
@@ -171,7 +172,8 @@ void CClanMemberItem::SetLevel( short nLevel )
 void CClanMemberItem::SetJob( short nJob )
 {
 	m_nJob = nJob;
-	m_strJob = CStringManager::GetSingleton().GetJobName( nJob );
+	const char* job=CStringManager::GetSingleton().GetJobName(nJob);
+    m_strJob=job?job:"";
 }
 
 short CClanMemberItem::GetJob()

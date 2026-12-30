@@ -24,6 +24,8 @@
 
 #include "TControlMgr.h"
 
+#include "../Interface/RmlUi/LunaRmlDx9.h"
+
 static bool tDone = false;
 CGameStatePrepareMain::CGameStatePrepareMain(int iID)
 {
@@ -66,7 +68,7 @@ int CGameStatePrepareMain::Enter( int iPrevStateID )
 	LogString( LOG_NORMAL, "FreeZone(%d)\n", g_pTerrain->GetZoneNO() );
 	g_pTerrain->FreeZONE();
 
-	resetScreen();
+	LunaRmlDx9::ResetScreen();
 	CCursor::GetInstance().ReloadCursor();
 #ifdef __THREADED_LOADING
 	gsv_TELEPORT_REPLY Reply;

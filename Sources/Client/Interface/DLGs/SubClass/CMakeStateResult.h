@@ -25,6 +25,9 @@ public:
 	virtual void MoveWindow(POINT ptPos);
 	virtual bool IsModal();
 
+	int GetProgressValue(int index) const;
+	bool IsResultRevealed() const { return m_bWaitState; }
+
 protected:
 	std::vector<CGuage*>	m_listGuage;
 	int			m_iRedGuageImageID;

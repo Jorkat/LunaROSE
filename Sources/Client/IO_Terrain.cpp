@@ -13,6 +13,7 @@
 #include "Network\CNetwork.h"
 #include "Util\\VFSManager.h"
 #include "interface/dlgs/CMinimapDlg.h"
+#include "CObjCART.h"
 
 #include "Sound/MusicMgr.h"
 #include "CClientStorage.h"
@@ -2941,6 +2942,26 @@ short CTERRAIN::Pick_OBJECT(D3DXVECTOR3& PosPICK, float& fDistance)
 		//=====================================================================================
 		//2005 6. 9  ������	/ ����ȣ		
 		CObjCHAR* pChar = (CObjCHAR*)(g_pObjMGR->m_pOBJECTS[pNODE->DATA]);
+		if (CObjCART* pMorph = pChar->GetPlayerMorph())
+		{
+			float fMorphDistance = fDistance;
+
+			if (pChar->Get_TYPE() == OBJ_AVATAR &&
+				pChar->CanClickable() &&
+				pMorph->IsInViewFrustum() &&
+				pMorph->IsIntersect(fMorphDistance) &&
+				fMorphDistance < fDistance)
+			{
+				PosPICK = pMorph->Get_PickPOSITION();
+				fDistance = fMorphDistance;
+				fCurDis = fMorphDistance;
+
+				iPickObject = pChar->Get_INDEX();
+			}
+
+			pNODE = g_pObjMGR->m_CharLIST.GetNextNode(pNODE);
+			continue;
+		}
 		if (::getVisibility(pChar->GetZMODEL()) == 0)
 		{
 			pNODE = g_pObjMGR->m_CharLIST.GetNextNode(pNODE);  continue;

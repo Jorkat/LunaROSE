@@ -6,6 +6,7 @@
 #include "Event/CTEventItem.h"
 #include "Event/CTEventManufacture.h"
 #include "../Country.h"
+#include "../Interface/SlotContainer/CItemSlot.h"
 
 
 
@@ -288,12 +289,12 @@ void CManufacture::SubItemsAfterRecvResult( int iSlotNum )
 			{
 				pItem->SubQuantity( m_pFragmentItems[i]->GetQuantity() );
 				///제조에 사용된 아이템을 Data&UI에서 삭제
-				RemoveMaterialItem( m_pFragmentItems[i] );
+				RemoveMaterialItemInternal( m_pFragmentItems[i] );
 			}
 			else
 			{
 				int iInvenIdx = m_pFragmentItems[i]->GetIndex();
-				RemoveMaterialItem( m_pFragmentItems[i] );
+				RemoveMaterialItemInternal( m_pFragmentItems[i] );
 				g_pAVATAR->ClearITEM( iInvenIdx );
 			}
 		}
@@ -321,6 +322,7 @@ int CManufacture::GetMaterialIndex( CItem* pItem )
 
 void CManufacture::SetMaterialItem( CItem* pItem  )
 {
+    if(m_batchMaterialLock||!pItem||!pItem->IsEnable()||pItem->IsEmpty())return;
 	for( int i = 0 ; i < g_iMaxCountMaterial; ++i )
 	{
 		if( !m_RequireMaterials[i].IsEmpty() )
@@ -333,7 +335,7 @@ void CManufacture::SetMaterialItem( CItem* pItem  )
 					{
 						if( m_pFragmentItems[i] )
 							continue;
-							//RemoveMaterialItem( m_pFragmentItems[i] );
+							//RemoveMaterialItemInternal( m_pFragmentItems[i] );
 
 						AddMaterialItem( pItem , i, m_RequireMaterials[i].GetRequireCount() );
 						break;
@@ -349,7 +351,7 @@ void CManufacture::SetMaterialItem( CItem* pItem  )
 					{
 						if( m_pFragmentItems[i] )
 							continue;
-							//RemoveMaterialItem( m_pFragmentItems[i] );
+							//RemoveMaterialItemInternal( m_pFragmentItems[i] );
 
 						AddMaterialItem( pItem , i, m_RequireMaterials[i].GetRequireCount() );
 						break;
@@ -362,7 +364,12 @@ void CManufacture::SetMaterialItem( CItem* pItem  )
 //////////////////////////////////////////////////////////////////////////
 /// @param pItem is CItemFragment
 //////////////////////////////////////////////////////////////////////////
-void CManufacture::RemoveMaterialItem( CItem* pItem )
+void CManufacture::RemoveMaterialItem(CItem* pItem)
+{
+    if(!m_batchMaterialLock)RemoveMaterialItemInternal(pItem);
+}
+
+void CManufacture::RemoveMaterialItemInternal( CItem* pItem )
 {
 	if( pItem == NULL )
 	{
@@ -495,63 +502,73 @@ bool CManufacture::LoadMakableClasses( int iSkillNo, int iSkillLv )
 }
 bool CManufacture::LoadMakableItem( int iClass, int iSkillNo, int iSkillLv )
 {
+    return CollectMakableItems(iClass, iSkillNo, iSkillLv, m_MakableItems);
+}
+
+bool CManufacture::GetRecipesForClass(int iClass, std::list<tagITEM>& recipes)
+{
+    return CollectMakableItems(iClass, m_iSkillIndex, m_iSkillLevel, recipes);
+}
+
+bool CManufacture::CollectMakableItems(int iClass, int iSkillNo, int iSkillLv, std::list<tagITEM>& recipes)
+{
 	if( iSkillNo <= 0 || iSkillLv <= 0 )
 		return false;
 
 	int iMakeNo = SKILL_POWER( iSkillNo );
-	m_MakableItems.clear();
+	recipes.clear();
 	switch( iMakeNo )
 	{
 	case SWORD_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_WEAPON,iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_WEAPON,iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case BLUNT_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_WEAPON, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_WEAPON, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case BOW_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_WEAPON, iClass, iMakeNo, iSkillLv );
-		LoadItemsFromSTB( ITEM_TYPE_KNAPSACK, iClass, iMakeNo, iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_WEAPON, iClass, iMakeNo, iSkillLv, recipes );
+		LoadItemsFromSTB( ITEM_TYPE_KNAPSACK, iClass, iMakeNo, iSkillLv, recipes );
 		break;
 	case PISTOL_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_WEAPON, iClass, iMakeNo,iSkillLv );
-		LoadItemsFromSTB( ITEM_TYPE_KNAPSACK, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_WEAPON, iClass, iMakeNo,iSkillLv, recipes );
+		LoadItemsFromSTB( ITEM_TYPE_KNAPSACK, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case MAGICWEAPON_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_WEAPON, iClass, iMakeNo,iSkillLv );
-		LoadItemsFromSTB( ITEM_TYPE_SUBWPN, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_WEAPON, iClass, iMakeNo,iSkillLv, recipes );
+		LoadItemsFromSTB( ITEM_TYPE_SUBWPN, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case SUBEQUIP_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_SUBWPN, iClass, iMakeNo,iSkillLv );
-		LoadItemsFromSTB( ITEM_TYPE_KNAPSACK, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_SUBWPN, iClass, iMakeNo,iSkillLv, recipes );
+		LoadItemsFromSTB( ITEM_TYPE_KNAPSACK, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case BATTLEARMOR_TYPE:
 	case MAGICARMOR_TYPE:
 	case NORMALARMOR_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_HELMET, iClass, iMakeNo,iSkillLv );
-		LoadItemsFromSTB( ITEM_TYPE_ARMOR, iClass,iMakeNo,iSkillLv );
-		LoadItemsFromSTB( ITEM_TYPE_GAUNTLET, iClass, iMakeNo,iSkillLv );
-		LoadItemsFromSTB( ITEM_TYPE_BOOTS, iClass, iMakeNo,iSkillLv );
-		LoadItemsFromSTB( ITEM_TYPE_FACE_ITEM, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_HELMET, iClass, iMakeNo,iSkillLv, recipes );
+		LoadItemsFromSTB( ITEM_TYPE_ARMOR, iClass,iMakeNo,iSkillLv, recipes );
+		LoadItemsFromSTB( ITEM_TYPE_GAUNTLET, iClass, iMakeNo,iSkillLv, recipes );
+		LoadItemsFromSTB( ITEM_TYPE_BOOTS, iClass, iMakeNo,iSkillLv, recipes );
+		LoadItemsFromSTB( ITEM_TYPE_FACE_ITEM, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case CART_TYPE:
 	case CASTLEGEAR_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_RIDE_PART, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_RIDE_PART, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 
 	case ALCHEMY_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_NATURAL, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_NATURAL, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case ACCESSORY_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_JEWEL, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_JEWEL, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case ART_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_JEWEL, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_JEWEL, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case INDUSTRY_TYPE:
-		LoadItemsFromSTB( ITEM_TYPE_NATURAL, iClass, iMakeNo,iSkillLv );
+		LoadItemsFromSTB( ITEM_TYPE_NATURAL, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	case GEM_TYPE:
-		LoadGemItemsFromSTB( ITEM_TYPE_GEM, iClass, iMakeNo,iSkillLv );
+		LoadGemItemsFromSTB( ITEM_TYPE_GEM, iClass, iMakeNo,iSkillLv, recipes );
 		break;
 	default:
 		assert( 0 && "Invalid Make Type" );
@@ -611,7 +628,7 @@ int CManufacture::LoadGemClassesFromSTB( t_eITEM itemType, int iMakeNo, int iSki
 
 	return iAddClassCount;
 }
-int CManufacture::LoadItemsFromSTB( t_eITEM itemType, int iClass, int iMakeNo, int iSkillLv )
+int CManufacture::LoadItemsFromSTB( t_eITEM itemType, int iClass, int iMakeNo, int iSkillLv, std::list<tagITEM>& recipes )
 {
 	int iAddItemCount   = 0;
 	int iDataCount		= g_pTblSTBs[ itemType ]->m_nDataCnt;
@@ -631,7 +648,7 @@ int CManufacture::LoadItemsFromSTB( t_eITEM itemType, int iClass, int iMakeNo, i
 				Item.m_nItemNo = i;
 				Item.m_cType   = itemType;
 
-				m_MakableItems.push_back( Item );
+				recipes.push_back( Item );
 				++iAddItemCount;
 			}
 		}
@@ -639,14 +656,14 @@ int CManufacture::LoadItemsFromSTB( t_eITEM itemType, int iClass, int iMakeNo, i
 	return iAddItemCount;
 }
 
-int CManufacture::LoadGemItemsFromSTB( t_eITEM itemType, int iLineNo, int iMakeNo, int iSkillLv )
+int CManufacture::LoadGemItemsFromSTB( t_eITEM itemType, int iLineNo, int iMakeNo, int iSkillLv, std::list<tagITEM>& recipes )
 {
 	int iAddItemCount   = 0;
 	int iDataCount		= g_pTblSTBs[ itemType ]->m_nDataCnt;
 	int iMakeLv			= 0;
 	tagITEM Item;
 	
-	for( int i = iLineNo ; i < iLineNo + 10; ++i )
+	for( int i = iLineNo ; i < iLineNo + 10 && i < iDataCount; ++i )
 	{
 		iMakeLv  = ITEM_SKILL_LEV( itemType, i );
 		if( iMakeNo == ITEM_MAKE_NUM( itemType, i ) && iSkillLv >= iMakeLv )
@@ -657,7 +674,7 @@ int CManufacture::LoadGemItemsFromSTB( t_eITEM itemType, int iLineNo, int iMakeN
 			Item.m_nItemNo = i;
 			Item.m_cType   = itemType;
 
-			m_MakableItems.push_back( Item );
+			recipes.push_back( Item );
 			++iAddItemCount;
 		}
 	}
@@ -712,7 +729,7 @@ void CManufacture::SetMakeItem( tagITEM& Item )
 	for( int i = 0 ; i < g_iMaxCountMaterial; ++i )
 	{
 		if( m_pFragmentItems[i] )
-			RemoveMaterialItem( m_pFragmentItems[i] );
+			RemoveMaterialItemInternal( m_pFragmentItems[i] );
 
 		m_RequireMaterials[i].Clear();
 	}
@@ -864,7 +881,8 @@ int CManufacture::IsValidSendMakeItemReq()
 			}
 			else
 			{
-				if( m_pFragmentItems[i]->GetQuantity() < m_RequireMaterials[i].GetRequireCount() )
+				if( m_pFragmentItems[i]->GetQuantity() < m_RequireMaterials[i].GetRequireCount() ||
+                    m_pFragmentItems[i]->GetInnerCItem()->GetQuantity() < m_RequireMaterials[i].GetRequireCount() )
 					return 5;
 			}
 		}
@@ -896,7 +914,7 @@ void CManufacture::Update( CObservable* pObservable, CTObject* pObj )
 				{
 					if( m_pFragmentItems[i] && m_pFragmentItems[i]->GetIndex() == iIndex )
 					{
-						RemoveMaterialItem( m_pFragmentItems[i] );
+						RemoveMaterialItemInternal( m_pFragmentItems[i] );
 						return;
 					}
 				}
@@ -910,7 +928,7 @@ void CManufacture::Update( CObservable* pObservable, CTObject* pObj )
 					if( m_pFragmentItems[i] && m_pFragmentItems[i]->GetIndex() == iIndex )
 					{
 						if( m_pFragmentItems[i]->GetQuantity() > pItem->GetQuantity() )
-							RemoveMaterialItem( m_pFragmentItems[i] );
+							RemoveMaterialItemInternal( m_pFragmentItems[i] );
 
 						return;
 					}
@@ -929,10 +947,11 @@ void CManufacture::Update( CObservable* pObservable, CTObject* pObj )
 
 void CManufacture::Clear()
 {
+    m_batchMaterialLock=false;
 	for( int i = 0 ; i < g_iMaxCountMaterial; ++i )
 	{
 		if( m_pFragmentItems[i] )
-			RemoveMaterialItem( m_pFragmentItems[i] );
+			RemoveMaterialItemInternal( m_pFragmentItems[i] );
 	}
 
 	SAFE_DELETE( m_pMakeItem );
@@ -962,4 +981,138 @@ int CManufacture::GetMakeType()
 CItem* CManufacture::GetMakeItem()
 {
 	return m_pMakeItem;
+}
+bool CManufacture::CaptureBatchMaterials(LunaCraftBatch::Material (&materials)[g_iMaxCountMaterial])
+{
+    if(!g_pAVATAR||!m_pMakeItem||m_pMakeItem->IsEmpty())return false;
+    bool any=false;
+    for(int i=0;i<g_iMaxCountMaterial;++i)
+    {
+        materials[i]=LunaCraftBatch::Material();
+        if(m_RequireMaterials[i].IsEmpty())continue;
+        auto* frag=m_pFragmentItems[i];
+        if(!frag)return false;
+        CItem* src=frag->GetInnerCItem();
+        const int index=frag->GetIndex();
+        if(!src||src->IsEmpty()||index<MAX_EQUIP_IDX||index>=MAX_EQUIP_IDX+MAX_INV_TYPE*INVENTORY_PAGE_SIZE)return false;
+        if(g_pAVATAR->GetItemSlot()->GetItem(index)!=src)return false;
+        const int need=m_RequireMaterials[i].GetRequireCount();
+        if(need<=0||src->GetQuantity()<need)return false;
+        for(int j=0;j<i;++j)if(materials[j].index==index)return false;
+        tagITEM& item=src->GetItem();
+        auto& req=m_RequireMaterials[i];
+        if(req.GetItemClass()){if(ITEM_TYPE(item.GetTYPE(),item.GetItemNO())!=req.GetItemClass())return false;}
+        else if(req.GetItemType()!=item.GetTYPE()||req.GetItemNo()!=item.GetItemNO())return false;
+        materials[i].type=item.GetTYPE();materials[i].no=item.GetItemNO();
+        materials[i].count=need;materials[i].index=index;materials[i].stackable=item.IsEnableDupCNT();
+        any=true;
+    }
+    return any;
+}
+
+void CManufacture::CollectBatchStacks(const LunaCraftBatch::Material (&materials)[g_iMaxCountMaterial],std::vector<LunaCraftBatch::Stack>& stacks)
+{
+    stacks.clear();
+    if(!g_pAVATAR)return;
+    auto* slots=g_pAVATAR->GetItemSlot();
+    for(int index=MAX_EQUIP_IDX;index<MAX_EQUIP_IDX+MAX_INV_TYPE*INVENTORY_PAGE_SIZE;++index)
+    {
+        CItem* src=slots->GetItem(index);
+        if(!src||src->IsEmpty())continue;
+        bool reserved=false;
+        for(int i=0;i<g_iMaxCountMaterial;++i)if(m_pFragmentItems[i]&&m_pFragmentItems[i]->GetInnerCItem()==src){reserved=true;break;}
+        if(!src->IsEnable()&&!reserved)continue;
+        tagITEM& item=src->GetItem();
+        for(const auto& m:materials)
+        {
+            if(m.count&&m.type==item.GetTYPE()&&m.no==item.GetItemNO()&&(m.stackable||m.index==index))
+            {
+                LunaCraftBatch::Stack s={index,item.GetTYPE(),item.GetItemNO(),src->GetQuantity()};
+                stacks.push_back(s);break;
+            }
+        }
+    }
+}
+
+int CManufacture::GetBatchLimit()
+{
+    using namespace LunaCraftBatch;
+    if(!g_pAVATAR||IsValidSendMakeItemReq()!=0)return 0;
+    Material materials[Materials];
+    if(!CaptureBatchMaterials(materials))return 0;
+    int cap=Limit;
+    // Include all actual skill resource costs rather than only the displayed base MP.
+    for(short i=0;i<SKILL_USE_PROPERTY_CNT;++i)
+    {
+        const short prop=SKILL_USE_PROPERTY(m_iSkillIndex,i);
+        if(!prop)break;
+        const int cost=g_pAVATAR->Skill_ToUseAbilityVALUE(m_iSkillIndex,i);
+        if(cost>0)
+        {
+            const int affordable=g_pAVATAR->Skill_GetAbilityValue(prop)/cost;
+            if(affordable<cap)cap=affordable;
+        }
+    }
+    tagITEM item=m_pMakeItem->GetItem();
+    const t_InvTYPE page=g_pAVATAR->m_Inventory.GetInvPageTYPE(item);
+    const int free=g_pAVATAR->m_Inventory.GetEmptyInvenSlotCount(page);
+    // Native validation requires at least one free slot before each attempt.
+    // Non-stackable successful crafts consume one each; stackable outputs can
+    // fill matching stacks, but the final free slot can only be used once.
+    int outputCapacity=free;
+    if(item.IsEnableDupCNT()&&free>0)
+    {
+        outputCapacity=(free-1)*MAX_DUP_ITEM_QUANTITY+1;
+        const int first=MAX_EQUIP_IDX+page*INVENTORY_PAGE_SIZE;
+        for(int i=first;i<first+INVENTORY_PAGE_SIZE;++i)
+        {
+            tagITEM& current=g_pAVATAR->m_Inventory.m_ItemLIST[i];
+            if(!current.IsEmpty()&&current.GetHEADER()==item.GetHEADER()&&current.GetQuantity()<MAX_DUP_ITEM_QUANTITY)
+                outputCapacity+=MAX_DUP_ITEM_QUANTITY-current.GetQuantity();
+        }
+    }
+    if(outputCapacity<cap)cap=outputCapacity;
+    if(cap<=0)return 0;
+    std::vector<Stack> stacks;CollectBatchStacks(materials,stacks);
+    return Count(materials,stacks,cap);
+}
+
+bool CManufacture::RefillBatchMaterials(const LunaCraftBatch::Material (&materials)[g_iMaxCountMaterial])
+{
+    if(!g_pAVATAR||!m_pMakeItem)return false;
+    int fixed[g_iMaxCountMaterial]={},chosen[g_iMaxCountMaterial]={};
+    for(int i=0;i<g_iMaxCountMaterial;++i)
+    {
+        const auto& m=materials[i];
+        auto& req=m_RequireMaterials[i];
+        if(req.IsEmpty()){if(m.count)return false;continue;}
+        if(!m.count||req.GetRequireCount()!=m.count)return false;
+        if(req.GetItemClass())
+        {
+            if(ITEM_TYPE(m.type,m.no)!=req.GetItemClass())return false;
+        }
+        else if(req.GetItemType()!=m.type||req.GetItemNo()!=m.no)return false;
+        if(m_pFragmentItems[i])fixed[i]=m_pFragmentItems[i]->GetIndex();
+    }
+    std::vector<LunaCraftBatch::Stack> stacks;CollectBatchStacks(materials,stacks);
+    if(!LunaCraftBatch::Plan(materials,stacks,fixed,chosen))return false;
+    // Resolve every source before modifying any selection.
+    CItem* additions[g_iMaxCountMaterial]={};
+    for(int i=0;i<g_iMaxCountMaterial;++i)
+    {
+        if(!materials[i].count||fixed[i])continue;
+        CItem* src=g_pAVATAR->GetItemSlot()->GetItem(chosen[i]);
+        if(!src||!src->IsEnable()||src->IsEmpty()||src->GetQuantity()<materials[i].count)return false;
+        additions[i]=src;
+    }
+    for(int i=0;i<g_iMaxCountMaterial;++i)
+        if(additions[i])AddMaterialItem(additions[i],i,materials[i].count);
+    return IsValidSendMakeItemReq()==0;
+}
+
+int CManufacture::GetMaterialAvailable(int index)
+{
+    if(index<0||index>=g_iMaxCountMaterial||!m_pFragmentItems[index])return 0;
+    CItem* item=m_pFragmentItems[index]->GetInnerCItem();
+    return item?item->GetQuantity():0;
 }

@@ -1,6 +1,7 @@
 #ifndef _CGoodsDlg_
 #define _CGoodsDlg_
 #include "tdialog.h"
+#include "../RmlUi/LunaRmlVendingLayout.h"
 #include "subclass/CSlot.h"
 /**
 * 개인상점에 물품 등록시 사용되는 UI Dialog
@@ -13,8 +14,10 @@ class CGoodsDlg : public CTDialog
 public:
 	CGoodsDlg(int iDlgType);
 	virtual ~CGoodsDlg(void);
-	virtual void Draw();
+	using CTDialog::MoveWindow;
+    virtual void Draw();
 	virtual void Show();
+    virtual void Hide();
 	virtual void MoveWindow( POINT pt );
 	virtual void Update( POINT ptMouse );
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
@@ -38,5 +41,15 @@ private:
 	};
 	int		m_iType;				/// 구입희망 or 판매희망 구분
 	CSlot	m_Slot;
+
+    LunaRmlVending::Chrome m_rml;
+    LunaRmlVending::EditGeometry m_rmlPrice,m_rmlQuantity;
+    POINT m_rmlOldSlot={};
+    void ApplyRml();
+    void RestoreRml();
+    bool DrawRml();
+    unsigned ProcessRml(UINT msg,WPARAM wp,LPARAM lp);
+    void UpdateRml(POINT mouse);
+    void Confirm();
 };
 #endif

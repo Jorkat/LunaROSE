@@ -10,6 +10,8 @@ CObjCART::CObjCART(void)
 	m_pObjParent	= NULL;
 	m_iCartType		= 0;
 
+	m_bHidePlayer = false;
+
 	m_iCurrentCartState	= CART_STATE_STOP;
 	m_iOldCartState		= CART_STATE_STOP;
 
@@ -27,6 +29,13 @@ CObjCART::~CObjCART(void)
 	{
 		D3DXVECTOR3 pos = Get_CurPOS();
 		::unlinkNode( m_pObjParent->GetZMODEL() );
+		RestorePlayerVisibility();
+
+		if (IsMount())
+		{
+			m_pObjParent->SetSCALE(m_pObjParent->Get_SCALE());
+		}
+
 		m_pObjParent->ResetCUR_POS( pos );
 		///::savePrevPosition( m_pObjParent->GetZMODEL() );
 
@@ -70,9 +79,15 @@ void CObjCART::UnLinkChild(int iStart)
 			continue;
 		
 		::unlinkVisibleWorld( pClass[i]->GetZMODEL() );
+
+		if (IsMount() && i == 0)
+		{
+			pClass[i]->SetSCALE(pClass[i]->Get_SCALE());
+		}
 						
 		if(i == 0)
 		{
+			RestorePlayerVisibility();
 			pClass[i]->ReleaseRideUser();
 			pClass[i]->ResetCUR_POS( pos );
 			pClass[i]->SetResetPosZ( true, pos.z );
@@ -111,6 +126,13 @@ void CObjCART::UnLinkChild(int iStart)
 		D3DXVECTOR3 pos = Get_CurPOS();		
 	
 		::unlinkVisibleWorld( m_pObjParent->GetZMODEL() );
+		RestorePlayerVisibility();
+
+		if (IsMount())
+		{
+			m_pObjParent->SetSCALE(m_pObjParent->Get_SCALE());
+		}
+
 		m_pObjParent->ResetCUR_POS( pos );
 		m_pObjParent->SetResetPosZ( true, pos.z );
 		///::savePrevPosition( m_pObjParent->GetZMODEL() );
@@ -147,6 +169,14 @@ bool CObjCART::Create ( CObjCHAR* pParent, int iCartType, D3DVECTOR &Position )
 	m_pObjParent = pParent;
 	m_iCartType  = iCartType;
 
+	if (IsMount())
+	{
+		const int scale =
+			PAT_MOUNT_SCALE(m_nPartItemIDX[RIDE_PART_BODY]);
+
+		m_fScale = scale > 0 ? scale / 100.0f : 1.0f;
+	}
+
 
 	char *szName  = CStr::Printf ( "%s_Cart", pParent->Get_NAME() );
 
@@ -157,12 +187,57 @@ bool CObjCART::Create ( CObjCHAR* pParent, int iCartType, D3DVECTOR &Position )
 		m_CharMODEL.SetPartMODEL( nI, pPartMODEL );	
 	}	
 
+	const int bodyItemNo = m_nPartItemIDX[RIDE_PART_BODY];
+
+	m_bHidePlayer =
+		IsMount() &&
+		PAT_MOUNT_HIDE_PLAYER(bodyItemNo) == 1;
+
+	if (m_bHidePlayer)
+	{
+		const int leftWeapon =
+			PAT_MORPH_L_WEAPON(bodyItemNo);
+
+		const int rightWeapon =
+			PAT_MORPH_R_WEAPON(bodyItemNo);
+
+		if (leftWeapon > 0 &&
+			leftWeapon < g_DATA.GetPartModelCount(
+				BODY_PART_WEAPON_L, false))
+		{
+			m_CharMODEL.SetPartMODEL(
+				BODY_PART_WEAPON_L,
+				static_cast<short>(leftWeapon)
+			);
+		}
+
+		if (rightWeapon > 0 &&
+			rightWeapon < g_DATA.GetPartModelCount(
+				BODY_PART_WEAPON_R, false))
+		{
+			m_CharMODEL.SetPartMODEL(
+				BODY_PART_WEAPON_R,
+				static_cast<short>(rightWeapon)
+			);
+		}
+	}
+
 	if ( CObjCHAR::CreateCHAR ( szName, &m_CharMODEL, MAX_RIDING_PART, Position) ) 
 	{		
 		this->m_iHP = pParent->Get_HP();		
 		HNODE hChild = m_pObjParent->GetZMODEL();
 		
-		this->LinkDummy( hChild, 0 );					
+		this->LinkDummy( hChild, 0 );	
+
+		if (IsMount() && m_fScale > 0.0f)
+		{
+			const float avatarScale =
+				pParent->Get_SCALE() / m_fScale;
+
+			::setScale(hChild, avatarScale,
+				avatarScale, avatarScale);
+		}
+
 		this->Set_ModelDIR( fDir, 1 );  
 
 		/// CObjCHAR::CreateCHAR 내부에서 DropFromSky 함수를 호출하기 때문에 다시 리셋을 해줘야된다.
@@ -176,14 +251,20 @@ bool CObjCART::Create ( CObjCHAR* pParent, int iCartType, D3DVECTOR &Position )
 
 		CopyCollisionInformation( true );
 
+		if (m_bHidePlayer)
+		{
+			::setVisibilityRecursive(
+				m_pObjParent->GetZMODEL(), 0.0f
+			);
+		}
+
 
 		return true;
 	}	
 
-	LogString (LOG_DEBUG, "Cart create failed .. %d: %s \n", szName );
+	LogString(LOG_DEBUG, "Cart create failed: %s\n", szName);
 
-	/// 카트 및 캐슬기어 크기 1.2 배 확대..
-	::setScale( this->GetZMODEL(), 1.2f, 1.2f, 1.2f );
+	m_pObjParent = NULL;
 
 	return false;
 }
@@ -194,28 +275,88 @@ bool CObjCART::Create ( CObjCHAR* pParent, int iCartType, D3DVECTOR &Position )
 /// @박지호
 /// @박지호::선택된 유저를 카트에 태운다.
 //----------------------------------------------------------------------------------------------------
-bool CObjCART::Create( CObjCHAR* pTarget)
+bool CObjCART::Create(CObjCHAR* pTarget)
 {
-	
-	if(m_pObjParent == NULL)
+	if (!m_pObjParent || !pTarget || m_pRideUser)
 		return false;
+
+	HNODE hModel = GetZMODEL();
+	HNODE hChild = pTarget->GetZMODEL();
+
+	if (!hModel || !hChild)
+		return false;
+
+	// Dummy 10 requires at least 11 dummies.
+	if (::getNumDummies(hModel) <= 10)
+		return false;
+
+	D3DXVECTOR3 oldPos = pTarget->Get_CurPOS();
+
+	::setPosition(hChild, 0.0f, 0.0f, 0.0f);
+
+	if (!LinkDummy(hChild, 10))
+	{
+		pTarget->ResetCUR_POS(oldPos);
+		return false;
+	}
 
 	m_pRideUser = pTarget;
 
-	//위치 초기화 
-	pTarget->Set_CurPOS(D3DXVECTOR3(0,0,0));
-	::setPosition(pTarget->GetZMODEL(),0,0,0);
+	float pos[3] = { 0 };
 
-	HNODE hChild = pTarget->GetZMODEL();
-		
-	this->LinkDummy(hChild,10);					
-	
-	//회전 및 모션 설정 
-	m_pRideUser->Set_ModelDIR(0.0f,1);  
-	m_pRideUser->Set_MOTION( this->GetRideAniPos() + PETMODE_AVATAR_ANI_STOP1 );
-	
+	::getDummyPosition(hModel, 10, pos);
+
+	pTarget->Set_CurPOS(
+		D3DXVECTOR3(pos[0], pos[1], pos[2]));
+
 	return true;
+}
 
+
+tagMOTION* CObjCART::GetMountMotion(int row, bool isFemale)
+{
+	if (row < 0 ||
+		row >= g_TblAniTYPE.m_nDataCnt ||
+		g_TblAniTYPE.m_nColCnt < 1)
+	{
+		return nullptr;
+	}
+
+	const int fileIndex = FILE_MOTION(0, row);
+
+	// FILE_MOTION contains male and female motion slots.
+	if (fileIndex <= 0 ||
+		fileIndex >= g_MotionFILE.Get_ListCOUNT() / 2)
+	{
+		return nullptr;
+	}
+
+	return g_MotionFILE.IDX_GetMOTION(
+		static_cast<short>(fileIndex),
+		isFemale
+	);
+}
+
+void CObjCART::RestorePlayerVisibility()
+{
+	if (!m_bHidePlayer)
+		return;
+
+	m_bHidePlayer = false;
+
+	if (!m_pObjParent || !m_pObjParent->GetZMODEL())
+		return;
+
+	CObjAVT* pAvatar = static_cast<CObjAVT*>(m_pObjParent);
+
+	pAvatar->ChangeSpecialState(
+		pAvatar->GetSpecialStateFLAG()
+	);
+
+	if (!(pAvatar->GetSpecialStateFLAG() & FLAG_SUB_HIDE))
+	{
+		pAvatar->m_EndurancePack.UpdateVisibility();
+	}
 }
 
 
@@ -225,6 +366,30 @@ bool CObjCART::Create( CObjCHAR* pTarget)
 //----------------------------------------------------------------------------------------------------
 tagMOTION *CObjCART::Get_MOTION (short nActionIdx)
 {	
+	if (IsMount())
+	{
+		const int baseRow =
+			PAT_RELATIVE_MOTION_POS(
+				m_nPartItemIDX[RIDE_PART_BODY]
+			);
+
+		const int motionRow =
+			nActionIdx == baseRow + CART_ANI_MOVE
+			? baseRow + CART_ANI_MOVE
+			: baseRow;
+
+		tagMOTION* motion = GetMountMotion(motionRow, false);
+
+		// Fallback to idle if movement motion is unavailable.
+		if (!motion && motionRow != baseRow)
+			motion = GetMountMotion(baseRow, false);
+
+		if (motion)
+			motion->m_nActionIdx = nActionIdx;
+
+		return motion;
+	}
+
 
 //박지호::
 #if defined(_GBC)

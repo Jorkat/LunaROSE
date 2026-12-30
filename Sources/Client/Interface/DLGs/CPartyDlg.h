@@ -8,6 +8,7 @@ class CPartyMember;
 
 #include "../../GameCommon/IObserver.h"
 #include <list>
+#include "../RmlUi/LunaRmlSocialLayout.h"
 
 typedef	std::list< CPartyMember* >		LIST_PARTY_MEMBER;
 typedef LIST_PARTY_MEMBER::iterator		LIST_PARTY_MEMBER_ITER;
@@ -42,6 +43,16 @@ public:
 protected:
 
 	void			OnLButtonUp( unsigned iProcID );
+    bool DrawModern();
+    void SyncModern();
+    void RestoreModern();
+    unsigned ProcessModern(UINT,WPARAM,LPARAM);
+    void UpdateModern(POINT);
+    CPartyMember* VisibleMember(int row);
+    bool CanManage(bool promote);
+    LunaRmlSocial::Chrome m_social;
+    int m_partyFirst=0,m_partyRows=1;
+    DWORD m_pressedMember=0;
 
 	WORD			GetSelectedMemberSvrIdx();
 	DWORD			GetSelectedMemberUserTag();

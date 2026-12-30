@@ -104,7 +104,7 @@ public:
 	/*override*/int					GetAdd_RecoverHP()		{	return this->m_btRecoverHP;		}
 	/*override*/int					GetAdd_RecoverMP()		{	return this->m_btRecoverMP;		}
 
-	virtual short					GetPsv_ATKSPEED()		{	return this->GetPassiveSkillAttackSpeed();	}
+	virtual short					GetPsv_ATKSPEED()		{	return LunaClanStatBonus::AddShort(this->GetPassiveSkillAttackSpeed(),ClanAttackSpeedBonus());	}
 	virtual short					GetPsv_ATKSPEED (float fCurSpeed, short nRightWeaponItemNo) ;
 
 	virtual int						GetOri_MaxHP();
@@ -378,6 +378,7 @@ public:
 	/// PET 관련	
 	/// 현재 펫이 조합이 다되어 탈수 있는가?
 	bool							CanRidePET();
+	bool							HasMountEquipped();
 	bool							IsRideItem(int iIndex_);
 	//-------------------------------------------------------------------------------------------------
 

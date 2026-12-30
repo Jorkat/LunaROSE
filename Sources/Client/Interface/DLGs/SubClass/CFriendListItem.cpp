@@ -100,37 +100,8 @@ unsigned CFriendListItem::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam 
 		SetSelected();
 		return GetControlID();
 	case WM_LBUTTONDBLCLK:
-		{
-			switch( m_btStatus )
-			{
-			case FRIEND_STATUS_DELETED:
-				g_itMGR.OpenMsgBox(CStr::Printf(F_STR_FRIEND_DELETED , m_strName.c_str() ));
-				g_itMGR.OpenDialog( DLG_TYPE_MEMO, false );
-				break;
-			case FRIEND_STATUS_REFUSED:
-				g_itMGR.OpenMsgBox(CStr::Printf(F_STR_MESSANGER_BLOCKED , m_strName.c_str() ));
-				break;
-			default:
-				{
-					if( m_btStatus == FRIEND_STATUS_OFFLINE )
-					{
-						CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_MEMO );
-						assert( pDlg );
-						if( pDlg )
-						{
-							CMemoDlg* pMemoDlg = (CMemoDlg*)pDlg;
-							pMemoDlg->SetTargetName( m_strName.c_str() );
-							g_itMGR.OpenDialog( DLG_TYPE_MEMO, false );
-						}
-						
-					}
-					else
-						g_itMGR.OpenPrivateChatDlg( m_dwUserTag, m_btStatus, m_strName.c_str() );
-					break;
-				}
-			}
-			return GetControlID();
-		}
+        Activate();
+        return GetControlID();
 	default:
 		break;
 	}
@@ -181,4 +152,28 @@ const	char*	CFriendListItem::GetName()
 const	BYTE	CFriendListItem::GetStatus()
 {
 	return m_btStatus;
+}
+
+void CFriendListItem::Activate()
+{
+    switch(m_btStatus)
+    {
+    case FRIEND_STATUS_REFUSED:
+        g_itMGR.OpenMsgBox(CStr::Printf(F_STR_MESSANGER_BLOCKED,m_strName.c_str()));
+        break;
+    case FRIEND_STATUS_DELETED:
+        g_itMGR.OpenMsgBox(CStr::Printf(F_STR_FRIEND_DELETED,m_strName.c_str()));
+        // Use the selected friend, not the previously opened memo target.
+        // Fall through to the same memo flow as an offline friend.
+    case FRIEND_STATUS_OFFLINE:
+        if(CTDialog* dlg=g_itMGR.FindDlg(DLG_TYPE_MEMO))
+        {
+            static_cast<CMemoDlg*>(dlg)->SetTargetName(m_strName.c_str());
+            g_itMGR.OpenDialog(DLG_TYPE_MEMO,false);
+        }
+        break;
+    default:
+        g_itMGR.OpenPrivateChatDlg(m_dwUserTag,m_btStatus,m_strName.c_str());
+        break;
+    }
 }

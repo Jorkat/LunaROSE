@@ -32,6 +32,11 @@ public:
 	void SetNextButton( CTButton* pButton );
 	void SetScrollBox( CTScrollBox* pThumb );
 
+	// Read-only access for the RmlUi skin; no object layout or vtable changes.
+	CTButton* GetVisualPrevButton() const { return m_pPrevButton; }
+	CTButton* GetVisualNextButton() const { return m_pNextButton; }
+	CTScrollBox* GetVisualScrollBox() const { return m_pScrollBox; }
+
 	virtual void	MoveWindow( POINT pt );
 	virtual void	SetOffset( POINT pt );
 	void			SetTickMove( int i );

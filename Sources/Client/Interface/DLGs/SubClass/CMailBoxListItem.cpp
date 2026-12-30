@@ -52,19 +52,8 @@ unsigned CMailBoxListItem::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam
 		SetSelected();
 		return GetControlID();
 	case WM_LBUTTONDBLCLK:
-		{
-			CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_MEMOVIEW );
-			assert( pDlg );
-			if( pDlg )
-			{
-				CMemoViewDlg* pMemoViewDlg = (CMemoViewDlg*)pDlg;
-				pMemoViewDlg->SetTargetName( m_strName.c_str() );
-				pMemoViewDlg->SetContent( m_strMemo.c_str() );
-				pMemoViewDlg->SetID( GetControlID() );
-				g_itMGR.OpenDialog( DLG_TYPE_MEMOVIEW, false );
-			}
-			break;
-		}
+        Activate();
+        break;
 	default:
 		break;
 	}
@@ -82,4 +71,19 @@ void CMailBoxListItem::SetSelected()
 		}
 	}
 	CWinCtrl::SetSelected();
+}
+
+
+void CMailBoxListItem::Activate()
+{
+    CTDialog* dlg=g_itMGR.FindDlg(DLG_TYPE_MEMOVIEW);
+    assert(dlg);
+    if(dlg)
+    {
+        CMemoViewDlg* memo=static_cast<CMemoViewDlg*>(dlg);
+        memo->SetTargetName(m_strName.c_str());
+        memo->SetContent(m_strMemo.c_str());
+        memo->SetID(GetControlID());
+        g_itMGR.OpenDialog(DLG_TYPE_MEMOVIEW,false);
+    }
 }

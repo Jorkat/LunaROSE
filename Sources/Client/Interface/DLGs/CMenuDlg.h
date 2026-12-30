@@ -47,24 +47,26 @@ public:
 	void	SetOpenType(int iType );
 	int		GetOpenType();
 
+	virtual void Draw();
+
 private:
 	void OnLButtonUp( unsigned uiProcID, WPARAM wParam, LPARAM lParam );
 	void OnLButtonDown( unsigned uiProcID, WPARAM wParam, LPARAM lParam );
 
 private:
 
-	enum{
+	enum
+	{
 		IID_BTN_CHARACTER = MENU_BTN_CHAR,
-		IID_BTN_ITEM,
-		IID_BTN_SKILL,
-		IID_BTN_QUEST,
-		IID_BTN_CUMMUNITY,
-		IID_BTN_GUILD,
-		IID_BTN_HELP,
-		IID_BTN_GAMEINFO,
-		IID_BTN_ACHIEVEMENT,
-		IID_BTN_OPTION,
-		IID_BTN_EXIT		
+		IID_BTN_ITEM = MENU_BTN_ITEM,
+		IID_BTN_SKILL = MENU_BTN_SKILL,
+		IID_BTN_QUEST = MENU_BTN_QUEST,
+		IID_BTN_CUMMUNITY = MENU_BTN_COMMUNITY,
+		IID_BTN_GUILD = MENU_BTN_CLAN,
+		IID_BTN_HELP = MENU_BTN_HELP,
+		IID_BTN_ACHIEVEMENT = MENU_BTN_ACHIEVEMENT,
+		IID_BTN_OPTION = MENU_BTN_OPTION,
+		IID_BTN_EXIT = MENU_BTN_EXIT
 	};
 
 	enum

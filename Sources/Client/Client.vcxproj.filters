@@ -111,6 +111,9 @@
     <Filter Include="Include">
       <UniqueIdentifier>{573d6b7f-64e1-4b1e-853b-39d950d53a1e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Interface\RmlUi">
+      <UniqueIdentifier>{2ae62f71-6828-4bc1-99c9-52d61cd96881}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CCamera.cpp">
@@ -1201,6 +1204,51 @@
     </ClCompile>
     <ClCompile Include="DiscordPresence.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlDx9.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlFile.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlInput.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlSystem.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlLogin.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlMsgBox.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlServerSelect.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlCharacterSelect.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlCreateCharacter.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlPlayerHud.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlMenu.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlMinimap.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlSkillbar.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlChat.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClCompile>
+    <ClCompile Include="Interface\RmlUi\LunaRmlTooltip.cpp">
+      <Filter>Source Files\Interface\RmlUi</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -2368,6 +2416,333 @@
     <ClInclude Include="DiscordPresence.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\LunaROSE_GIF_Client_Patch\Client\System\AnimatedStartupSplash.h">
+      <Filter>Source Files\System</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlDx9.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlFile.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlInput.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSystem.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlLogin.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMsgBox.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlServerSelect.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCharacterSelect.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCreateCharacter.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlPlayerHud.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMenu.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMinimap.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillbar.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillbarLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlChat.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlTooltip.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlTooltipWrap.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCharacter.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlInventory.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlInventoryLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlNumberInput.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlNumberInputLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkill.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillTree.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillTreeLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlQuest.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlQuestLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlQuestFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCommunity.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCommunityFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCommunityLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMessenger.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMessengerFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMessengerState.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlClan.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlClanFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlClanLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlAchievement.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlAchievementFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlAchievementLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlOptions.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlOptionsFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlOptionsIds.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlOptionsLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMonster.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMonsterFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMonsterIds.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlMonsterLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSystemMenu.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSystemMenuFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSystemMenuLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaSystemExitMode.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlNpc.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlNpcFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlNpcLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlShop.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlShopFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlShopLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlStorage.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlStorageFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlStorageLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlRefine.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlRefineFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlRefineLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCrafting.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCraftingFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCraftingLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="GameData\LunaCraftBatch.h">
+      <Filter>Source Files\GameData</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\LunaCraftFeedback.h">
+      <Filter>Source Files\Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="GameData\LunaSeparationPreview.h">
+      <Filter>Source Files\GameData</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSeparation.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSeparationFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSeparationLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSocial.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSocialFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSocialInput.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlSocialLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlEvent.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlEventFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlEventLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlHelp.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlHelpCatalog.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlHelpFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlHelpLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlBag.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlBagFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlBagLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlVending.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlVendingFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlVendingInput.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlVendingLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\LunaShopSignLayout.h">
+      <Filter>Source Files\Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlWorldShop.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCreateClan.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCreateClanFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlCreateClanLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlClanMissionView.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaClanMissionClient.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaClanMissionLoad.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlTargetHp.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlTargetHpFallback.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlTargetHpLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaClanStatSkillClient.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaClanStatSkillLoad.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaRmlClanStatView.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaClanPermissionClient.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
+    <ClInclude Include="Interface\RmlUi\LunaHudStatusLayout.h">
+      <Filter>Source Files\Interface\RmlUi</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="GlobalScr.lua">
@@ -2417,6 +2792,9 @@
     </None>
     <None Include="Res\Wheel.cur">
       <Filter>Resource Files</Filter>
+    </None>
+    <None Include="Interface\RmlUi\LunaRmlDx9Runtime.inl">
+      <Filter>Source Files\Interface\RmlUi</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

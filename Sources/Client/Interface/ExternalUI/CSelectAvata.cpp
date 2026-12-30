@@ -16,6 +16,7 @@
 #include "../Country.h"
 
 #include "TMsgBox.h"
+#include "../RmlUi/LunaRmlCharacterSelect.h"
 #include <TPane.h>
 
 
@@ -76,39 +77,37 @@ UINT CSelectAvata::Process(
 	LPARAM lParam
 )
 {
-	if (!IsVision())
-		return 0;
+    if (!IsVision() || m_bWaitServerReply)
+        return 0;
 
-	switch (uiMsg)
-	{
-	case WM_KEYDOWN:
-		switch (wParam)
-		{
-		case '1':
-		case '2':
-		case '3':
-		case '4':
-		case '5':
-			CGameDataCreateAvatar::GetInstance().SelectAvatar(
-				wParam - '1'
-			);
-			break;
+    const bool rmlDrawing = LunaRmlCharacterSelect::IsDrawing();
+    // Only the original 3D-view manual double-click handler should still
+    // receive mouse-up when the new panel is visible; never click hidden XML
+    // controls or dispatch the number keys twice.
+    if (rmlDrawing && uiMsg != WM_LBUTTONUP)
+        return 0;
 
-		case VK_RETURN:
-			SendSelectAvataReq();
-			break;
+    if (!rmlDrawing && uiMsg == WM_KEYDOWN)
+    {
+        if (wParam >= '1' && wParam <= '5')
+        {
+            CGameDataCreateAvatar::GetInstance().SelectAvatar(static_cast<int>(wParam - '1'));
+            return uiMsg;
+        }
+        if (wParam >= VK_NUMPAD1 && wParam <= VK_NUMPAD5)
+        {
+            CGameDataCreateAvatar::GetInstance().SelectAvatar(static_cast<int>(wParam - VK_NUMPAD1));
+            return uiMsg;
+        }
+        if (wParam == VK_RETURN)
+        {
+            if (!(lParam & (1L << 30)))
+                SendSelectAvataReq();
+            return uiMsg;
+        }
+    }
 
-		default:
-			break;
-		}
-		break;
-
-	default:
-		break;
-	}
-
-	unsigned iProcID =
-		CTDialog::Process(uiMsg, wParam, lParam);
+    unsigned iProcID = rmlDrawing ? 0 : CTDialog::Process(uiMsg, wParam, lParam);
 
 	if (uiMsg == WM_LBUTTONUP)
 	{
@@ -395,6 +394,24 @@ void CSelectAvata::RecvAvataList(t_PACKET* recvPacket)
 	RefreshCharacterSlots();
 }
 
+void CSelectAvata::RmlAction(unsigned int controlID)
+{
+    if (!IsVision() || m_bWaitServerReply)
+        return;
+
+    switch (controlID)
+    {
+    case IID_BTN_CREATE:
+    case IID_BTN_DELETE:
+    case IID_BTN_OK:
+    case IID_BTN_CANCEL:
+        OnLButtonUp(controlID);
+        break;
+    default:
+        break;
+    }
+}
+
 void CSelectAvata::OnLButtonUp(unsigned iProcID)
 {
 	switch (iProcID)
@@ -664,7 +681,7 @@ void CSelectAvata::RefreshCharacterSlots()
 
 void CSelectAvata::Draw()
 {
-	if (!IsVision())
+	if (!IsVision() || LunaRmlCharacterSelect::IsDrawing())
 		return;
 
 	CTDialog::Draw();

@@ -77,11 +77,6 @@ bool CTCmdCreateMsgBox::Exec( CTObject* pObj )
 	
 	pMsgBox->Create("MsgBox" );
 
-	POINT pt = { 
-		g_pCApp->GetWIDTH() / 2 - pMsgBox->GetWidth() / 2,
-			g_pCApp->GetHEIGHT() / 2 - pMsgBox->GetWidth() / 2
-	};
-
 	if( !m_Data.m_Icons.empty() )
 	{
 		pMsgBox->SetIcons( m_Data.m_Icons );
@@ -100,9 +95,17 @@ bool CTCmdCreateMsgBox::Exec( CTObject* pObj )
 	pMsgBox->Show();
 	pMsgBox->SetCommand( m_Data.pCmdOk, m_Data.pCmdCancel );
 
-	pt.x += iMsgBoxCount * 10;
-	pt.y += iMsgBoxCount * 10;
-	pMsgBox->MoveWindow(pt);
+	// Center using the final measured height, not the dialog width.
+    // Keep stacked messages offset without pushing them off the screen.
+    const int sw = g_pCApp->GetWIDTH();
+    const int sh = g_pCApp->GetHEIGHT();
+    POINT pt = {
+        (std::max)(0, (std::min)((sw - pMsgBox->GetWidth()) / 2 + iMsgBoxCount * 10,
+            sw - pMsgBox->GetWidth())),
+        (std::max)(0, (std::min)((sh - pMsgBox->GetHeight()) / 2 + iMsgBoxCount * 10,
+            sh - pMsgBox->GetHeight()))
+    };
+    pMsgBox->MoveWindow(pt);
 	g_itMGR.AppendDlg( DLG_TYPE_MSGBOX, pMsgBox, iMsgBoxTypeCount + 1);
 
 	m_Data.pCmdOk     = NULL;

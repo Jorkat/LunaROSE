@@ -154,6 +154,8 @@ public:
 	short	Get_nAttackSPEED() { return (m_btRideMODE) ? GetOri_ATKSPEED() : CObjCHAR::Get_nAttackSPEED(); }
 	float	Get_MoveSPEED() { return (m_btRideMODE) ? GetOri_RunSPEED() : CObjCHAR::Get_MoveSPEED(); }
 
+	bool HasMountEquipped();
+
 	// virtual function inherit from CObjCHAR -----------------------------------------------------
 	int		Get_AttackRange(short nSkillIDX);
 	bool	IsFemale() { return (m_nCharRACE & 0x01); }
@@ -408,7 +410,7 @@ public:
 	void	SetPartITEM(short nEquipInvIDX);
 	void	SetRideITEM(short nRideInvIDX);
 
-	short	GetPsv_ATKSPEED() { return this->m_nPassiveAttackSpeed; }
+	short	GetPsv_ATKSPEED() { return LunaClanStatBonus::AddShort(this->m_nPassiveAttackSpeed,ClanAttackSpeedBonus()); }
 	void	UpdateAbility()
 	{
 		if (this->GetCur_MOVE_MODE() == MOVE_MODE_DRIVE) {

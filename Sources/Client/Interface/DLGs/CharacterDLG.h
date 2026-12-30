@@ -7,6 +7,7 @@
 #include "../../Common/DataType.h"
 
 #include <vector>
+#include <string>
 
 /**
 * 캐릭터 정보를 보여주기 위한 다이얼로그 
@@ -22,6 +23,7 @@ public:
 	CCharacterDLG( int iType );
 	virtual ~CCharacterDLG();
 	virtual void			Show();
+	virtual void			Hide();
 	virtual void			Draw();
 	virtual unsigned int	Process(UINT uiMsg,WPARAM wParam,LPARAM lParam);
 	virtual void			Update( POINT ptMouse );
@@ -73,6 +75,27 @@ protected:
 
 
 private:
+
+    bool DrawRml();
+    unsigned int ProcessRml(UINT uiMsg, WPARAM wParam, LPARAM lParam);
+    void UpdateRml(POINT mouse);
+    void RestoreRmlLayout();
+    void MoveRmlWindow(int x, int y);
+    void SelectRmlTab(int tab);
+    void RefreshRmlTitles();
+    int RmlStatValue(int index);
+    short RmlStatAbility(int index);
+
+    bool m_rmlActive = false;
+    bool m_rmlTitlePicker = false;
+    int m_rmlOriginalWidth = 0, m_rmlOriginalHeight = 0;
+    int m_rmlTitleOffset = 0;
+    int m_rmlPressed = 0, m_rmlHover = 0;
+    short m_rmlPressedTitle = -1;
+    POINT m_rmlDragOffset = {};
+    std::vector<short> m_rmlTitleIDs;
+    std::vector<std::string> m_rmlTitleNames;
+
 	int			m_iTab;							/// 탭구분
 	int			m_iGuageBlueGID;				/// 마나 게이지의 그래픽 ID
 	int			m_iGuageYellowGID;				/// 스테미나 게이지의 그래픽 ID

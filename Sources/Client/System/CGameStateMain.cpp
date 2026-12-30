@@ -53,6 +53,8 @@
 
 #include "../GameProc/CaptureChatList.h"
 
+#include "../Interface/RmlUi/LunaRmlPlayerHud.h"
+
 
 #define CAMERA_MOVE_SPEED 10
 
@@ -161,6 +163,7 @@ int	CGameStateMain::Update( bool bLostFocus )
 		CTargetManager::GetSingleton().Proc();
 		CSkillCommandDelay::GetSingleton().Proc();   */
 
+		LunaRmlPlayerHud::PrepareWorldHpBar();
 
 		if ( ::beginScene() ) // 성공한 경우에만 렌더링
 		{
@@ -892,10 +895,10 @@ bool CGameStateMain::On_WM_LBUTTONDOWN (WPARAM wParam, LPARAM lParam)
 	if( g_pAVATAR->bCanUserInput() )
 	{
 		g_UserInputSystem.ClickObject( this->m_iPickedOBJ, this->m_PosPICK, wParam  );			
-	}else
+	}/*else
 	{
 		g_itMGR.AppendChatMsg( STR_DOING_SKILL_ACTION, IT_MGR::CHAT_TYPE_SYSTEM );
-	}
+	}*/
 	
 	CGame::GetInstance().ResetAutoRun();
 	return true;

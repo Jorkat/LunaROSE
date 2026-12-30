@@ -32,6 +32,18 @@ public:
 
 	void		Update();
 
+    bool RmlValid();
+    bool RmlHasNext();
+    void RmlPlace(POINT iconPos);
+    std::string RmlMeta();
+    float RmlCooldown();
+    void RmlDrawIcon(POINT pos);
+    unsigned RmlProcessIcon(UINT msg,WPARAM wParam,LPARAM lParam);
+    void RmlUpdateIcon(POINT mouse);
+    void RmlResetIcon();
+    void RmlLevelUp();
+    void RmlTooltip(POINT mouse,bool levelUp);
+
 protected:
 	bool	IsValidLevelUp( int iSkillSlotIdx );
 	bool	IsHasNextLevel( int iSkillSlotIdx );

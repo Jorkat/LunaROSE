@@ -491,10 +491,11 @@ unsigned CIconItem::Process(
 
 				if (pDlg)
 				{
-					pDlg->SetBagID(bagID);
-
+					// Use the actual clicked item, not the shared bag table ID.
+					if (pDlg->IsVision()) pDlg->Hide();
+					pDlg->SetBagID(bagID, itemNo);
 					g_itMGR.OpenDialog(
-						DLG_TYPE_BAG_PREVIEW
+						DLG_TYPE_BAG_PREVIEW, false
 					);
 
 					return uiMsg;

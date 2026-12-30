@@ -11,6 +11,7 @@
 * @Author		최종진
 * @Date			2005/9/12
 */
+class CObjAVT;
 class CPartyMember 
 {
 public:
@@ -20,6 +21,12 @@ public:
 
 
 	void		Draw();
+    CObjAVT* GetLiveAvatar();
+    void SetModernPosition(POINT pt,bool modern);
+    void DrawModernEffects();
+    int GetBuffCount() const { return (int)m_listStatusIcon.size(); }
+    int GetBuffPage() const { return m_modernBuffPage; }
+    void CycleBuffPage();
 	unsigned int Process(UINT uiMsg,WPARAM wParam,LPARAM lParam);
 	void		Update( POINT ptMouse );
 
@@ -55,7 +62,9 @@ protected:
 	int					m_iHeight;
 	bool				m_bSelected;						/// 선택되어 졌는가?
 
-	std::list<CIconStatus>	m_listStatusIcon;				/// 상태 아이콘 리스트
+	bool m_modern=false;
+    int m_modernBuffPage=0;
+    std::list<CIconStatus>	m_listStatusIcon;				/// 상태 아이콘 리스트
 
 	int					m_iGuageIdx;						/// 체력 게이지 그래픽 ID
 	int					m_iGuageBGIdx;						/// 체력 게이지 배경 그래픽 ID

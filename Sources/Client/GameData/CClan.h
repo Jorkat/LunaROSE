@@ -65,6 +65,8 @@ public:
 	void		RemoveMember( const char* pszName );
 	void		ChangeClass( const char* pszName, int iClass );
 
+    void        ChangeContribution(const char* name, int points);
+    void        SetMyClanPoint(int points) { m_iMyClanPoint=points; }
 	void		ChangeConnectStatus( const char* pszName, int iChannelNo );
 	void		RequestMemberList();
 	//void		RequestClanInfo();

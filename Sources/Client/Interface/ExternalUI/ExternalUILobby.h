@@ -94,6 +94,7 @@ public:
 	void ShowMsgBox( char* szMsg, short int iButtonType, bool bModal ,unsigned int iInvorkerDlgType , CTCommand* pCmdOk = NULL, CTCommand* pCmdCancel = NULL );
 	void ShowWaitMsgBox();
 	void HideMsgBox();
+	bool IsModalMessageBoxVisible() const;
 	bool MsgBoxProc( UINT uiMsg,WPARAM wParam,LPARAM lParam );
 	void ServerDisconnected();
 	void SendReqFirstServerChannelList();

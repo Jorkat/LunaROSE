@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include ".\cbankdlg.h"
 #include "CBankWindowDlg.h"
+#include "../RmlUi/LunaRmlStorage.h"
+#include "../../CApplication.h"
+#include "TCommand.h"
 #include "../../Network/CNetwork.h"
 
 #include "../../Object.h"
@@ -195,6 +198,10 @@ bool CBankDlg::Create(const char* szIDD)
 }
 void CBankDlg::Show()
 {
+    ResetRmlClicks();
+    m_dwPageHoverStartTime=0;
+    m_iPageHoverButton=BANK_HOVER_NONE;
+    m_bPageHoverTriggered=false;
 	CTDialog::Show();
 
 
@@ -233,6 +240,17 @@ void CBankDlg::Show()
 	*/
 
 }
+void CBankDlg::Hide()
+{
+    RestoreRml();
+    ResetRmlClicks();
+    m_iDropBankIndex=-1;
+    m_dwPageHoverStartTime=0;
+    m_iPageHoverButton=BANK_HOVER_NONE;
+    m_bPageHoverTriggered=false;
+    CTDialog::Hide();
+}
+
 void CBankDlg::MoveWindow(POINT pt)
 {
 	CTDialog::MoveWindow(pt);
@@ -261,7 +279,8 @@ void CBankDlg::MoveWindow(POINT pt)
 void CBankDlg::Draw()
 {
 	if (!IsVision()) return;
-	CTDialog::Draw();
+    const bool rml=DrawRml();
+    if(!rml) CTDialog::Draw();
 
 	if (m_iCurrentStorageType ==
 		BANK_STORAGE_PREMIUM)
@@ -286,6 +305,8 @@ void CBankDlg::Draw()
 		}
 	}
 
+
+    if(rml) return;
 
 	D3DXMATRIX mat;
 	D3DXMatrixTranslation(&mat, (float)m_sPosition.x, (float)m_sPosition.y, 0.0f);
@@ -342,7 +363,11 @@ void CBankDlg::Update(POINT ptMouse)
 	if (!IsVision())
 		return;
 
-	CTDialog::Update(ptMouse);
+    if(m_rmlActive&&(!LunaRmlDx9::IsReady()||!LunaRmlStorage::Fits(false,::getScreenWidth(),::getScreenHeight())))
+        RestoreRml();
+    if(m_rmlActive) UpdateRml(ptMouse);
+    else CTDialog::Update(ptMouse);
+    if(!IsVision()) return;
 
 	// -------------------------------------------------
 	// Which exact bank slot is currently under mouse?
@@ -399,13 +424,14 @@ void CBankDlg::Update(POINT ptMouse)
 	// Drag hover page switching
 	//
 	// While an item is being dragged, hovering the mouse
-	// over - or + for 2 seconds changes one Account page.
+	// over - or + for 1 second changes one Account page.
 	// Keeping the mouse on the same button will NOT keep
 	// changing pages. Move off the button and hover again
 	// to trigger another page change.
 	// -------------------------------------------------
 	const bool bDragging =
 		CDragNDropMgr::GetInstance().IsDraging();
+    if(m_rmlActive&&!m_rmlMouseOver) m_iDropBankIndex=-1;
 
 	if (!bDragging ||
 		IsPremiumStorage())
@@ -416,31 +442,22 @@ void CBankDlg::Update(POINT ptMouse)
 	}
 	else
 	{
-		CWinCtrl* pMinus =
-			Find(IID_BTN_PAGE_MINUS);
-
-		CWinCtrl* pPlus =
-			Find(IID_BTN_PAGE_PLUS);
-
-		int iHoverButton =
-			BANK_HOVER_NONE;
-
-		if (pMinus &&
-			pMinus->IsInside(
-				ptMouse.x,
-				ptMouse.y))
-		{
-			iHoverButton =
-				BANK_HOVER_MINUS;
-		}
-		else if (pPlus &&
-			pPlus->IsInside(
-				ptMouse.x,
-				ptMouse.y))
-		{
-			iHoverButton =
-				BANK_HOVER_PLUS;
-		}
+        int iHoverButton=BANK_HOVER_NONE;
+        if(m_rmlActive)
+        {
+            // The very same hitboxes used for the rendered arrows.
+            if(m_rmlMouseOver&&m_rmlHover==LunaRmlStorage::Prev&&m_iCurrAccountPage>0)
+                iHoverButton=BANK_HOVER_MINUS;
+            else if(m_rmlMouseOver&&m_rmlHover==LunaRmlStorage::Next&&m_iCurrAccountPage<g_iAccountPageCount-1)
+                iHoverButton=BANK_HOVER_PLUS;
+        }
+        else
+        {
+            CWinCtrl* pMinus=Find(IID_BTN_PAGE_MINUS);
+            CWinCtrl* pPlus=Find(IID_BTN_PAGE_PLUS);
+            if(pMinus&&pMinus->IsInside(ptMouse.x,ptMouse.y)) iHoverButton=BANK_HOVER_MINUS;
+            else if(pPlus&&pPlus->IsInside(ptMouse.x,ptMouse.y)) iHoverButton=BANK_HOVER_PLUS;
+        }
 
 		// Mouse is no longer hovering a page button.
 		if (iHoverButton ==
@@ -503,7 +520,7 @@ void CBankDlg::Update(POINT ptMouse)
 			false
 		);
 
-	if (pObjChar == NULL)
+	if (pObjChar == NULL || !g_pAVATAR)
 		Hide();
 	else if (g_pAVATAR->Get_DISTANCE(
 		pObjChar) >= 1000)
@@ -532,6 +549,13 @@ unsigned int CBankDlg::Process(UINT uiMsg, WPARAM wParam, LPARAM lParam)
 			break;
 		}
 	}
+
+    if(m_rmlActive)
+    {
+        if(LunaRmlDx9::IsReady()&&LunaRmlStorage::Fits(false,::getScreenWidth(),::getScreenHeight()))
+            return ProcessRml(uiMsg,wParam,lParam);
+        RestoreRml();
+    }
 
 
 	unsigned iProcID = 0;
@@ -856,6 +880,11 @@ void CBankDlg::SetAccountPage(int iPage)
 	if (iPage >= g_iAccountPageCount)
 		iPage = g_iAccountPageCount - 1;
 
+    if(m_iCurrAccountPage!=iPage||IsPremiumStorage())
+    {
+        m_iDropBankIndex=-1;
+        if(m_rmlActive) ResetRmlClicks();
+    }
 	m_iCurrentStorageType =
 		BANK_STORAGE_ACCOUNT;
 
@@ -874,7 +903,7 @@ void CBankDlg::NextAccountPage()
 	if (m_iCurrAccountPage <
 		g_iAccountPageCount - 1)
 	{
-		++m_iCurrAccountPage;
+		SetAccountPage(m_iCurrAccountPage+1);
 	}
 }
 
@@ -888,7 +917,7 @@ void CBankDlg::PrevAccountPage()
 
 	if (m_iCurrAccountPage > 0)
 	{
-		--m_iCurrAccountPage;
+		SetAccountPage(m_iCurrAccountPage-1);
 	}
 }
 
@@ -911,4 +940,249 @@ bool CBankDlg::IsFullFirstTab()
 int CBankDlg::GetDropBankIndex() const
 {
 	return m_iDropBankIndex;
+}
+
+// Phase 30 - Storage. The native CBank, item observer and command ownership
+// are authoritative. Only the shell and its hitboxes are new.
+CSlot& CBankDlg::VisibleSlot(int slot)
+{
+    return IsPremiumStorage()?m_PremiumSlots[slot]:m_AccountSlots[m_iCurrAccountPage][slot];
+}
+
+int CBankDlg::RmlDropIndex(POINT mouse)
+{
+    for(int i=0;i<g_iSlotCountPerPage;++i)
+        if(VisibleSlot(i).IsInside(mouse.x,mouse.y))
+            return LunaRmlStorage::Index(IsPremiumStorage(),m_iCurrAccountPage,i);
+    return -1;
+}
+
+void CBankDlg::ResetRmlClicks()
+{
+    for(auto& page:m_AccountSlots)
+        for(auto& slot:page) slot.ResetClicked();
+    for(auto& slot:m_PremiumSlots) slot.ResetClicked();
+}
+
+void CBankDlg::ApplyRml()
+{
+    using namespace LunaRmlStorage;
+    if(m_rmlActive) return;
+    ResetRmlClicks();
+    m_rmlOldWidth=GetWidth();m_rmlOldHeight=GetHeight();
+    m_rmlPressed=m_rmlHover=None;m_rmlMouseOver=false;m_iDropBankIndex=-1;
+    for(int i=0;i<Slots;++i)
+    {
+        const auto p=SlotPoint(i);
+        for(int page=0;page<Pages;++page)
+        {
+            m_rmlOldAccount[page][i]=m_AccountSlots[page][i].GetOffset();
+            m_AccountSlots[page][i].SetOffset(p.x,p.y);
+        }
+        m_rmlOldDonate[i]=m_PremiumSlots[i].GetOffset();
+        m_PremiumSlots[i].SetOffset(p.x,p.y);
+    }
+    m_rmlActive=true;
+    SetWidth(Width);SetHeight(Height);
+    const POINT pos=GetPosition(),offset=GetOffset();
+    // Move even when the origin is unchanged, so all native icons move too.
+    POINT parent={Clamp(pos.x,0,::getScreenWidth()-Width)-offset.x,
+        Clamp(pos.y,0,::getScreenHeight()-Height)-offset.y};
+    MoveWindow(parent);
+}
+
+void CBankDlg::RestoreRml()
+{
+    if(!m_rmlActive) return;
+    ResetRmlClicks();
+    m_rmlActive=false;m_rmlMouseOver=false;
+    m_rmlPressed=m_rmlHover=LunaRmlStorage::None;m_iDropBankIndex=-1;
+    m_dwPageHoverStartTime=0;m_iPageHoverButton=BANK_HOVER_NONE;m_bPageHoverTriggered=false;
+    SetWidth(m_rmlOldWidth);SetHeight(m_rmlOldHeight);
+    for(int i=0;i<g_iSlotCountPerPage;++i)
+    {
+        for(int page=0;page<g_iAccountPageCount;++page)
+            m_AccountSlots[page][i].SetOffset(m_rmlOldAccount[page][i]);
+        m_PremiumSlots[i].SetOffset(m_rmlOldDonate[i]);
+    }
+    const POINT pos=GetPosition(),offset=GetOffset();
+    POINT parent={LunaRmlStorage::Clamp(pos.x,0,::getScreenWidth()-GetWidth())-offset.x,
+        LunaRmlStorage::Clamp(pos.y,0,::getScreenHeight()-GetHeight())-offset.y};
+    MoveWindow(parent);
+}
+
+void CBankDlg::MoveRml(int x,int y)
+{
+    using namespace LunaRmlStorage;
+    x=Clamp(x,0,::getScreenWidth()-Width);y=Clamp(y,0,::getScreenHeight()-Height);
+    const POINT pos=GetPosition(),offset=GetOffset();
+    if(pos.x==x&&pos.y==y) return;
+    POINT parent={x-offset.x,y-offset.y};
+    MoveWindow(parent);
+}
+
+bool CBankDlg::DrawRml()
+{
+    using namespace LunaRmlStorage;
+    static_assert(g_iAccountPageCount==Pages,"Update storage page mapping");
+    static_assert(g_iSlotCountPerPage==Slots,"Update storage slot mapping");
+    static_assert(g_iPremiumStartIndex==Pages*Slots,"Update Donate slot mapping");
+    const int sw=::getScreenWidth(),sh=::getScreenHeight();
+    View view;
+    if(!g_pAVATAR||!Ensure(false,sw,sh,view))
+    {
+        RestoreRml();
+        return false;
+    }
+    ApplyRml();
+    POINT pos=GetPosition();
+    MoveRml(pos.x,pos.y);pos=GetPosition();
+    Position(view,pos.x,pos.y);
+    Text(view.Get("owner"),Escape(g_GameDATA.m_Account.Get()));
+    Button(view.Get("close"),CloseBox,Close,m_rmlHover,m_rmlPressed);
+
+    int used=0;
+    for(int i=0;i<Slots;++i)
+    {
+        auto& slot=VisibleSlot(i);
+        const POINT p=slot.GetPosition();
+        const bool filled=slot.GetIcon()!=nullptr;
+        if(filled) ++used;
+        Slot(view.Get(Id("slot_",i)),p.x-pos.x,p.y-pos.y,filled,
+            m_rmlMouseOver&&slot.IsInside(m_rmlMouse.x,m_rmlMouse.y));
+    }
+    PagesStyle(view,IsPremiumStorage(),m_iCurrAccountPage,used,m_rmlHover,m_rmlPressed);
+
+    // Keep the original one-second, one-page-per-hover drag navigation.
+    bool progress=!IsPremiumStorage()&&m_rmlMouseOver&&
+        m_iPageHoverButton!=BANK_HOVER_NONE&&!m_bPageHoverTriggered&&
+        CDragNDropMgr::GetInstance().IsDraging();
+    LunaRmlStorage::Show(view.Get("hover_fill"),progress);
+    if(progress)
+    {
+        const Box box=m_iPageHoverButton==BANK_HOVER_MINUS?PrevBox:NextBox;
+        const DWORD elapsed=::GetTickCount()-m_dwPageHoverStartTime;
+        const int fraction=elapsed>=HoverDelay?HoverDelay:static_cast<int>(elapsed);
+        Place(view.Get("hover_fill"),{box.x+2,box.y+box.h-4,(box.w-4)*fraction/HoverDelay,3});
+    }
+
+    char balance[64]={};
+    CGameUtil::ConvertMoney2String(CBank::GetInstance().GetMoney(),balance,sizeof(balance));
+    Text(view.Get("balance_value"),Escape(balance));
+    Px(view.Get("balance_value"),"font-size",strlen(balance)>20?10:13);
+    Button(view.Get("deposit"),DepositBox,Deposit,m_rmlHover,m_rmlPressed);
+    Button(view.Get("withdraw"),WithdrawBox,Withdraw,m_rmlHover,m_rmlPressed);
+
+    if(!::flushSprite()||!LunaRmlDx9::RenderContext(view.context,sw,sh))
+    {
+        RestoreRml();
+        return false;
+    }
+    return true; // Draw() immediately paints the original item icons.
+}
+
+void CBankDlg::ProcessRmlSlots(UINT uiMsg,WPARAM wParam,LPARAM lParam)
+{
+    for(int i=0;i<g_iSlotCountPerPage;++i)
+        if(VisibleSlot(i).Process(uiMsg,wParam,lParam)) return;
+}
+
+void CBankDlg::SelectRmlStorage(bool premium)
+{
+    if(premium==IsPremiumStorage()) return;
+    ResetRmlClicks();m_iDropBankIndex=-1;
+    m_dwPageHoverStartTime=0;m_iPageHoverButton=BANK_HOVER_NONE;m_bPageHoverTriggered=false;
+    const unsigned id=premium?IID_BTN_PREMIUM:IID_BTN_ACCOUNT;
+    OnLButtonDown(id,0,0);
+    CWinCtrl* pCtrl=Find(IID_RADIOBOX);
+    if(pCtrl&&pCtrl->GetControlType()==CTRL_RADIOBOX)
+        static_cast<CTRadioBox*>(pCtrl)->SetPressedButton(id);
+}
+
+unsigned CBankDlg::ProcessRml(UINT uiMsg,WPARAM wParam,LPARAM lParam)
+{
+    using namespace LunaRmlStorage;
+    switch(uiMsg)
+    {
+    case WM_MOUSEMOVE:case WM_LBUTTONDOWN:case WM_LBUTTONUP:
+    case WM_LBUTTONDBLCLK:case WM_RBUTTONDOWN:case WM_RBUTTONUP:
+    case WM_RBUTTONDBLCLK:case WM_MBUTTONDOWN:case WM_MBUTTONUP:
+    case WM_MBUTTONDBLCLK:case WM_MOUSEWHEEL:break;
+    default:return 0;
+    }
+    POINT mouse={static_cast<short>(LOWORD(lParam)),static_cast<short>(HIWORD(lParam))};
+    if(uiMsg==WM_MOUSEWHEEL&&(!g_pCApp||!ScreenToClient(g_pCApp->GetHWND(),&mouse))) return 0;
+    const POINT pos=GetPosition();
+    const bool inside=IsInside(mouse.x,mouse.y);
+    const int action=inside?Action(mouse.x-pos.x,mouse.y-pos.y,IsPremiumStorage()):None;
+    // CITStateNormal calls DragEnd after this Process() returns. Capture the
+    // exact current slot here as well as in Update(), not the prior frame.
+    m_iDropBankIndex=inside?RmlDropIndex(mouse):-1;
+    if(uiMsg==WM_MOUSEMOVE&&m_rmlPressed==Drag)
+    {
+        if(wParam&MK_LBUTTON) MoveRml(mouse.x-m_rmlDragOffset.x,mouse.y-m_rmlDragOffset.y);
+        else m_rmlPressed=None;
+        m_iDropBankIndex=-1;
+        return uiMsg;
+    }
+    if(uiMsg==WM_LBUTTONDOWN)
+    {
+        ResetRmlClicks();m_rmlPressed=action;
+        if(!inside) return 0;
+        if(action==Drag) m_rmlDragOffset={mouse.x-pos.x,mouse.y-pos.y};
+        else if(action==None) ProcessRmlSlots(uiMsg,wParam,lParam);
+        return uiMsg;
+    }
+    if(uiMsg==WM_LBUTTONUP)
+    {
+        const int pressed=m_rmlPressed;m_rmlPressed=None;
+        if(inside&&pressed==None) ProcessRmlSlots(uiMsg,wParam,lParam);
+        ResetRmlClicks();
+        if(inside&&pressed==action&&!CDragNDropMgr::GetInstance().IsDraging()&&
+            Enabled(action,IsPremiumStorage(),m_iCurrAccountPage))
+        {
+            if(action==Close) Hide();
+            else if(action==Account||action==Donate) SelectRmlStorage(action==Donate);
+            else if(action==Prev) PrevAccountPage();
+            else if(action==Next) NextAccountPage();
+            else if(action>=PageFirst&&action<PageFirst+Pages) SetAccountPage(action-PageFirst);
+            else if(action==Deposit) OnLButtonUp(IID_BTN_SAVE,wParam,lParam);
+            else if(action==Withdraw) OnLButtonUp(IID_BTN_WITHDRAW,wParam,lParam);
+        }
+        return inside||pressed!=None?uiMsg:0;
+    }
+    if(inside&&action==None&&uiMsg!=WM_MOUSEWHEEL) ProcessRmlSlots(uiMsg,wParam,lParam);
+    return inside?uiMsg:0;
+}
+
+void CBankDlg::UpdateRml(POINT mouse)
+{
+    using namespace LunaRmlStorage;
+    const bool active=g_pCApp&&g_pCApp->IsActive();
+    if(!active||!(GetAsyncKeyState(VK_LBUTTON)&0x8000))
+    {
+        ResetRmlClicks();m_rmlPressed=None;
+    }
+    if(active&&m_rmlPressed==Drag)
+        MoveRml(mouse.x-m_rmlDragOffset.x,mouse.y-m_rmlDragOffset.y);
+    const auto* top=CTDialog::GetProcessMouseOverDialog();
+    m_rmlMouse=mouse;
+    m_rmlMouseOver=active&&IsInside(mouse.x,mouse.y)&&(!top||top==this);
+    m_rmlHover=None;
+    if(m_rmlMouseOver)
+    {
+        CTDialog::SetProcessMouseOverDialog(this);
+        CWinCtrl::SetProcessMouseOver(true);
+        const POINT pos=GetPosition();
+        m_rmlHover=Action(mouse.x-pos.x,mouse.y-pos.y,IsPremiumStorage());
+    }
+
+    // Same command queue as CTDialog::Update. Original slot handling and
+    // banker distance checks follow in Update(POINT).
+    if(CTCommand* command=GetTCommand())
+    {
+        if(command->Exec(this)) delete command;
+        else if(command->IsWaitExecSucceed()) Push_Front_Cmd(command);
+        else Push_Back_Cmd(command);
+    }
 }

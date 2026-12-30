@@ -17,6 +17,8 @@ $Header: /Client/Network/RecvPACKET.cpp 690   05-10-27 10:18a Choo0219 $
 #include "../System/CGame.h"
 #include "../GameData/ServerList.h"
 #include "../GameData/CClan.h"
+#include "../Interface/RmlUi/LunaClanPermissionClient.h"
+#include "../../Common/LunaClanContribution.h"
 #include "../GameData/CBank.h"
 #include "../GameData/CParty.h"
 #include "../GameData/CSeparate.h"
@@ -3131,8 +3133,6 @@ void CRecvPACKET::Recv_gsv_BAG_RESULT()
 
 		if (RewardItem.IsEnableDupCNT())
 			RewardItem.m_uiQuantity = iQuantity;
-		else
-			RewardItem.m_uiQuantity = 1;
 
 		CIconItem* pItemIcon =
 			new CIconItem(&RewardItem);
@@ -5811,33 +5811,45 @@ void CRecvPACKET::Recv_gsv_CRAFT_ITEM_REPLY()
 
 	switch( m_pRecvPacket->m_gsv_CRAFT_ITEM_REPLY.m_btRESULT )
 	{
-	case	CRAFT_GEMMING_SUCCESS:		//	0x01
+	case CRAFT_GEMMING_SUCCESS:
+	{
+		if (!g_pAVATAR)
+			break;
+
+		g_pAVATAR->SetWaitUpdateInventory(true);
+
+		bool updateModel = false;
+
+		for (int i = 0;
+			i < m_pRecvPacket->m_gsv_CRAFT_ITEM_REPLY.m_btOutCNT;
+			++i)
 		{
+			auto& entry =
+				m_pRecvPacket->m_gsv_CRAFT_ITEM_REPLY.m_sInvITEM[i];
 
+			const int partIdx =
+				CInventory::GetBodyPartByEquipSlot(entry.m_btInvIDX);
 
-			g_pAVATAR->SetWaitUpdateInventory( true );
-			for( int i = 0; i < m_pRecvPacket->m_gsv_CRAFT_ITEM_REPLY.m_btOutCNT; i++ )
+			if (partIdx >= 0 && partIdx < MAX_BODY_PART)
 			{
-				int iPartIdx = CInventory::GetBodyPartByEquipSlot( m_pRecvPacket->m_gsv_CRAFT_ITEM_REPLY.m_sInvITEM[ i ].m_btInvIDX );
-
-				if( g_pAVATAR )
-				{
-					g_pAVATAR->SetPartITEM( iPartIdx,
-						m_pRecvPacket->m_gsv_CRAFT_ITEM_REPLY.m_sInvITEM[ i ].m_ITEM );
-					g_pAVATAR->Set_ITEM( m_pRecvPacket->m_gsv_CRAFT_ITEM_REPLY.m_sInvITEM[ i ].m_btInvIDX,
-						m_pRecvPacket->m_gsv_CRAFT_ITEM_REPLY.m_sInvITEM[ i ].m_ITEM );
-					/// Equip 패킷이 날라오기때문에 속성 업데이트는 불필요해 보인다.
-					/// 아이템 슬롯만 갱신시키면 될듯..
-					g_pAVATAR->Update();
-				}
+				g_pAVATAR->SetPartITEM(partIdx, entry.m_ITEM);
+				updateModel = true;
 			}
-			g_pAVATAR->SetWaitUpdateInventory( false );
-			g_pAVATAR->UpdateInventory();
 
-
-			g_itMGR.AppendChatMsg( STR_GEMMING_SUCCESS, IT_MGR::CHAT_TYPE_SYSTEM );					
+			g_pAVATAR->Set_ITEM(entry.m_btInvIDX, entry.m_ITEM);
 		}
-		break;
+
+		if (updateModel)
+			g_pAVATAR->Update();
+
+		g_pAVATAR->SetWaitUpdateInventory(false);
+		g_pAVATAR->UpdateInventory();
+
+		g_itMGR.AppendChatMsg(
+			STR_GEMMING_SUCCESS,
+			IT_MGR::CHAT_TYPE_SYSTEM);
+	}
+	break;
 	case	CRAFT_GEMMING_NEED_SOCKET:	//	0x02	// 소켓없다.
 		{
 			g_itMGR.AppendChatMsg( STR_GEMMING_NEED_SOCKET, IT_MGR::CHAT_TYPE_SYSTEM );					
@@ -6493,6 +6505,7 @@ void CRecvPACKET::Recv_wsv_CLAN_COMMAND()
 					Clan.SetMarkBack( pInfo->m_wClanMARK[0] );
 					Clan.SetMarkCenter( pInfo->m_wClanMARK[1] );
 					Clan.SetPoint( pInfo->m_iClanSCORE );
+                Clan.SetMyClanPoint(pInfo->m_iClanCONT);
 					Clan.SetClass( pInfo->m_btClanPOS );
 					Clan.SetLevel( pInfo->m_btClanLEVEL );
 					Clan.SetMoney( pInfo->m_biClanMONEY );
@@ -6712,6 +6725,28 @@ void CRecvPACKET::Recv_wsv_CLAN_COMMAND()
 			}
 		}
 		break;
+    case LunaClanPermissions::SnapshotResult:
+        {
+            namespace P=LunaClanPermissions;
+            if(m_pRecvPacket->m_HEADER.m_nSize==sizeof(wsv_CLAN_COMMAND)+sizeof(P::Snapshot))
+            {
+                P::Snapshot state{};
+                ::CopyMemory(&state,m_pRecvPacket->m_pDATA+sizeof(wsv_CLAN_COMMAND),sizeof(state));
+                LunaClanPermissionClient::State().Apply(state);
+            }
+        }
+        break;
+    case LunaClanContribution::MemberPoints:
+        {
+            short nOffset=sizeof(wsv_CLAN_COMMAND);
+            if (tag_CLAN_MEMBER* member=(tag_CLAN_MEMBER*)Packet_GetDataPtr(
+                m_pRecvPacket,nOffset,sizeof(tag_CLAN_MEMBER)))
+            {
+                if (char* name=(char*)Packet_GetStringPtr(m_pRecvPacket,nOffset))
+                    CClan::GetInstance().ChangeContribution(name,member->m_iClanCONTRIBUTE);
+            }
+        }
+        break;
 	case RESULT_CLAN_MEMBER_LOGIN:// 전체에게 보내지는 멤버 로그인
 	case RESULT_CLAN_MEMBER_LOGOUT:// 전체에게 보내지는 멤버 로그아웃
 		{
@@ -6719,7 +6754,10 @@ void CRecvPACKET::Recv_wsv_CLAN_COMMAND()
 			if( tag_CLAN_MEMBER* pMember = (tag_CLAN_MEMBER*)Packet_GetDataPtr( m_pRecvPacket, nOffset, sizeof( tag_CLAN_MEMBER ) ) )
 			{
 				if( char* pszCharName = (char*)Packet_GetStringPtr( m_pRecvPacket, nOffset ) )
-					CClan::GetInstance().ChangeConnectStatus( pszCharName, pMember->m_btChannelNO );
+                {
+                    CClan::GetInstance().ChangeConnectStatus(pszCharName,pMember->m_btChannelNO);
+                    CClan::GetInstance().ChangeContribution(pszCharName,pMember->m_iClanCONTRIBUTE);
+                }
 			}
 		}
 		break;
@@ -6729,7 +6767,10 @@ void CRecvPACKET::Recv_wsv_CLAN_COMMAND()
 			if( tag_CLAN_MEMBER* pMember = (tag_CLAN_MEMBER*)Packet_GetDataPtr( m_pRecvPacket, nOffset, sizeof( tag_CLAN_MEMBER ) ) )
 			{
 				if( char* pszCharName = (char*)Packet_GetStringPtr( m_pRecvPacket, nOffset ) )
-					CClan::GetInstance().ChangeClass(pszCharName, pMember->m_btClanPOS );
+                {
+                    CClan::GetInstance().ChangeClass(pszCharName,pMember->m_btClanPOS);
+                    CClan::GetInstance().ChangeContribution(pszCharName,pMember->m_iClanCONTRIBUTE);
+                }
 			}
 		}
 		break;
@@ -6771,7 +6812,7 @@ void CRecvPACKET::Recv_wsv_CLANMARK_REPLY()
 
 		CClanMarkManager::GetSingleton().ReloadTexture( file_name.c_str(), wCRC16 );
 
-		if( g_pAVATAR && g_pAVATAR->GetClanID() == iClanID && g_pAVATAR->GetClanPos() >= CClan::CLAN_MASTER )
+		if( g_pAVATAR && g_pAVATAR->GetClanID() == iClanID && LunaClanPermissionClient::State().Allowed(CClan::GetInstance().GetClass(),LunaClanPermissions::ChangeMark) )
 		{
 			///현재 2번 내려온다.
 			if( g_pAVATAR->GetClanMarkCenter() != wCRC16 )
@@ -7718,7 +7759,24 @@ void CRecvPACKET::Recv_gsv_CART_RIDE()
 					if(oSrc == NULL)
 						return;
 			
-				oSrc->SetRideUser(m_pRecvPacket->m_gsv_CART_RIDE.m_wGuestObjIDX);
+					if (!oSrc->SetRideUser(
+						m_pRecvPacket->m_gsv_CART_RIDE.m_wGuestObjIDX))
+					{
+						if (m_pRecvPacket->m_gsv_CART_RIDE.m_wGuestObjIDX ==
+							g_pObjMGR->Get_ServerObjectIndex(
+								g_pAVATAR->Get_INDEX()))
+						{
+							g_pNet->Send_cli_CART_RIDE(
+								CART_RIDE_LEAVE, 0, 0);
+
+							g_itMGR.AppendChatMsg(
+								"Unable to board this Cart.",
+								IT_MGR::CHAT_TYPE_SYSTEM,
+								D3DCOLOR_ARGB(255, 255, 0, 0));
+						}
+
+						return;
+					}
 			//-------------------------------------------------------------------------------------------------------------------
 
 			//20050901 홍근 2인승 카트 보조석에 탄 사람만.

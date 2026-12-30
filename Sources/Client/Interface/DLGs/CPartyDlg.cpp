@@ -25,6 +25,8 @@
 #include "TRadioButton.h"
 
 #include <algorithm>
+#include "../RmlUi/LunaRmlSocialInput.h"
+#include "../../CObjUSER.h"
 
 const int   g_iAutoExpDecreaseTimeSpace = 10000;///클라이언트에서 파티 경험치를 얼마의 시간마다 파티레벨만큼 빼주나
 ///TDialog의 Left-Top에서부터의 거리
@@ -48,6 +50,18 @@ CPartyDlg::~CPartyDlg(void)
 /// 방장은 맨위로 ,, 나머지는 그대로
 void CPartyDlg::ResetMemberPositions()
 {
+    if(m_social.active)
+    {
+        int i=0;
+        for(auto* member:m_listPartyMember)
+        {
+            const int row=i++-m_partyFirst;
+            POINT p={-10000,-10000};
+            if(row>=0&&row<m_partyRows){const auto b=LunaRmlSocial::PartyRow(row);p={m_sPosition.x+b.x,m_sPosition.y+b.y};}
+            member->SetModernPosition(p,true);
+        }
+        return;
+    }
 	POINT pt = { m_sPosition.x + 5 , m_sPosition.y + m_iHeight + 5 };
 	POINT ptMember = pt;
 	LIST_PARTY_MEMBER_ITER iter;
@@ -56,15 +70,19 @@ void CPartyDlg::ResetMemberPositions()
 	
 	for( iter = m_listPartyMember.begin(); iter != m_listPartyMember.end(); ++iter, ++iCount )
 	{
-		ptMember.y  = pt.y + iCount * (*iter)->GetHeight();
-		(*iter)->SetPosition( ptMember );
+		ptMember.y  = pt.y + iCount * 45;
+		(*iter)->SetModernPosition(ptMember,false);
 	}
 }
 
 unsigned int CPartyDlg::Process(UINT uiMsg,WPARAM wParam,LPARAM lParam)
 {
-	if( !IsVision() )
-		return 0;
+	if(!IsVision())return 0;
+    if(m_social.active)
+    {
+        if(LunaRmlSocial::CanUse(LunaRmlSocial::Party))return ProcessModern(uiMsg,wParam,lParam);
+        RestoreModern();
+    }
 
 	if( uiMsg == WM_LBUTTONDOWN )
 	{
@@ -109,15 +127,22 @@ unsigned int CPartyDlg::Process(UINT uiMsg,WPARAM wParam,LPARAM lParam)
 void	CPartyDlg::OnLButtonUp( unsigned iProcID )
 {
 
-	switch( iProcID )
-	{
+	if(!g_pAVATAR||!CParty::GetInstance().HasParty())return;
+    if(iProcID==IID_BTN_ENTRUST&&!CanManage(true))return;
+    if(iProcID==IID_BTN_BAN&&!CanManage(false))return;
+    switch(iProcID)
+    {
 	case IID_BTN_OPTION:
 		if( CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_PARTYOPTION ) )
 		{
-			POINT pt = { m_sPosition.x - pDlg->GetWidth(),m_sPosition.y + 80};
-			if( pt.x < 0 )
-				pt.x = m_sPosition.x + m_iWidth;
-			pDlg->MoveWindow( pt );
+			const bool modern=LunaRmlSocial::CanUse(LunaRmlSocial::Settings);
+            const int width=modern?LunaRmlSocial::SettingsW:pDlg->GetWidth();
+            const int height=modern?LunaRmlSocial::SettingsH:pDlg->GetHeight();
+            int x=m_sPosition.x-width-6;
+            if(x<0)x=m_sPosition.x+m_iWidth+6;
+            POINT pt={LunaRmlSocial::Clamp(x,0,int(::getScreenWidth())-width),
+                LunaRmlSocial::Clamp(m_sPosition.y,0,int(::getScreenHeight())-height)};
+            pDlg->MoveWindow(pt);
 		}
 		g_itMGR.OpenDialog( DLG_TYPE_PARTYOPTION );
 		break;
@@ -231,10 +256,13 @@ void CPartyDlg::Show()
 	m_iGuagePartyExpBGIdx	= CResourceMgr::GetInstance()->GetImageNID( IMAGE_RES_UI, "UI18_GUAGE_PARTYLEVEL_BASE");
 
 	CTDialog::Show();
+    LunaRmlSocial::View view;
+    if(LunaRmlSocial::Ensure(LunaRmlSocial::Party,::getScreenWidth(),::getScreenHeight(),view))SyncModern();
 }
 
 void CPartyDlg::Hide()
 {
+    RestoreModern();
 	CTDialog::Hide();
 }
 
@@ -243,7 +271,8 @@ void CPartyDlg::Draw()
 	if( !IsVision() )
 		return;
 
-	CTDialog::Draw();
+	if(DrawModern())return;
+    CTDialog::Draw();
 
 	CParty& Party = CParty::GetInstance();
 	for_each( m_listPartyMember.begin(), m_listPartyMember.end(), std::mem_fn( &CPartyMember::Draw) );
@@ -293,7 +322,18 @@ void CPartyDlg::Update( POINT ptMouse )
 	//DWORD	dwCurrTime        = g_GameDATA.GetGameTime();
 
 
-	CTDialog::Update( ptMouse );
+	if(m_social.active)
+    {
+        if(LunaRmlSocial::CanUse(LunaRmlSocial::Party))
+        {
+            SyncModern();UpdateModern(ptMouse);
+            if(!IsVision())return;
+            for(auto* member:m_listPartyMember)member->Update(ptMouse);
+            return;
+        }
+        RestoreModern();
+    }
+    CTDialog::Update(ptMouse);
 
 	for_each( m_listPartyMember.begin(), m_listPartyMember.end(), std::bind( std::mem_fn( &CPartyMember::Update), std::placeholders::_1, ptMouse ));
 
@@ -391,7 +431,7 @@ void CPartyDlg::Update( CObservable* pObservable, CTObject* pObj )
 			CPartyMember* pMember = NULL;
 			for( iter = m_listPartyMember.begin(); iter != m_listPartyMember.end(); ++iter )
 			{
-				if( (*iter)->GetObjSvrIdx() == iObjSvrIdx )
+				if( (*iter)->GetObjectTag() == pEvent->GetObjectTag() )
 				{
 					pMember = *iter;
 					m_listPartyMember.erase( iter );
@@ -418,7 +458,7 @@ void CPartyDlg::Update( CObservable* pObservable, CTObject* pObj )
 			for( iter = m_listPartyMember.begin(); iter != m_listPartyMember.end(); ++iter )
 			{
 				pMember = *iter;
-				if( pMember->GetObjSvrIdx() == iObjSvrIdx )
+				if( pMember->GetObjectTag() == Party.GetLeaderObjectTAG() )
 				{
 					m_listPartyMember.erase( iter );
 					m_listPartyMember.push_front( pMember );
@@ -475,6 +515,7 @@ void CPartyDlg::Update( CObservable* pObservable, CTObject* pObj )
 			}
 
 			Hide();
+            g_itMGR.CloseDialog(DLG_TYPE_PARTYOPTION);
 			ClearMemberList();
 			g_itMGR.DelDialogIcon( GetDialogType() );
 
@@ -494,6 +535,7 @@ void CPartyDlg::Update( CObservable* pObservable, CTObject* pObj )
 			break;
 		}
 	case CTEventParty::EID_INIT:
+        m_partyFirst=0;m_social.ResetInput();
 		ClearMemberList();
 		Show();
 		break;
@@ -502,3 +544,150 @@ void CPartyDlg::Update( CObservable* pObservable, CTObject* pObj )
 	}
 }
 
+
+
+CPartyMember* CPartyDlg::VisibleMember(int row)
+{
+    if(row<0||row>=m_partyRows)return nullptr;
+    int i=0;
+    for(auto* member:m_listPartyMember)if(i++==m_partyFirst+row)return member;
+    return nullptr;
+}
+
+bool CPartyDlg::CanManage(bool promote)
+{
+    auto* selected=GetSelectedMember();
+    if(!g_pAVATAR||!CParty::GetInstance().HasParty()||!CParty::GetInstance().IsPartyLeader()||
+        !selected||selected->GetObjectTag()==g_pAVATAR->GetUniqueTag())return false;
+    return !promote||selected->GetObjSvrIdx()>0;
+}
+
+void CPartyDlg::SyncModern()
+{
+    using namespace LunaRmlSocial;
+    const int count=(int)m_listPartyMember.size();
+    m_partyRows=PartyVisible(count,::getScreenHeight());
+    m_partyFirst=Clamp(m_partyFirst,0,count-m_partyRows);
+    Apply(*this,m_social,PartyW,PartyHeight(m_partyRows));
+    ResetMemberPositions();
+}
+
+void CPartyDlg::RestoreModern()
+{
+    if(!m_social.active)return;
+    LunaRmlSocial::Restore(*this,m_social);
+    ResetMemberPositions();
+}
+
+bool CPartyDlg::DrawModern()
+{
+    using namespace LunaRmlSocial;
+    View view;
+    if(!g_pAVATAR||!LunaRmlSocial::Ensure(Party,::getScreenWidth(),::getScreenHeight(),view))
+    {RestoreModern();return false;}
+    SyncModern();
+    auto& party=CParty::GetInstance();
+    const POINT pos=GetPosition();
+    Panel(view,pos.x,pos.y,GetWidth(),GetHeight());
+    Text(view.Get("party_level"),"Party level "+std::to_string(party.GetLevel()));
+    const int count=(int)m_listPartyMember.size();
+    Text(view.Get("party_count"),std::to_string(count)+" member"+(count==1?"":"s"));
+    const int exp=party.GetCurrExp(),maxExp=party.GetMaxExp();
+    const int fill=Fill(exp,maxExp,203);
+    Px(view.Get("exp_fill"),"width",fill);
+    LunaRmlSocial::Show(view.Get("exp_fill"),fill>0);
+    const int tenths=maxExp>0?int(1000LL*Clamp(exp,0,maxExp)/maxExp):0;
+    Text(view.Get("exp_text"),std::to_string(tenths/10)+"."+std::to_string(tenths%10)+"%");
+    Button(view.Get("options"),PartyOptions,Options,m_social);
+    Button(view.Get("prev"),PartyPrev,Prev,m_social,m_partyFirst>0);
+    Button(view.Get("next"),PartyNext,Next,m_social,m_partyFirst+m_partyRows<count);
+    const bool pages=count>m_partyRows;
+    LunaRmlSocial::Show(view.Get("prev"),pages);LunaRmlSocial::Show(view.Get("next"),pages);
+    LunaRmlSocial::Show(view.Get("empty"),count==0);
+    for(int i=0;i<PartyRows;++i)
+    {
+        auto* member=VisibleMember(i);
+        if(!member){Row(view,i,false,"",false,false,false,0,0,0,"");continue;}
+        auto* avatar=member->GetLiveAvatar();
+        bool leader=party.GetLeaderObjectTAG()==member->GetObjectTag();
+        const int buffs=member->GetBuffCount();
+        Row(view,i,true,Escape(member->GetName())+(leader?" (Leader)":""),leader,member->IsSelected(),avatar!=nullptr,
+            avatar?avatar->Get_HP():0,avatar?avatar->Get_MaxHP():0,buffs,member->GetObjSvrIdx()?"Out of range":"Offline");
+        if(buffs>MemberBuffs)
+            Text(view.Get(Id("buff_more_",i)),std::to_string(member->GetBuffPage()+1)+"/"+std::to_string((buffs+MemberBuffs-2)/(MemberBuffs-1)));
+    }
+    Button(view.Get("promote"),PartyPromote(GetHeight()),Promote,m_social,CanManage(true));
+    Button(view.Get("kick"),PartyKick(GetHeight()),Kick,m_social,CanManage(false));
+    Button(view.Get("leave"),PartyLeave(GetHeight()),Leave,m_social,party.HasParty());
+    if(!Render(view)){RestoreModern();return false;}
+    // Existing game status icons and their native tooltip data render over the Rml shell.
+    for(int i=0;i<m_partyRows;++i)if(auto* member=VisibleMember(i))member->DrawModernEffects();
+    return true;
+}
+
+unsigned CPartyDlg::ProcessModern(UINT msg,WPARAM wp,LPARAM lp)
+{
+    using namespace LunaRmlSocial;
+    POINT mouse;
+    if(!MouseMessage(msg)||!MousePoint(msg,lp,mouse))return 0;
+    const bool inside=IsInside(mouse.x,mouse.y);const POINT pos=GetPosition();
+    const int action=inside?PartyAction(mouse.x-pos.x,mouse.y-pos.y,GetHeight(),m_partyRows):None;
+    if(DragMessage(*this,m_social,msg,wp,mouse))return msg;
+    if(msg==WM_MOUSEWHEEL&&inside)
+    {
+        const int count=(int)m_listPartyMember.size();
+        m_partyFirst=Clamp(m_partyFirst-(static_cast<short>(HIWORD(wp))>0?1:-1),0,count-m_partyRows);
+        ResetMemberPositions();return msg;
+    }
+    if(msg==WM_LBUTTONDOWN)
+    {
+        m_social.pressed=None;
+        if(!inside)return 0;
+        if(action>=MemberFirst)
+        {
+            const int row=action-MemberFirst;
+            if(auto* member=VisibleMember(row))
+            {
+                const auto box=PartyRow(row);
+                if(member->GetBuffCount()>MemberBuffs&&mouse.x-pos.x>=box.x+249&&mouse.y-pos.y>=box.y+24)
+                    member->CycleBuffPage();
+                else if(member->Process(msg,wp,lp))
+                    for(auto* entry:m_listPartyMember)entry->SetSelected(entry==member);
+            }
+            return msg;
+        }
+        BeginClick(*this,m_social,action,mouse);
+        if(auto* picked=GetSelectedMember())m_pressedMember=picked->GetObjectTag();else m_pressedMember=0;
+        return msg;
+    }
+    if(msg==WM_LBUTTONUP)
+    {
+        const int pressed=m_social.pressed;m_social.pressed=None;
+        if(inside&&pressed==action)
+        {
+            if(action==Options)OnLButtonUp(IID_BTN_OPTION);
+            else if(action==Leave)OnLButtonUp(IID_BTN_LEAVE);
+            else if(action==Prev||action==Next)
+            {
+                m_partyFirst=Clamp(m_partyFirst+(action==Next?1:-1),0,int(m_listPartyMember.size())-m_partyRows);
+                ResetMemberPositions();
+            }
+            else if(action==Promote||action==Kick)
+            {
+                auto* member=GetSelectedMember();
+                if(member&&member->GetObjectTag()==m_pressedMember&&CanManage(action==Promote))
+                    OnLButtonUp(action==Promote?IID_BTN_ENTRUST:IID_BTN_BAN);
+            }
+        }
+        return inside||pressed!=None?msg:0;
+    }
+    return inside?msg:0;
+}
+
+void CPartyDlg::UpdateModern(POINT mouse)
+{
+    using namespace LunaRmlSocial;
+    UpdatePointer(*this,m_social,mouse);
+    if(m_social.over){const POINT pos=GetPosition();m_social.hover=PartyAction(mouse.x-pos.x,mouse.y-pos.y,GetHeight(),m_partyRows);}
+    Commands(*this);
+}

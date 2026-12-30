@@ -9,6 +9,7 @@
 #include "../../Command/CTCmdHotExec.h"
 #include "../../Icon/CIconItem.h"
 #include "../../../Game_Func.h"
+#include "../../LunaCraftFeedback.h"
 CMakeStateResult::CMakeStateResult( CMakeDLG* pParent )
 { 
 	m_pParent = pParent;
@@ -83,23 +84,11 @@ void CMakeStateResult::Update( POINT ptMouse)
 					g_pAVATAR->Add_ITEM(m_pParent->m_nStepORInvIDX, m_pParent->m_CreateITEM );
 					m_bWaitState = true;
 
-					CTCmdChangeState* pCmd = new CTCmdChangeState( CMakeDLG::STATE_NORMAL );
-					//CIcon* pIcon = m_pParent->m_MakeItemSlot.GetIcon();
-					//if( pIcon )
-					//{
-
-					//	//m_pParent->m_MakeItem.DeleteItemIcon( pIcon );
-					//	//
-					//	//pItem = pItemSlot->GetItem( m_pParent->m_nStepORInvIDX );
-					//	//assert( pItem );
-
-					//	//pIcon = pItem->CreateItemIcon();
-					//	//m_pParent->m_MakeItemSlot.AttachIcon( pIcon );
-					//	//
-					//	//pIcon->SetEnable();
-
-					//}
-					g_itMGR.OpenMsgBox(STR_SUCCESS_MAKE_ITEM,CMsgBox::BT_OK, true, m_pParent->GetDialogType(), pCmd, NULL );
+                    if(!m_pParent->m_batchActive)
+                    {
+                        CTCmdChangeState* pCmd=new CTCmdChangeState(CMakeDLG::STATE_NORMAL);
+                        g_itMGR.OpenMsgBox(STR_SUCCESS_MAKE_ITEM,CMsgBox::BT_OK,true,m_pParent->GetDialogType(),pCmd,NULL);
+                    }
 
 					int itemtype = 0;
 					int itemno   = 0;
@@ -110,6 +99,8 @@ void CMakeStateResult::Update( POINT ptMouse)
 					}
 					
 					g_pNet->Send_cli_ITEM_RESULT_REPORT( REPORT_ITEM_CREATE_SUCCESS, itemtype, itemno );
+                    if(g_pAVATAR)LunaCraftFeedback::PlayLocalResult(g_pAVATAR->Get_INDEX(),true);
+                    m_pParent->CraftAttemptFinished(true);
 
 					break;
 				}
@@ -121,8 +112,11 @@ void CMakeStateResult::Update( POINT ptMouse)
 					CManufacture::GetInstance().SubItemsAfterRecvResult( m_pParent->m_nStepORInvIDX + 1);
 					m_bWaitState = true;
 
-					CTCmdChangeState* pCmd = new CTCmdChangeState( CMakeDLG::STATE_NORMAL );
-					g_itMGR.OpenMsgBox(STR_FAIL_MAKE_ITEM,CMsgBox::BT_OK, true, m_pParent->GetDialogType(), pCmd, NULL );
+                    if(!m_pParent->m_batchActive)
+                    {
+                        CTCmdChangeState* pCmd=new CTCmdChangeState(CMakeDLG::STATE_NORMAL);
+                        g_itMGR.OpenMsgBox(STR_FAIL_MAKE_ITEM,CMsgBox::BT_OK,true,m_pParent->GetDialogType(),pCmd,NULL);
+                    }
 
 					int itemtype = 0;
 					int itemno   = 0;
@@ -132,6 +126,8 @@ void CMakeStateResult::Update( POINT ptMouse)
 						itemno   = pItem->GetItem().GetItemNO();
 					}
 					g_pNet->Send_cli_ITEM_RESULT_REPORT( REPORT_ITEM_CREATE_FAILED, itemtype, itemno );
+                    if(g_pAVATAR)LunaCraftFeedback::PlayLocalResult(g_pAVATAR->Get_INDEX(),false);
+                    m_pParent->CraftAttemptFinished(false);
 					break;
 				}
 			}
@@ -176,7 +172,9 @@ struct gsv_CREATE_ITEM_REPLY : public t_PACKETHEADER {
 } ;
 */
 
-	switch( m_pParent->m_btRESULT )
+	if(m_pParent->m_btRESULT!=RESULT_CREATE_ITEM_SUCCESS&&m_pParent->m_btRESULT!=RESULT_CREATE_ITEM_FAILED)
+        m_pParent->AbortBatch();
+    switch( m_pParent->m_btRESULT )
 	{
 	case RESULT_CREATE_ITEM_SUCCESS:		// 성공 :Animation진행
 		{
@@ -226,7 +224,7 @@ struct gsv_CREATE_ITEM_REPLY : public t_PACKETHEADER {
 		{
 			m_bWaitState = true;		
 			CTCmdChangeState* pCmd = new CTCmdChangeState( CMakeDLG::STATE_NORMAL );
-//			g_itMGR.OpenMsgBox("",CMsgBox::BT_OK, CMsgBox::TDS_MODAL, m_pParent->GetControlID(), pCmd, NULL );
+            g_itMGR.OpenMsgBox("Crafting stopped: unexpected server result.",CMsgBox::BT_OK,true,m_pParent->GetDialogType(),pCmd,NULL);
 			break;
 		}
 	}
@@ -242,3 +240,8 @@ bool CMakeStateResult::IsModal()
 	return true;
 }
 
+
+int CMakeStateResult::GetProgressValue(int index) const
+{
+    return index>=0 && index<(int)m_listGuage.size() ? m_listGuage[index]->GetValue() : 0;
+}

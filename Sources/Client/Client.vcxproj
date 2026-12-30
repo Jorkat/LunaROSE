@@ -81,6 +81,18 @@
     <CodeAnalysisRules />
     <CodeAnalysisRuleAssemblies />
   </PropertyGroup>
+  <PropertyGroup Label="Vcpkg">
+    <VcpkgEnableManifest>true</VcpkgEnableManifest>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <VcpkgTriplet>x86-windows</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Debug (ASAN)|Win32'">
+    <VcpkgTriplet>x86-windows</VcpkgTriplet>
+  </PropertyGroup>
+  <PropertyGroup Label="Vcpkg" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <VcpkgTriplet>x86-windows</VcpkgTriplet>
+  </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <Midl>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -234,6 +246,7 @@
     <ClCompile Include="CJustModelAVT.cpp" />
     <ClCompile Include="CModelCHAR.cpp" />
     <ClCompile Include="CMonsterListItem.cpp" />
+    <ClInclude Include="..\..\..\LunaROSE_GIF_Client_Patch\Client\System\AnimatedStartupSplash.h" />
     <ClInclude Include="CMonsterListItem.h">
       <FileType>CppCode</FileType>
     </ClInclude>
@@ -489,6 +502,21 @@
     <ClCompile Include="Interface\ITState\CITStateWaitDisconnect.cpp" />
     <ClCompile Include="Interface\it_mgr.cpp" />
     <ClCompile Include="Interface\PersonalStoreManager.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlCharacterSelect.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlChat.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlCreateCharacter.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlDx9.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlFile.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlInput.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlLogin.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlMenu.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlMinimap.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlMsgBox.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlPlayerHud.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlServerSelect.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlSkillbar.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlSystem.cpp" />
+    <ClCompile Include="Interface\RmlUi\LunaRmlTooltip.cpp" />
     <ClCompile Include="Interface\slotcontainer\CItemSlot.cpp" />
     <ClCompile Include="Interface\SlotContainer\ClanSkillSlot.cpp" />
     <ClCompile Include="Interface\SlotContainer\CSkillSlot.cpp" />
@@ -688,6 +716,8 @@
     <ClInclude Include="GameData\Event\CTEventSkill.h" />
     <ClInclude Include="GameData\Event\CTEventStoreUnion.h" />
     <ClInclude Include="GameData\Event\CTEventUpgrade.h" />
+    <ClInclude Include="GameData\LunaCraftBatch.h" />
+    <ClInclude Include="GameData\LunaSeparationPreview.h" />
     <ClInclude Include="GameData\ServerList.h" />
     <ClInclude Include="GameProc\BGMManager.h" />
     <ClInclude Include="GameProc\CallGM.h" />
@@ -855,7 +885,113 @@
     <ClInclude Include="Interface\ITState\CITStateRideCart.h" />
     <ClInclude Include="Interface\ITState\CITStateWaitDisconnect.h" />
     <ClInclude Include="Interface\it_mgr.h" />
+    <ClInclude Include="Interface\LunaCraftFeedback.h" />
+    <ClInclude Include="Interface\LunaShopSignLayout.h" />
     <ClInclude Include="Interface\PersonalStoreManager.h" />
+    <ClInclude Include="Interface\RmlUi\LunaClanMissionClient.h" />
+    <ClInclude Include="Interface\RmlUi\LunaClanMissionLoad.h" />
+    <ClInclude Include="Interface\RmlUi\LunaClanPermissionClient.h" />
+    <ClInclude Include="Interface\RmlUi\LunaClanStatSkillClient.h" />
+    <ClInclude Include="Interface\RmlUi\LunaClanStatSkillLoad.h" />
+    <ClInclude Include="Interface\RmlUi\LunaHudStatusLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlAchievement.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlAchievementFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlAchievementLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlBag.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlBagFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlBagLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCharacter.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCharacterSelect.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlChat.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlClan.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlClanFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlClanLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlClanMissionView.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlClanStatView.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCommunity.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCommunityFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCommunityLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCrafting.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCraftingFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCraftingLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCreateCharacter.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCreateClan.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCreateClanFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlCreateClanLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlDx9.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlEvent.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlEventFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlEventLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlFile.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlHelp.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlHelpCatalog.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlHelpFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlHelpLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlInput.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlInventory.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlInventoryLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlLogin.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMenu.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMessenger.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMessengerFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMessengerState.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMinimap.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMonster.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMonsterFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMonsterIds.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMonsterLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlMsgBox.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlNpc.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlNpcFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlNpcLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlNumberInput.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlNumberInputLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlOptions.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlOptionsFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlOptionsIds.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlOptionsLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlPlayerHud.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlQuest.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlQuestFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlQuestLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlRefine.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlRefineFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlRefineLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSeparation.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSeparationFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSeparationLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlServerSelect.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlShop.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlShopFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlShopLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkill.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillbar.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillbarLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillTree.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSkillTreeLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSocial.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSocialFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSocialInput.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSocialLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlStorage.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlStorageFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlStorageLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSystem.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSystemMenu.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSystemMenuFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlSystemMenuLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlTargetHp.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlTargetHpFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlTargetHpLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlTooltip.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlTooltipWrap.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlVending.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlVendingFallback.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlVendingInput.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlVendingLayout.h" />
+    <ClInclude Include="Interface\RmlUi\LunaRmlWorldShop.h" />
+    <ClInclude Include="Interface\RmlUi\LunaSystemExitMode.h" />
     <ClInclude Include="Interface\slotcontainer\CItemSlot.h" />
     <ClInclude Include="Interface\SlotContainer\ClanSkillSlot.h" />
     <ClInclude Include="Interface\SlotContainer\CSkillSlot.h" />
@@ -1009,6 +1145,7 @@
       <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)Event\Quest_FUNC.h;%(AdditionalInputs)</AdditionalInputs>
     </CustomBuild>
     <None Include="GlobalScr.lua" />
+    <None Include="Interface\RmlUi\LunaRmlDx9Runtime.inl" />
     <None Include="Res\Attack.cur" />
     <None Include="Res\cursor1.cur" />
     <None Include="Res\cursor2.cur" />

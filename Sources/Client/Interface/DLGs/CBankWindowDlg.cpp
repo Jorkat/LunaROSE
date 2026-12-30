@@ -10,10 +10,13 @@
 
 
 #include "TEditBox.h"
+#include "TButton.h"
+#include "../../Misc/GameUtil.h"
+#include "../RmlUi/LunaRmlStorage.h"
 
 CBankWindowDlg::CBankWindowDlg(void)
 {
-
+    m_Type=TYPE_NONE;
 }
 
 CBankWindowDlg::~CBankWindowDlg(void)
@@ -53,6 +56,7 @@ void CBankWindowDlg::PostMsg( unsigned msg, unsigned param1, unsigned param2 )
 void CBankWindowDlg::Draw()
 {
 	if( !IsVision() ) return;
+    if(DrawRml()) return;
 	CTDialog::Draw();
 
 	D3DXMATRIX mat;	
@@ -80,6 +84,9 @@ unsigned CBankWindowDlg::Process( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 	if( !IsVision() ) 
 		return 0;
 	
+    if(m_rmlActive&&(!LunaRmlDx9::IsReady()||!LunaRmlStorage::Fits(true,::getScreenWidth(),::getScreenHeight())))
+        RestoreRml();
+
 	if( unsigned uiProcID = CTDialog::Process( uiMsg, wParam, lParam ) )
 	{
 		if( uiMsg == WM_LBUTTONUP )
@@ -143,7 +150,14 @@ void CBankWindowDlg::Update( POINT ptMouse )
 	if( !IsVision() ) 
 		return;
 
+    if(m_rmlActive)
+    {
+        if(!LunaRmlDx9::IsReady()||!LunaRmlStorage::Fits(true,::getScreenWidth(),::getScreenHeight()))
+            RestoreRml();
+        else FitRml();
+    }
 	CTDialog::Update( ptMouse );
+    if(m_rmlActive) return;
 
 	///ﾀﾌﾇﾏ ﾅﾁ ﾇ･ｽﾃ
 	CTDialog* pDlg = CTDialog::GetProcessMouseOverDialog();
@@ -160,4 +174,113 @@ void CBankWindowDlg::Update( POINT ptMouse )
 			return;
 		}
 	}
+}
+
+// Phase 30 - keep the native input field, focus and exactly the original
+// OnLButtonUp() validation/packet handling. Change only the shell.
+void CBankWindowDlg::Hide()
+{
+    CTDialog::Hide();
+    RestoreRml();
+}
+
+void CBankWindowDlg::FitRml()
+{
+    using namespace LunaRmlStorage;
+    const POINT pos=GetPosition(),offset=GetOffset();
+    POINT parent={Clamp(pos.x,0,::getScreenWidth()-MoneyWidth)-offset.x,
+        Clamp(pos.y,0,::getScreenHeight()-MoneyHeight)-offset.y};
+    CTDialog::MoveWindow(parent);
+}
+
+bool CBankWindowDlg::ApplyRml()
+{
+    using namespace LunaRmlStorage;
+    if(m_rmlActive) { FitRml();return true; }
+    const unsigned ids[]={IID_EDITBOX,IID_BTN_CANCEL,IID_BTN_OK};
+    const Box boxes[]={EditBox,CancelBox,MoneyOKBox};
+    CWinCtrl* controls[3]={};
+    for(int i=0;i<3;++i)
+    {
+        controls[i]=Find(ids[i]);
+        if(!controls[i]||controls[i]->GetControlType()!=(i==0?CTRL_EDITBOX:CTRL_BUTTON))
+            return false;
+    }
+    m_rmlOldWidth=GetWidth();m_rmlOldHeight=GetHeight();
+    const POINT off=GetOffset();
+    for(int i=0;i<3;++i)
+    {
+        auto* ctrl=controls[i];
+        m_rmlControls[i]={ctrl->GetOffset(),ctrl->GetWidth(),ctrl->GetHeight()};
+        ctrl->SetOffset(off.x+boxes[i].x,off.y+boxes[i].y);
+        ctrl->SetWidth(boxes[i].w);ctrl->SetHeight(boxes[i].h);
+        if(i>0) static_cast<CTButton*>(ctrl)->SetButtonState(CTButton::BS_NORMAL);
+    }
+    SetWidth(MoneyWidth);SetHeight(MoneyHeight);
+    m_rmlActive=true;FitRml();
+    return true;
+}
+
+void CBankWindowDlg::RestoreRml()
+{
+    if(!m_rmlActive) return;
+    const unsigned ids[]={IID_EDITBOX,IID_BTN_CANCEL,IID_BTN_OK};
+    for(int i=0;i<3;++i)
+    {
+        auto* ctrl=Find(ids[i]);
+        if(!ctrl) continue;
+        ctrl->SetOffset(m_rmlControls[i].offset);
+        ctrl->SetWidth(m_rmlControls[i].width);ctrl->SetHeight(m_rmlControls[i].height);
+        if(i>0&&ctrl->GetControlType()==CTRL_BUTTON)
+            static_cast<CTButton*>(ctrl)->SetButtonState(CTButton::BS_NORMAL);
+    }
+    SetWidth(m_rmlOldWidth);SetHeight(m_rmlOldHeight);
+    const POINT pos=GetPosition(),off=GetOffset();
+    POINT parent={pos.x-off.x,pos.y-off.y};
+    CTDialog::MoveWindow(parent);
+    m_rmlActive=false;
+}
+
+bool CBankWindowDlg::DrawRml()
+{
+    using namespace LunaRmlStorage;
+    const int sw=::getScreenWidth(),sh=::getScreenHeight();
+    View view;
+    if(!g_pAVATAR||(m_Type!=TYPE_SAVE&&m_Type!=TYPE_WITHDRAW)||
+        !Ensure(true,sw,sh,view)||!ApplyRml())
+    {
+        RestoreRml();
+        return false;
+    }
+    const POINT pos=GetPosition();
+    Position(view,pos.x,pos.y);
+    const bool save=m_Type==TYPE_SAVE;
+    Text(view.Get("caption"),save?"Deposit Zulie":"Withdraw Zulie");
+    Text(view.Get("ok"),save?"Deposit":"Withdraw");
+    char available[64]={};
+    CGameUtil::ConvertMoney2String(save?g_pAVATAR->Get_MONEY():CBank::GetInstance().GetMoney(),
+        available,sizeof(available));
+    Text(view.Get("available_value"),Escape(available));
+    Px(view.Get("available_value"),"font-size",strlen(available)>20?10:13);
+
+    auto* edit=Find(IID_EDITBOX);
+    Place(view.Get("amount_field"),AmountFrame,1);
+    view.Get("amount_field")->SetClass("is-focused",edit->IsFocus());
+    const unsigned ids[]={IID_BTN_CANCEL,IID_BTN_OK};
+    const char* names[]={"cancel","ok"};
+    const Box boxes[]={CancelBox,MoneyOKBox};
+    for(int i=0;i<2;++i)
+    {
+        auto* button=static_cast<CTButton*>(Find(ids[i]));
+        const int state=button->GetButtonState();
+        ButtonState(view.Get(names[i]),boxes[i],state==CTButton::BS_MOUSEOVER,
+            state==CTButton::BS_CLICKED,false,button->IsEnable());
+    }
+    if(!::flushSprite()||!LunaRmlDx9::RenderContext(view.context,sw,sh))
+    {
+        RestoreRml();
+        return false;
+    }
+    edit->Draw(); // Original native text, caret and IME handling.
+    return true;
 }

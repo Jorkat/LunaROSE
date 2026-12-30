@@ -297,6 +297,16 @@ void CClientStorage::ApplyCameraOption( short i )
 		i += ZONE_CAMERA_TYPE( iZoneType );
 	}
 
+	// The camera table was authored for legacy aspect ratios. Keep the
+	// vertical FOV, fog and clip distances, but fit the actual render size.
+	const int renderWidth = ::getScreenWidth();
+	const int renderHeight = ::getScreenHeight();
+	const float aspect = (renderWidth > 0 && renderHeight > 0)
+		? static_cast<float>(renderWidth) / renderHeight : 0.0f;
+	const HNODE camera = ::findNode( "avatar_camera" );
+	if( camera && aspect > 0.0f )
+		::setCameraAspectRatio( camera, aspect );
+
 	if( i >= 0 && i < g_TblCamera.m_nDataCnt )
 	{		
 		float fFogNear = CAMERA_NEAR_ALPHA_FOG(i) * 100;
@@ -308,9 +318,8 @@ void CClientStorage::ApplyCameraOption( short i )
 		::setFogRange( fFogNear, fFogFar );
 
 
-		HNODE camera = findNode( "avatar_camera" );
-		setCameraAspectRatio( camera, atof(CAMERA_ASPECT_RATIO(i)) );
-		setCameraPerspective( camera, CAMERA_FOV(i), atof(CAMERA_ASPECT_RATIO(i)), CAMERA_NEAR_PLANE(i) * 100, CAMERA_FAR_PLANE(i) * 100);
+		if( camera && aspect > 0.0f )
+			::setCameraPerspective( camera, CAMERA_FOV(i), aspect, CAMERA_NEAR_PLANE(i) * 100, CAMERA_FAR_PLANE(i) * 100 );
 		g_GameDATA.m_nSightRange = CAMERA_MAX_RANGE(i) / 10;
 	}
 }

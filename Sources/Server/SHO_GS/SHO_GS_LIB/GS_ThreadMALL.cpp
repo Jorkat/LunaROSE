@@ -2,6 +2,7 @@
 #include "LIB_gsMAIN.h"
 #include "GS_ThreadMALL.h"
 #include "GS_ListUSER.h"
+#include "LunaClanDonationLock.h"
 
 //-------------------------------------------------------------------------------------------------
 GS_CThreadMALL::GS_CThreadMALL () : CSqlTHREAD( true )
@@ -172,8 +173,9 @@ bool GS_CThreadMALL::Give_MallITEM ( tagQueryDATA *pSqlPACKET, BYTE btMallInvIDX
 
 bool GS_CThreadMALL::Bring_MallITEM ( tagQueryDATA *pSqlPACKET, BYTE btMallInvIDX, short nDupCnt )
 {
+    std::lock_guard<std::mutex> inventorySave(ClanDonationSaveLock());
 	classUSER *pUSER = (classUSER*)g_pUserLIST->GetSOCKET( pSqlPACKET->m_iTAG );
-	if ( NULL == pUSER )
+	if ( NULL == pUSER || pUSER->m_bClanDonationUncertain )
 		return true;
 	
 	long   iResultSP=-99;

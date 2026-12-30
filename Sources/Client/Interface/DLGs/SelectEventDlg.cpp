@@ -14,6 +14,7 @@
 #include "TCaption.h"
 #include "TImage.h"
 #include "TButton.h"
+#include "../RmlUi/LunaRmlEvent.h"
 
 
 const int BG_IMAGE_HEIGHT = 150;
@@ -32,11 +33,19 @@ void CSelectEventDlg::SetTitle( const char* pszTitle )
 {
 	assert( pszTitle );
 	if( pszTitle )
-		m_strTitle = pszTitle;
+    {
+        LunaRmlEvent::Restore(*this,m_eventUi);
+        m_strTitle = pszTitle;
+        m_eventUi.NewPage(pszTitle,nullptr);
+    }
 }
 
 void CSelectEventDlg::AddEvent( char* pszScript, int iEventID, void (*fpEventHandle)(int iEventID) )
 {
+    if(!pszScript)return;
+    LunaRmlEvent::Restore(*this,m_eventUi);
+    m_eventUi.Add(pszScript,iEventID,fpEventHandle);
+
 	if( CCountry::GetSingleton().IsApplyNewVersion() )
 	{
 		CWinCtrl* pCtrl = Find( IID_ZLISTBOX_EVENT );
@@ -96,6 +105,8 @@ void CSelectEventDlg::SetTargetClientObjectIndex( short iIndex )
 
 void CSelectEventDlg::Hide()
 {
+    LunaRmlEvent::Restore(*this,m_eventUi);
+    m_eventUi.Clear();
 	CTDialog::Hide();
 	if( CWinCtrl* pCtrl = Find( IID_ZLISTBOX_EVENT ) )
 	{
@@ -116,6 +127,11 @@ void CSelectEventDlg::Hide()
 
 void CSelectEventDlg::Show()
 {
+    if(m_eventUi.title.empty()&&!m_strTitle.empty())
+    {
+        m_eventUi.title=m_strTitle;
+        m_eventUi.Changed();
+    }
 	///NPC Object가 없거나 있는데 거리가 일정 거리 이상이라면 
 
 	if( CCountry::GetSingleton().IsApplyNewVersion() )
@@ -182,6 +198,12 @@ void CSelectEventDlg::Show()
 unsigned CSelectEventDlg::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 {
 	if( !IsVision() ) return 0;
+    if(m_eventUi.active)
+    {
+        if(LunaRmlEvent::CanUse(LunaRmlEvent::Selection))
+            return LunaRmlEvent::Process(*this,m_eventUi,LunaRmlEvent::Selection,uiMsg,wParam,lParam);
+        LunaRmlEvent::Restore(*this,m_eventUi);
+    }
 	if( unsigned uiProcID = CTDialog::Process( uiMsg, wParam, lParam ) )
 	{
 		if( uiProcID == IID_BTN_CLOSE && uiMsg == WM_LBUTTONUP )
@@ -194,6 +216,7 @@ unsigned CSelectEventDlg::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam 
 void CSelectEventDlg::Draw()
 {
 	if( !IsVision() ) return;
+    if(LunaRmlEvent::Draw(*this,m_eventUi,LunaRmlEvent::Selection))return;
 	CTDialog::Draw();
 
 
@@ -217,8 +240,16 @@ void CSelectEventDlg::Update( POINT ptMouse )
 {
 	if( !IsVision() ) return;
 
-	CTDialog::Update( ptMouse );
-	CGameOBJ* pObj = g_pObjMGR->Get_OBJECT( m_nTargetClientIdx );
+    if(m_eventUi.active&&LunaRmlEvent::CanUse(LunaRmlEvent::Selection))
+        LunaRmlEvent::Update(*this,m_eventUi,LunaRmlEvent::Selection,ptMouse);
+    else
+    {
+        LunaRmlEvent::Restore(*this,m_eventUi);
+        CTDialog::Update(ptMouse);
+    }
+    if(!IsVision())return;
+    if(!g_pObjMGR||!g_pAVATAR){Hide();return;}
+    CGameOBJ* pObj = g_pObjMGR->Get_OBJECT( m_nTargetClientIdx );
 
 	///NPC Object가 없거나 있는데 거리가 일정 거리 이상이라면 
 	if( pObj == NULL )

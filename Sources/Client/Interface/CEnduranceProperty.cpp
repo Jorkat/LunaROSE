@@ -15,18 +15,13 @@
 #include "Dlgs/ChattingDlg.h"
 #include "../System/CGame.h"
 #include "CTDrawImpl.h"
+#include "RmlUi/LunaHudStatusLayout.h"
 #include "../Interface/Command/uicommand.h"
 
 int CEndurancePack::m_iDrawIconCnt = 0;
 std::map< int, int > CEndurancePack::m_StateFlagTable;
 std::map< int, int > CEndurancePack::m_StateSTBIDXTable;
 
-
-const int ENDU_ICON_X = 250;
-const int ENDU_ICON_Y = 80;
-
-const int ENDU_ICON_WIDTH = 20;
-const int ENDU_ICON_HEIGHT = 20;
 
 const int NO_EXPERIENCE_ICON_NO = 61;
 
@@ -437,6 +432,17 @@ void CEndurancePack::Draw()
 	m_bNoExperienceIconVisible = false;
 	SetRectEmpty(&m_rcNoExperienceIcon);
 
+	// The HUD has already been drawn this frame (including its RmlUI layout).
+	// Use its actual native bounds rather than the old fixed screen coordinates.
+	LunaHudStatusLayout::Layout statusLayout;
+	CTDialog* pHud = g_itMGR.FindDlg(DLG_TYPE_INFO);
+	if (pHud && pHud->IsVision())
+	{
+		const POINT pos = pHud->GetPosition();
+		statusLayout.Anchor(pos.x, pos.y, pHud->GetWidth(), pHud->GetHeight(),
+			::getScreenWidth());
+	}
+
 	//--------------------------------------------------------------------------------------
 	// No Experience is always drawn first for the player's own avatar.
 	//--------------------------------------------------------------------------------------
@@ -473,21 +479,8 @@ void CEndurancePack::Draw()
 
 		if (dwNoExperienceRemainingSeconds > 0)
 		{
-			rcIcon.left =
-				ENDU_ICON_X +
-				(CEndurancePack::m_iDrawIconCnt *
-					(ENDU_ICON_WIDTH + 2));
-
-			rcIcon.top =
-				ENDU_ICON_Y;
-
-			rcIcon.right =
-				rcIcon.left +
-				ENDU_ICON_WIDTH;
-
-			rcIcon.bottom =
-				rcIcon.top +
-				ENDU_ICON_HEIGHT;
+			const LunaHudStatusLayout::Box icon = statusLayout.Buff(CEndurancePack::m_iDrawIconCnt);
+			SetRect(&rcIcon, icon.x, icon.y, icon.x + icon.width, icon.y + icon.height);
 
 			m_rcNoExperienceIcon = rcIcon;
 			m_bNoExperienceIconVisible = true;
@@ -520,7 +513,7 @@ void CEndurancePack::Draw()
 				ptMouse
 			);
 
-			if (PtInRect(&rcIcon, ptMouse))
+			if (PtInRect(&rcIcon, ptMouse) && !g_itMGR.IsMouseOnInterface())
 			{
 				const int iTotalSeconds =
 					(int)dwNoExperienceRemainingSeconds;
@@ -612,21 +605,8 @@ void CEndurancePack::Draw()
 				const int iIconNO =
 					pEntity->GetIconNO();
 
-				rcIcon.left =
-					ENDU_ICON_X +
-					(CEndurancePack::m_iDrawIconCnt *
-						(ENDU_ICON_WIDTH + 2));
-
-				rcIcon.top =
-					ENDU_ICON_Y;
-
-				rcIcon.right =
-					rcIcon.left +
-					ENDU_ICON_WIDTH;
-
-				rcIcon.bottom =
-					rcIcon.top +
-					ENDU_ICON_HEIGHT;
+				const LunaHudStatusLayout::Box icon = statusLayout.Buff(CEndurancePack::m_iDrawIconCnt);
+				SetRect(&rcIcon, icon.x, icon.y, icon.x + icon.width, icon.y + icon.height);
 
 				//----------------------------------------------------------------------
 				// Flash near expiration.
@@ -676,7 +656,7 @@ void CEndurancePack::Draw()
 					ptMouse
 				);
 
-				if (PtInRect(&rcIcon, ptMouse))
+				if (PtInRect(&rcIcon, ptMouse) && !g_itMGR.IsMouseOnInterface())
 				{
 					const int iTotalSeconds =
 						iRemainedTime / 1000;
@@ -754,13 +734,52 @@ void CEndurancePack::Draw()
 
 	if (m_pObjCHAR->IsA(OBJ_USER))
 	{
+		///Draw EquipItem Status(수명이 5%이하인 아이템이 있을경우 그려준다. );
+		int iWearCount = 0;
+		CItemSlot* pItemSlot = g_pAVATAR->GetItemSlot();
+		assert(pItemSlot);
+		CItem* pItem = NULL;
+
+		for (int i = 1; i < MAX_EQUIP_IDX; ++i)
+		{
+			pItem = pItemSlot->GetItem(i);
+			if (pItem && pItem->GetItem().GetLife() < 50)
+			{
+				const LunaHudStatusLayout::Box wear = statusLayout.Wear(CEndurancePack::m_iDrawIconCnt, iWearCount++);
+				///scale * 0.5, color = 붉은색
+				pDrawObj->Draw(wear.x, wear.y, IMAGE_RES_ITEM, ITEM_ICON_NO(pItem->GetType(), pItem->GetItemNo()), 0.5f, 0.5f, D3DCOLOR_ARGB(255, 255, 180, 180));
+			}
+		}
+
+		/// 카트 아이템 출력 추가
+		for (int i = INVENTORY_RIDE_ITEM0; i < INVENTORY_RIDE_ITEM0 + MAX_RIDING_PART; ++i)
+		{
+			pItem = pItemSlot->GetItem(i);
+			if (pItem && pItem->GetItem().GetLife() < 50)
+			{
+				const LunaHudStatusLayout::Box wear = statusLayout.Wear(CEndurancePack::m_iDrawIconCnt, iWearCount++);
+				///scale * 0.5, color = 붉은색
+				pDrawObj->Draw(wear.x, wear.y, IMAGE_RES_ITEM, ITEM_ICON_NO(pItem->GetType(), pItem->GetItemNo()), 0.5f, 0.5f, D3DCOLOR_ARGB(255, 255, 180, 180));
+			}
+		}
+
 		int iMax = g_pAVATAR->GetCur_SummonMaxCapacity();
 		int iValue = g_pAVATAR->GetCur_SummonUsedCapacity();
 
 		int iWidth = 0;
 
-		POINT ptDraw = { ENDU_ICON_X, ENDU_ICON_Y + 65 };
-		RECT rcHittest = { ENDU_ICON_X, ENDU_ICON_Y + 65, ENDU_ICON_X + 100, ENDU_ICON_Y + 65 + 20 };
+		int iGaugeIndex = 0;
+		POINT ptDraw;
+		RECT rcHittest;
+		auto positionGauge = [&]()
+		{
+			const LunaHudStatusLayout::Box gauge = statusLayout.Gauge(
+				CEndurancePack::m_iDrawIconCnt, iWearCount, iGaugeIndex);
+			ptDraw.x = gauge.x;
+			ptDraw.y = gauge.y;
+			SetRect(&rcHittest, gauge.x, gauge.y, gauge.x + gauge.width, gauge.y + gauge.height);
+		};
+		positionGauge();
 
 		if (iMax > 0 && iValue > 0)///Summon Guage
 		{
@@ -782,12 +801,14 @@ void CEndurancePack::Draw()
 			if (PtInRect(&rcHittest, ptMouse) && CTDialog::GetProcessMouseOverDialog() == NULL)
 				CToolTipMgr::GetInstance().RegToolTip(rcHittest.left, rcHittest.top - 20, STR_SUMMON_CAPACITY);
 
-			ptDraw.x += 110;
-			rcHittest.left += 110;
-			rcHittest.right += 110;
+			++iGaugeIndex;
+			positionGauge();
 		}
 
-		if (g_pAVATAR && g_pAVATAR->GetPetMode() >= 0 && !g_pAVATAR->IsRideUser())///Fuel Guage & Pat Guage & 보조석에 타고 있지 않을때.
+		if (g_pAVATAR &&
+			g_pAVATAR->GetPetMode() >= 0 &&
+			!g_pAVATAR->IsRideUser() &&
+			!g_pAVATAR->HasMountEquipped())///Fuel Guage & Pat Guage & 보조석에 타고 있지 않을때.
 		{
 			int iBackImageNo = CResourceMgr::GetInstance()->GetImageNID(IMAGE_RES_UI, "UI00_GUAGE_BACKGROUND");
 			int iGreenImageNo = CResourceMgr::GetInstance()->GetImageNID(IMAGE_RES_UI, "UI00_GUAGE_GREEN");
@@ -831,9 +852,8 @@ void CEndurancePack::Draw()
 
 				int iReviseY = 20;
 
-				ptDraw.x += 110;
-				rcHittest.left += 110;
-				rcHittest.right += 110;
+				++iGaugeIndex;
+				positionGauge();
 
 				pDrawObj->Draw(ptDraw.x, ptDraw.y, IMAGE_RES_UI, iBackImageNo);
 				pDrawObj->Draw(ptDraw.x, ptDraw.y, iWidth, IMAGE_RES_UI, iRedImageNo);
@@ -849,36 +869,6 @@ void CEndurancePack::Draw()
 					CToolTipMgr::GetInstance().RegToolTip(rcHittest.left, rcHittest.top - 20, CStringManager::GetSingleton().GetAbility(AT_PATHP));
 			}
 #endif
-		}
-
-		///Draw EquipItem Status(수명이 5%이하인 아이템이 있을경우 그려준다. );
-		ptDraw.x = ENDU_ICON_X;
-		ptDraw.y = ENDU_ICON_Y + 25;
-		CItemSlot* pItemSlot = g_pAVATAR->GetItemSlot();
-		assert(pItemSlot);
-		CItem* pItem = NULL;
-
-		for (int i = 1; i < MAX_EQUIP_IDX; ++i)
-		{
-			pItem = pItemSlot->GetItem(i);
-			if (pItem && pItem->GetItem().GetLife() < 50)
-			{
-				///scale * 0.5, color = 붉은색
-				pDrawObj->Draw(ptDraw.x, ptDraw.y, IMAGE_RES_ITEM, ITEM_ICON_NO(pItem->GetType(), pItem->GetItemNo()), 0.5f, 0.5f, D3DCOLOR_ARGB(255, 255, 180, 180));
-				ptDraw.x += 21;
-			}
-		}
-
-		/// 카트 아이템 출력 추가
-		for (int i = INVENTORY_RIDE_ITEM0; i < INVENTORY_RIDE_ITEM0 + MAX_RIDING_PART; ++i)
-		{
-			pItem = pItemSlot->GetItem(i);
-			if (pItem && pItem->GetItem().GetLife() < 50)
-			{
-				///scale * 0.5, color = 붉은색
-				pDrawObj->Draw(ptDraw.x, ptDraw.y, IMAGE_RES_ITEM, ITEM_ICON_NO(pItem->GetType(), pItem->GetItemNo()), 0.5f, 0.5f, D3DCOLOR_ARGB(255, 255, 180, 180));
-				ptDraw.x += 21;
-			}
 		}
 	}
 
@@ -897,6 +887,7 @@ void CEndurancePack::Draw()
 		if (
 			bRightButtonDown &&
 			!m_bNoExperienceRightButtonDown &&
+			!g_itMGR.IsMouseOnInterface() &&
 			PtInRect(&m_rcNoExperienceIcon, ptMouse)
 			)
 		{

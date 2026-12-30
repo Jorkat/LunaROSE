@@ -12,6 +12,8 @@
 #include "../../GameData/CParty.h"
 #include "../../System/System_FUNC.h"
 
+#include "../RmlUi/LunaRmlMenu.h"
+
 CMenuDlg::CMenuDlg(void)
 {
 	m_uiClickedButtonID = 0;
@@ -131,12 +133,6 @@ void CMenuDlg::OnLButtonUp( unsigned uiProcID, WPARAM wParam, LPARAM lParam )
 		Hide();
 #endif
 		break;
-	case IID_BTN_GAMEINFO:
-#ifdef _NEWUI
-#else
-		Hide();
-#endif
-		break;
 	case IID_BTN_OPTION:		
 		g_itMGR.OpenDialog( DLG_TYPE_OPTION );
 #ifdef _NEWUI
@@ -244,14 +240,23 @@ void CMenuDlg::Update( POINT ptMouse )
 		}
 	}
 
+#ifdef _NEWUI
 	ProcOpen();
+#else
+	LunaRmlMenu::Anchor(*this);
+#endif
 
 }
 
 void CMenuDlg::Show()
 {
 	CTDialog::Show();
+
 	m_uiClickedButtonID = 0;
+
+#ifndef _NEWUI
+	LunaRmlMenu::Anchor(*this);
+#endif
 }
 
 void CMenuDlg::SetInterfacePos_After()
@@ -415,4 +420,31 @@ void CMenuDlg::ProcOpen()
 		}
 		break;
 	}
+}
+
+void CMenuDlg::Draw()
+{
+	if (!IsVision())
+		return;
+
+#ifndef _NEWUI
+	const unsigned int ids[10] =
+	{
+		IID_BTN_CHARACTER,
+		IID_BTN_ITEM,
+		IID_BTN_SKILL,
+		IID_BTN_QUEST,
+		IID_BTN_CUMMUNITY,
+		IID_BTN_GUILD,
+		IID_BTN_HELP,
+		IID_BTN_ACHIEVEMENT,
+		IID_BTN_OPTION,
+		IID_BTN_EXIT
+	};
+
+	if (LunaRmlMenu::Draw(*this, ids))
+		return;
+#endif
+
+	CTDialog::Draw();
 }

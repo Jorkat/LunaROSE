@@ -681,6 +681,11 @@ int CUserDATA::Cal_DEFENCE ()
 
 
 //-------------------------------------------------------------------------------------------------
+int CUserDATA::ClanAttackSpeedBonus()
+{
+    return LunaClanStatBonus::Bonus(LunaClanStatBonus::UnarmedSpeed(WEAPON_ATTACK_SPEED(0)),m_clanStatRates.values[7]);
+}
+
 int CUserDATA::Cal_ATTACK ()
 {
 	int iAP = 0;
@@ -845,6 +850,7 @@ int CUserDATA::Cal_ATTACK ()
 
 	}
 
+	m_Battle.m_nATT=LunaClanStatBonus::AddShort(m_Battle.m_nATT,ClanAttackBonus());
 	this->Cal_AruaATTACK();
 
 	return this->m_Battle.m_nATT;
@@ -888,13 +894,39 @@ float CUserDATA::Cal_RunSPEED ()
 		float fPsvSpd = GetPassiveSkillValue( AT_PSV_MOV_SPD ) + fMoveSpeed * GetPassiveSkillRate( AT_PSV_MOV_SPD )/100.f;
 		return ( fMoveSpeed + fPsvSpd );
 	} else {
-		tagITEM *pLEG = &this->m_Inventory.m_ItemRIDE[ RIDE_PART_LEG	];
-		tagITEM *pENG = &this->m_Inventory.m_ItemRIDE[ RIDE_PART_ENGINE	];
+		tagITEM* pBODY = &this->m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+		tagITEM* pLEG = &this->m_Inventory.m_ItemRIDE[RIDE_PART_LEG];
+		tagITEM* pENG = &this->m_Inventory.m_ItemRIDE[RIDE_PART_ENGINE];
 
-		if ( pLEG->GetLife() && pENG->GetLife() )
-			fMoveSpeed = PAT_ITEM_MOV_SPD( pLEG->GetItemNO() ) * PAT_ITEM_MOV_SPD( pENG->GetItemNO() ) / 10.f;
-		else
-			fMoveSpeed = 200;	/// 이동 최소 속도
+		const int bodyItemNo = pBODY->GetItemNO();
+
+		const bool isMount =
+			bodyItemNo > 0 &&
+			bodyItemNo < g_PatITEM.m_ItemDATA.m_nDataCnt &&
+			ITEM_TYPE(ITEM_TYPE_RIDE_PART, bodyItemNo) ==
+			TUNING_PART_BODY_MOUNT;
+
+		// Default minimum speed
+		fMoveSpeed = 200.0f;
+
+		if (isMount)
+		{
+			// Mount speed is determined by the body item.
+			if (pBODY->GetLife() > 0)
+			{
+				const int mountSpeed = PAT_ITEM_MOV_SPD(bodyItemNo);
+
+				if (mountSpeed > 0)
+					fMoveSpeed = static_cast<float>(mountSpeed);
+			}
+		}
+		else if (pLEG->GetLife() && pENG->GetLife())
+		{
+			// Existing cart and Castle Gear calculation.
+			fMoveSpeed =
+				PAT_ITEM_MOV_SPD(pLEG->GetItemNO()) *
+				PAT_ITEM_MOV_SPD(pENG->GetItemNO()) / 10.0f;
+		}
 
 		fMoveSpeed += this->m_iAddValue[ AT_SPEED ];
 		if ( this->Get_WeightRATE() >= WEIGHT_RATE_WALK && fMoveSpeed > 300.f )
@@ -1553,6 +1585,7 @@ BYTE CUserDATA::Skill_LevelUpCondition( short nCurLevelSkillIDX, short nNextLeve
 #ifndef __SERVER
 #include "Game.h"
 #endif 
+#include <IO_PAT.H>
 //-------------------------------------------------------------------------------------------------
 // 스킬 사용시 조건 ...
 // 1. 소모 수치..
@@ -1617,7 +1650,7 @@ bool CUserDATA::Skill_ActionCondition( short nSkillIDX )
 		nLWPN = SUBWPN_TYPE( this->GetCur_L_WEAPON() );
 	} else {
 		// 탑승시에는 필요 바디를 체크...
-		nRWPN = PAT_ITEM_TYPE( this->GetCur_PET_BODY() );
+		nRWPN = ITEM_TYPE(ITEM_TYPE_RIDE_PART, this->GetCur_PET_BODY());
 		nLWPN = -1;
 	}
 

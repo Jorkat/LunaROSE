@@ -14,6 +14,8 @@
 #include "IO_PAT.h"
 
 #include "AchievementManager.h"
+#include "../../../Common/LunaClanMissions.h"
+#include "../../../Common/LunaClanStatSkills.h"
 
 #include "classTIME.h"
 #include "ioDataPOOL.h"
@@ -1036,6 +1038,23 @@ bool CLIB_GameSRV::Load_BasicDATA()
 		false
 	);
 
+	// Load the exact same definition schema as the client. No gameplay
+	// requests are accepted by this definition-only phase.
+	{
+		auto& catalogue=LunaClanMissions::Definitions();
+		if(catalogue.LoadFile(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_CLAN_MISSION.STB")))
+			LogString(LOG_NORMAL, "[Clan Missions] Loaded %d definitions.\n", static_cast<int>(catalogue.All().size()));
+		else
+			LogString(LOG_NORMAL, "[Clan Missions] Failed to load %s%s: %s\n",
+				BASE_DATA_DIR, "3DDATA\\STB\\LIST_CLAN_MISSION.STB", catalogue.Error().c_str());
+	}
+	
+    {
+        auto& catalogue=LunaClanStatSkills::Definitions();
+        if(catalogue.LoadFile(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_CLAN_SKILLS.STB")))
+            LogString(LOG_NORMAL,"[Clan Stat Skills] Loaded %d chains, %d rows.\n",(int)catalogue.Roots().size(),catalogue.Count());
+        else LogString(LOG_NORMAL,"[Clan Stat Skills] %s\n",catalogue.Error().c_str());
+    }
 	g_TblUnion.Load2(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_UNION.STB"), false, false);
 	g_TblClass.Load2(CStr::Printf("%s%s", BASE_DATA_DIR, "3DDATA\\STB\\LIST_CLASS.STB"), false, false);
 
@@ -1163,6 +1182,8 @@ bool CLIB_GameSRV::Load_BasicDATA()
 }
 void CLIB_GameSRV::Free_BasicDATA()
 {
+	LunaClanMissions::Definitions().Clear();
+    LunaClanStatSkills::Definitions().Clear();
 	// STBDATA는 자동 풀림..
 	g_PatITEM.Free();
 	g_QuestList.Free();
@@ -1290,7 +1311,9 @@ bool CLIB_GameSRV::ConnectSERVER(char* szDBServerIP, char* szDBName,
 		!g_pThreadSQL->Connect(USE_MY_SQL_AGENT ? USE_MY_SQL : USE_ODBC, szDBServerIP, szDBUser, szDBPassword, szDBName, 32, 1024 * 8)) {
 		return false;
 	}
-	g_pThreadSQL->Resume();
+	if(!g_pThreadSQL->InitClanDonationSQL(szDBName,szDBUser,szDBPassword))
+        g_LOG.CS_ODS(0xffff,"[Clan Missions] Donation SQL connection unavailable. Donations disabled until GS restart.\n");
+    g_pThreadSQL->Resume();
 
 	CStrVAR stLogODBC;
 #ifndef	__INC_WORLD

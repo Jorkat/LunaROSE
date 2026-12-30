@@ -50,9 +50,12 @@ public:
 	void SetNpcSvrIdx( WORD wNpcSvrIdx );
 	WORD GetNpcSvrIdx();
 	int	 GetType();
+    bool IsWaiting() const { return m_bWaitServerReply; }
+    bool HasSource() const { return (m_iSkillSlotIdx!=0)!=(m_wNpcSvrIdx!=0); }
+    int GetOperation() const { return m_pMaterialItem?m_iType:TYPE_NONE; }
+    int GetMinimum(int index) const { return index>=0&&index<4?m_minimum[index]:0; }
+    int GetMaximum(int index) const { return index>=0&&index<4?m_maximum[index]:0; }
 
-private:
-	int	GetQuantity( tagITEM& Item, int iRequireQuantity );
 
 private:
 	CTEventSeparate			m_Event;
@@ -64,5 +67,7 @@ private:
 	int						m_iSkillSlotIdx;
 	WORD					m_wNpcSvrIdx;
 	bool					m_bWaitServerReply;
+    int m_minimum[4]={};
+    int m_maximum[4]={};
 };
 #endif

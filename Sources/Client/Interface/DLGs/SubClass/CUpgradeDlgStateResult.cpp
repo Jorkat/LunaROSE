@@ -61,6 +61,7 @@ void CUpgradeDlgStateResult::Leave()
 void CUpgradeDlgStateResult::Enter()
 {
 	m_bWaitUserinput = false;
+    m_iRmlResultLimit=100;
 	BYTE btResult = CUpgrade::GetInstance().GetResult();
 
 	m_pResultGuage->SetValue(0);
@@ -76,6 +77,7 @@ void CUpgradeDlgStateResult::Enter()
 			if( iSuccess >= 100 ) iSuccess = 100;
 
 			m_iVirtualSuccessPoint = iSuccess - ( rand() % 30 );
+			m_iRmlResultLimit=iSuccess;
 			m_pResultGuage->SetAutoIncrementMaxValue( iSuccess  );
 			break;
 		}
@@ -85,6 +87,7 @@ void CUpgradeDlgStateResult::Enter()
 
 			int iSuccess = m_iVirtualSuccessPoint - ( rand() % 20 );
 
+			m_iRmlResultLimit=iSuccess;
 			m_pResultGuage->SetAutoIncrementMaxValue( iSuccess  );
 
 			break;
@@ -173,4 +176,9 @@ void CUpgradeDlgStateResult::Draw()
 void CUpgradeDlgStateResult::MoveWindow( POINT ptPosition )
 {
 	m_pResultGuage->MoveWindow( ptPosition );
+}
+
+int CUpgradeDlgStateResult::GetProgressValue() const
+{
+    return m_pResultGuage?m_pResultGuage->GetValue():0;
 }

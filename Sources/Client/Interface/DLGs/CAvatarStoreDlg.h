@@ -1,6 +1,8 @@
 #ifndef _CAvatarStoreDlg_
 #define _CAvatarStoreDlg_
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlVendingLayout.h"
+#include <string>
 #include "subclass/CSlot.h"
 #include "Net_Prototype.h"
 #include "../../GameCommon/CObservable.h"
@@ -27,7 +29,8 @@ class CAvatarStoreDlg :	public CTDialog, public CObservable
 public:
 	CAvatarStoreDlg( int iDlgType );
 	virtual ~CAvatarStoreDlg(void);
-	virtual void Show();
+	using CTDialog::MoveWindow;
+    virtual void Show();
 	virtual void Hide();
 	virtual void Draw();
 	virtual void MoveWindow( POINT pt );
@@ -76,5 +79,17 @@ private:
 	CTCmdNumberInput*	m_pBuyItemAtAvatarStore;					/// 판매 희망 아이템을 구입할때 사용될 TCommand( 숫자 입력기를 띄운다 )
 
 	CTEventAvatarStore  m_Event;									/// Observer에게 보낼 이벤트
+
+    LunaRmlVending::Chrome m_rml;
+    POINT m_rmlOldSlots[2][c_iAvatarStoreMaxSlotCount];
+    std::string m_rmlTitle;
+    void ResetRmlClicks();
+    void ApplyRml();
+    void RestoreRml();
+    void SelectRmlTab(int tab);
+    bool DrawRml();
+    unsigned ProcessRml(UINT msg,WPARAM wp,LPARAM lp);
+    void UpdateRml(POINT mouse);
+    void ProcessRmlSlots(UINT msg,WPARAM wp,LPARAM lp);
 };
 #endif

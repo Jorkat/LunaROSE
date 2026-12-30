@@ -5,6 +5,7 @@
 #include "IO_Effect.h"
 #include "OBJECT.h"
 #include "Game_FUNC.h"
+#include "Interface/LunaCraftFeedback.h"
 #include "Event/Quest_FUNC.h"
 #include "interface/it_mgr.h"
 #include "gamedata/cbank.h"
@@ -346,7 +347,17 @@ void SE_StartUpgrade ( int iObject )
 /// 제조 성공
 void SE_SuccessMake ( int iObject )
 {
-	int iResult = Call_Char_Lua_Func( iObject, "SE_SuccessMake" );
+    // Local playback already occurs when the actual craft result is applied.
+    if(g_pAVATAR&&g_pAVATAR->Get_INDEX()==iObject)return;
+    int iResult = Call_Char_Lua_Func( iObject, "SE_SuccessMake" );
+}
+
+void LunaCraftFeedback::PlayLocalResult(int clientIndex,bool success)
+{
+    // Play ONLY the existing LunaROSE Lua animation, with its original art,
+    // timing and placement. Do not create a second floating text effect.
+    if(g_pScript&&g_pScript->m_pLUA)
+        Call_Char_Lua_Func(clientIndex,success?"SE_SuccessMake":"SE_FailMake");
 }
 /// 제련 성공
 void SE_SuccessUpgrade ( int iObject )
@@ -361,7 +372,8 @@ void SE_SuccessSeparate ( int iObject )
 /// 제조 실패
 void SE_FailMake ( int iObject )
 {
-	int iResult = Call_Char_Lua_Func( iObject, "SE_FailMake" );
+    if(g_pAVATAR&&g_pAVATAR->Get_INDEX()==iObject)return;
+    int iResult = Call_Char_Lua_Func( iObject, "SE_FailMake" );
 }
 ///제련 실패
 void SE_FailUpgrade ( int iObject )

@@ -24,6 +24,11 @@
 #include "TriggerIme.h"
 #include "SystemProcScript.h"
 
+#include "../Interface/RmlUi/LunaRmlDx9.h"
+#include "../Interface/RmlUi/LunaRmlInput.h"
+
+#include "../Interface/RmlUi/LunaRmlLogin.h"
+
 
 
 CGameStateLogin::CGameStateLogin(int iID)
@@ -38,6 +43,10 @@ CGameStateLogin::~CGameStateLogin(void)
 
 int	CGameStateLogin::Update( bool bLostFocus )
 {
+	LunaRmlLogin::Sync(g_pCApp->IsActive() != 0);
+
+	LunaRmlInput::Tick(g_pCApp->GetHWND(), g_pCApp->IsActive() != 0);
+
 	g_EUILobby.Update();
 	
 	g_pCamera->Update ();
@@ -59,23 +68,23 @@ int	CGameStateLogin::Update( bool bLostFocus )
 
 		::clearScreen();
 		::renderScene();
-		
-	
-		::beginSprite( D3DXSPRITE_ALPHABLEND );
 
-		/// Screen message display
+		LunaRmlDx9::DrawTest(
+			::getScreenWidth(),
+			::getScreenHeight()
+		);
+
+		::beginSprite(D3DXSPRITE_ALPHABLEND);
+
 		g_UIMed.Draw();
 
-		/// UI display
 		g_EUILobby.Draw();
-		
-		CTIme::GetInstance().Draw();
-		
-	
-		::endSprite();		
-	
 
-		::endScene ();
+		CTIme::GetInstance().Draw();
+
+		::endSprite();
+
+		::endScene();
 		::swapBuffers();
 	}
 	return 0;
@@ -83,6 +92,11 @@ int	CGameStateLogin::Update( bool bLostFocus )
 
 int CGameStateLogin::ProcMouseInput( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 {
+	LunaRmlLogin::Sync(g_pCApp->IsActive() != 0);
+
+	if (LunaRmlInput::ProcessMouse(g_pCApp->GetHWND(), uiMsg, wParam, lParam))
+		return 1;
+
 	if( g_EUILobby.MsgProc( uiMsg ,wParam, lParam) )
 		return 1;
 
@@ -91,6 +105,11 @@ int CGameStateLogin::ProcMouseInput( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 
 int CGameStateLogin::ProcKeyboardInput( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 {
+	LunaRmlLogin::Sync(g_pCApp->IsActive() != 0);
+
+	if (LunaRmlInput::ProcessKeyboard(g_pCApp->GetHWND(), uiMsg, wParam, lParam))
+		return 1;
+
 	switch( uiMsg ) 
 	{
 		case WM_CHAR :
@@ -116,54 +135,66 @@ int CGameStateLogin::ProcKeyboardInput( UINT uiMsg, WPARAM wParam, LPARAM lParam
 	return 0;
 }
 
-int CGameStateLogin::Enter( int iPrevStateID )
+int CGameStateLogin::Enter(int iPrevStateID)
 {
-	CSystemProcScript::GetSingleton().CallLuaFunction( "EnterLogin", ZZ_PARAM_INT, (int)g_GameDATA.GetTime(),ZZ_PARAM_END );
+	CSystemProcScript::GetSingleton().CallLuaFunction(
+		"EnterLogin",
+		ZZ_PARAM_INT,
+		(int)g_GameDATA.GetTime(),
+		ZZ_PARAM_END
+	);
 
 	g_EUILobby.InitEUIManager();
 	g_EUILobby.CreateLoginDlg();
-	
-//	CTCommand* pCmd = new CTCmdExit;
-//	g_pTerrain->SetLoadingMode( false );
-//	::setDelayedLoad( 2 );	
-
 
 	int iOldSightRange = g_GameDATA.m_nSightRange;
 	g_GameDATA.m_nSightRange = 50;
 
-	g_pCamera->Update ();
-	D3DVECTOR PosENZIN = g_pCamera->Get_Position ();	
-	g_pTerrain->InitZONE( PosENZIN.x, PosENZIN.y );
-	g_pTerrain->SetCenterPosition (PosENZIN.x, PosENZIN.y);	
-	
+	g_pCamera->Update();
 
-	/// Init skybox
-	CSkyDOME::Init( g_GameDATA.m_hShader_sky, g_GameDATA.m_hLight, 0 );
-	
-	
-	//::setDelayedLoad( 1 );
+	D3DVECTOR PosENZIN = g_pCamera->Get_Position();
+	g_pTerrain->InitZONE(PosENZIN.x, PosENZIN.y);
+	g_pTerrain->SetCenterPosition(PosENZIN.x, PosENZIN.y);
+
+	CSkyDOME::Init(g_GameDATA.m_hShader_sky, g_GameDATA.m_hLight, 0);
 
 	g_GameDATA.m_nSightRange = iOldSightRange;
 
-	if( g_GameDATA.m_is_NHN_JAPAN )
+	if (g_GameDATA.m_is_NHN_JAPAN)
 	{
-		CTDialog* pDlg =  g_EUILobby.GetEUI( EUI_LOGIN );
-		CLogin* pLoginDlg = ( CLogin*)pDlg;
-		pLoginDlg->SetID( g_GameDATA.m_Account.Get() );
-		///Decoding후 넣는다.
-		//pLoginDlg->SetPassword( g_GameDATA.m_Password.Get() );
+		CTDialog* pDlg = g_EUILobby.GetEUI(EUI_LOGIN);
+		CLogin* pLoginDlg = (CLogin*)pDlg;
+
+		pLoginDlg->SetID(g_GameDATA.m_Account.Get());
 		pLoginDlg->ConnectLoginServer();
 		pLoginDlg->Hide();
 	}
-	/// exec Enter script
-
-
+	else if (!CGame::GetInstance().IsActiveRouteComboBox())
+	{
+		if (LunaRmlDx9::StartTest(
+			reinterpret_cast<IDirect3DDevice9*>(::getDevice()),
+			::getScreenWidth(),
+			::getScreenHeight()))
+		{
+			g_EUILobby.CloseLoginDlg();
+		}
+		else
+		{
+			MessageBoxA(
+				NULL,
+				"RmlUi login initialization failed.",
+				"LunaROSE",
+				MB_OK | MB_ICONWARNING
+			);
+		}
+	}
 
 	return 0;
 }
 
 int CGameStateLogin::Leave( int iNextStateID )
 {
+	LunaRmlDx9::CloseLogin();
 	/// exec Leave script
 	CSystemProcScript::GetSingleton().CallLuaFunction( "LeaveLogin", ZZ_PARAM_END );
 	//m_npKeyCrypt.CloseHandle();

@@ -27,6 +27,7 @@ public:
 	virtual void Draw();
 	virtual void Update( POINT ptMouse );
 	virtual void Show();
+	virtual void Hide();
 	virtual void MoveWindow( POINT pt );
 	virtual unsigned	Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
 
@@ -102,6 +103,27 @@ private:
 
 	CTCmdNumberInput*	m_pCmdDropMoney;
 	CTCmdNumberInput*	m_pCmdAddMyMoney2Exchange;
+
+    bool DrawRmlInventory();
+    void ApplyRmlInventory();
+    void RestoreRmlInventory();
+    void MoveRmlInventory(int x,int y);
+    void ResetRmlSlotClicks();
+    void ResetRmlInput();
+    unsigned ProcessRmlInventory(unsigned uiMsg,WPARAM wParam,LPARAM lParam);
+    void UpdateRmlInventory(POINT mouse);
+
+    bool m_rmlActive = false;
+    bool m_rmlOriginalMinimized = false;
+    bool m_rmlMouseOver = false;
+    int m_rmlOriginalWidth = 0, m_rmlOriginalHeight = 0;
+    int m_rmlOriginalEquipTab = 0, m_rmlOriginalBagTab = 0;
+    int m_rmlPressed = 0, m_rmlHover = 0;
+    POINT m_rmlMouse = {}, m_rmlDragOffset = {};
+    POINT m_rmlOldEquip[MAX_EQUIP_IDX-1] = {};
+    POINT m_rmlOldShot[MAX_SHOT_TYPE] = {};
+    POINT m_rmlOldPat[MAX_RIDING_PART] = {};
+    POINT m_rmlOldBag[MAX_INV_TYPE][INVENTORY_PAGE_SIZE] = {};
 
 	bool				m_bMinimize;										/// 최소화 or 최대화
 

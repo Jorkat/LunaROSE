@@ -51,26 +51,8 @@ unsigned CUpgradeDlgStateNormal::Process( unsigned uiMsg, WPARAM wParam, LPARAM 
 			switch(	uiProcID )
 			{
 			case IID_BTN_START:
-				if( g_pAVATAR )
-				{
-					if( g_pAVATAR->Get_STATE() != CS_STOP )
-					{
-						g_itMGR.AppendChatMsg( STR_ACTION_COMMAND_STOP_STATE_FAILED, IT_MGR::CHAT_TYPE_SYSTEM );
-						break;
-					}
-
-					if( g_pAVATAR->GetPetMode() >= 0 )
-					{
-						if( ( g_pAVATAR->GetPetState() != CS_STOP ) )
-						{
-							g_itMGR.AppendChatMsg( STR_ACTION_COMMAND_STOP_STATE_FAILED, IT_MGR::CHAT_TYPE_SYSTEM );
-							break;
-						}
-					}
-				}
-				if( CUpgrade::GetInstance().SendPacketUpgrade() )
-					m_pParent->ChangeState( CUpgradeDlg::STATE_WAIT );
-				break;
+                StartUpgrade();
+                break;
 			case IID_BTN_CLOSE:
 				m_pParent->Hide();
 				break;
@@ -81,4 +63,19 @@ unsigned CUpgradeDlgStateNormal::Process( unsigned uiMsg, WPARAM wParam, LPARAM 
 		return uiMsg;
 	}
 	return 0;
+}
+
+
+// Called by both the legacy button and the new Refine shell.
+void CUpgradeDlgStateNormal::StartUpgrade()
+{
+    if(!g_pAVATAR||!CUpgrade::GetInstance().GetTargetItem()) return;
+    if(g_pAVATAR->Get_STATE()!=CS_STOP||
+        (g_pAVATAR->GetPetMode()>=0&&g_pAVATAR->GetPetState()!=CS_STOP))
+    {
+        g_itMGR.AppendChatMsg(STR_ACTION_COMMAND_STOP_STATE_FAILED,IT_MGR::CHAT_TYPE_SYSTEM);
+        return;
+    }
+    if(CUpgrade::GetInstance().SendPacketUpgrade())
+        m_pParent->ChangeState(CUpgradeDlg::STATE_WAIT);
 }

@@ -13,6 +13,7 @@
 #include "io_terrain.h"
 #include "../Country.h"
 #include "../System/CGame.h"
+#include <Common/IO_PAT.H>
 
 
 CCommand* g_QuickCommandPool[ MAX_QUICK_COMMAND ];
@@ -223,7 +224,57 @@ bool CBasicCommand::Execute()
 		}
 		break;
 	case COMMON_COMMAND_DRIVE_CART:
+	{
+		int requiredType = 0;
+		BYTE toggleType = 0;
+		const char* errorMessage = nullptr;
+
+		switch (pSkill->GetSkillIndex())
 		{
+		case 17:
+			requiredType = TUNING_PART_BODY_CART;
+			toggleType = TOGGLE_REQ_DRIVE_CART;
+			errorMessage = "You can only drive Carts with this skill";
+			break;
+
+		case 28:
+			requiredType = TUNING_PART_BODY_CASTLEGEAR;
+			toggleType = TOGGLE_REQ_DRIVE_CASTLEGEAR;
+			errorMessage = "You can only drive Castle Gears with this skill";
+			break;
+
+		case 70:
+			requiredType = TUNING_PART_BODY_MOUNT;
+			toggleType = TOGGLE_REQ_RIDE_MOUNT;
+			errorMessage = "You can only ride Mounts with this skill";
+			break;
+
+		default:
+			return false;
+		}
+
+		tagITEM& body =
+			g_pAVATAR->m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+
+		const int itemNo = body.GetItemNO();
+
+		if (body.GetTYPE() != ITEM_TYPE_RIDE_PART ||
+			itemNo <= 0 ||
+			itemNo >= g_PatITEM.m_ItemDATA.m_nDataCnt ||
+			ITEM_TYPE(ITEM_TYPE_RIDE_PART, itemNo) != requiredType)
+		{
+			g_itMGR.AppendChatMsg(
+				errorMessage,
+				IT_MGR::CHAT_TYPE_SYSTEM,
+				D3DCOLOR_ARGB(255, 255, 0, 0)
+			);
+
+			return false;
+		}
+
+		const bool isMount =
+			requiredType == TUNING_PART_BODY_MOUNT;
+
 			if( g_pAVATAR->CanRidePET() == false )
 			{
 				g_itMGR.AppendChatMsg( STR_ERROR_NOT_ASSEMBLED, IT_MGR::CHAT_TYPE_SYSTEM );
@@ -256,6 +307,16 @@ bool CBasicCommand::Execute()
 				int iItemType = g_pAVATAR->m_Inventory.m_ItemRIDE[ 0 ].GetTYPE();
 				int iItemNo   = g_pAVATAR->m_Inventory.m_ItemRIDE[ 0 ].GetItemNO();
 
+				if (isMount &&
+					(ZONE_RIDING_REFUSE_FLAG(g_pTerrain->GetZoneNO()) & 1))
+				{
+					g_itMGR.AppendChatMsg(
+						STR_CANT_USE_CART,
+						IT_MGR::CHAT_TYPE_SYSTEM);
+
+					return false;
+				}
+
 				if( CCountry::GetSingleton().IsApplyNewVersion() )
 				{
 					switch( ZONE_RIDING_REFUSE_FLAG( g_pTerrain->GetZoneNO() ) )
@@ -286,12 +347,12 @@ bool CBasicCommand::Execute()
 
 
 			//20050818 홍근 카트 게이지가 0일때 카트 드라이브 스킬 사용시 "조건이 맞지 않아서 사용할 수 없습니다."
-			if( g_pAVATAR->GetCur_PatHP() <= 0 )
+			if (!isMount && g_pAVATAR->GetCur_PatHP() <= 0)
 			{
 				g_itMGR.AppendChatMsg( STR_NOTIFY_06, IT_MGR::CHAT_TYPE_SYSTEM, D3DCOLOR_ARGB( 255, 206, 223, 136) );
 			}			
 
-			g_pNet->Send_cli_TOGGLE( TOGGLE_TYPE_DRIVE );
+			g_pNet->Send_cli_TOGGLE(toggleType);
 		}
 		break;
 
@@ -302,7 +363,7 @@ bool CBasicCommand::Execute()
 			//보조석에 캐릭터가 존재하면 하차.
 			if( g_pAVATAR->IsRideUser() || g_pAVATAR->GetRideUserIndex() )
 			{
-				g_pNet->Send_cli_TOGGLE( TOGGLE_TYPE_DRIVE );
+				g_pNet->Send_cli_TOGGLE(TOGGLE_REQ_DISMOUNT);
 				return false;
 			}
 

@@ -27,6 +27,7 @@ public:
 	void	SetClass( int iClass );
 	int		GetClass();
 	int		GetClanPoint();
+    void SetClanPoint(int points) { m_iClanPoint=points; }
 	int		GetChannelNo();
 	void	SetConnectStatus( int iChannelNo );
 	const char* GetName();

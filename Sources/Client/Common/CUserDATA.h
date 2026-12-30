@@ -2,6 +2,7 @@
 #ifndef	__CUSERDATA_H
 #define	__CUSERDATA_H
 #include "CQuest.h"
+#include "../../Common/LunaClanStatBonuses.h"
 #include "CInventory.h"
 #include "CHotICON.h"
 #include "Calculation.h"
@@ -382,6 +383,18 @@ struct tagBattleAbility {
 
 /// Base user data
 class CUserDATA {
+private:
+    LunaClanStatBonus::Rates m_clanStatRates{};
+public:
+    bool SetClanStatRates(const LunaClanStatBonus::Rates& rates)
+    {
+        if(!LunaClanStatBonus::Valid(rates)||LunaClanStatBonus::Equal(m_clanStatRates,rates))return false;
+        m_clanStatRates=rates;return true;
+    }
+    int ClanAttackSpeedBonus();
+    int ClanAttackBonus()
+    {return LunaClanStatBonus::Bonus(LunaClanStatBonus::UnarmedAttack(GetDef_STR(),GetDef_DEX(),GetCur_LEVEL()),m_clanStatRates.values[6]);}
+
 protected:
 	inline int	GetPassiveSkillValue(short nAbilityTYPE)
 	{
@@ -478,12 +491,12 @@ public :
 	void  SetDef_CHARM(short nValue){	this->m_BasicAbility.m_nCHARM=nValue;		}
 	void  SetDef_SENSE(short nValue){	this->m_BasicAbility.m_nSENSE=nValue;		}
 
-	int	  GetCur_STR ()				{	return	( GetDef_STR()   + m_iAddValue[ AT_STR		] + m_PassiveAbilityFromRate[ AT_STR  -AT_STR ] );	}	// 근력
-	int	  GetCur_DEX ()				{	return	( GetDef_DEX()   + m_iAddValue[ AT_DEX		] + m_PassiveAbilityFromRate[ AT_DEX  -AT_STR ] );	}	// 민첩
-	int	  GetCur_INT ()				{	return	( GetDef_INT()   + m_iAddValue[ AT_INT		] + m_PassiveAbilityFromRate[ AT_INT  -AT_STR ] );	}	// 지력
-	int	  GetCur_CON ()				{	return	( GetDef_CON()   + m_iAddValue[ AT_CON		] + m_PassiveAbilityFromRate[ AT_CON  -AT_STR ] );	}	// 집중
-	int	  GetCur_CHARM ()			{	return	( GetDef_CHARM() + m_iAddValue[ AT_CHARM	] + m_PassiveAbilityFromRate[ AT_CHARM-AT_STR ] );	}	// 매력
-	int	  GetCur_SENSE ()			{	return	( GetDef_SENSE() + m_iAddValue[ AT_SENSE	] + m_PassiveAbilityFromRate[ AT_SENSE-AT_STR ] );	}	// 감각
+	int	  GetCur_STR ()				{	return	( GetDef_STR() + LunaClanStatBonus::Bonus(GetDef_STR(),m_clanStatRates.values[0])   + m_iAddValue[ AT_STR		] + m_PassiveAbilityFromRate[ AT_STR  -AT_STR ] );	}	// 근력
+	int	  GetCur_DEX ()				{	return	( GetDef_DEX() + LunaClanStatBonus::Bonus(GetDef_DEX(),m_clanStatRates.values[1])   + m_iAddValue[ AT_DEX		] + m_PassiveAbilityFromRate[ AT_DEX  -AT_STR ] );	}	// 민첩
+	int	  GetCur_INT ()				{	return	( GetDef_INT() + LunaClanStatBonus::Bonus(GetDef_INT(),m_clanStatRates.values[2])   + m_iAddValue[ AT_INT		] + m_PassiveAbilityFromRate[ AT_INT  -AT_STR ] );	}	// 지력
+	int	  GetCur_CON ()				{	return	( GetDef_CON() + LunaClanStatBonus::Bonus(GetDef_CON(),m_clanStatRates.values[3])   + m_iAddValue[ AT_CON		] + m_PassiveAbilityFromRate[ AT_CON  -AT_STR ] );	}	// 집중
+	int	  GetCur_CHARM ()			{	return	( GetDef_CHARM() + LunaClanStatBonus::Bonus(GetDef_CHARM(),m_clanStatRates.values[4]) + m_iAddValue[ AT_CHARM	] + m_PassiveAbilityFromRate[ AT_CHARM-AT_STR ] );	}	// 매력
+	int	  GetCur_SENSE ()			{	return	( GetDef_SENSE() + LunaClanStatBonus::Bonus(GetDef_SENSE(),m_clanStatRates.values[5]) + m_iAddValue[ AT_SENSE	] + m_PassiveAbilityFromRate[ AT_SENSE-AT_STR ] );	}	// 감각
 
 	int	  GetCur_SaveMP ()	// MP 절감 비율
 	{

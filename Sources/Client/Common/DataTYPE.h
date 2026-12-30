@@ -438,6 +438,7 @@ enum t_eItemCLASS {
 
 	TUNING_PART_BODY_CART			= 511,	// 튜닝부품 - 카트 바디
 	TUNING_PART_BODY_CASTLEGEAR		= 512,	// 튜닝부품 - 케슬기어 바디
+	TUNING_PART_BODY_MOUNT			= 513,	// Mount
 	TUNING_PART_ENGINE_CART			= 521,	// 튜닝부품 - 카트 엔진
 	TUNING_PART_ENGINE_CASTLEGEAR	= 522,	// 튜팅부품 - 캐슬기어 엔진
 	TUNING_PART_WEAPON_CASTLEGEAR	= 552,

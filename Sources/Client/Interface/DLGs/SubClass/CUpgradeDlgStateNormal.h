@@ -21,6 +21,7 @@ public:
 	virtual void Update( POINT ptMouse );
 	virtual void Draw();
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
+    void StartUpgrade();
 
 private:
 	enum{

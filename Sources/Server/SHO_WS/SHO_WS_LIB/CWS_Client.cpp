@@ -2,6 +2,7 @@
 #include "stdAFX.h"
 #include "SHO_WS_LIB.h"
 #include "CWS_Client.h"
+#include "../../../Common/LunaClanPermissions.h"
 #include "CWS_Server.h"
 #include "WS_SocketLSV.h"
 #include "WS_ThreadSQL.h"
@@ -416,6 +417,10 @@ bool CWS_Client::Send_wsv_CLAN_COMMAND( BYTE btCMD, ... )
 
 bool CWS_Client::Recv_cli_CLAN_COMMAND( t_PACKET *pPacket )
 {
+    if(!pPacket||pPacket->m_HEADER.m_nSize<sizeof(cli_CLAN_COMMAND))return false;
+    const BYTE cmd=pPacket->m_cli_CLAN_COMMAND.m_btCMD;
+    if(cmd==LunaClanPermissions::QueryCommand||cmd==LunaClanPermissions::SetCommand)
+        return g_pThreadGUILD->Add_ClanCMD(cmd,this->m_iSocketIDX,pPacket,this->Get_NAME());
 	if ( GCMD_CREATE == pPacket->m_cli_CLAN_COMMAND.m_btCMD ) {
 		//if ( 0 == this->GetClanID() ) {
 		//	// 생성은 GS에 요청...

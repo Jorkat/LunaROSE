@@ -26,8 +26,8 @@ CBagPreviewListItem::CBagPreviewListItem(
 
     sItem.m_cType = (BYTE)m_iItemType;
     sItem.m_nItemNo = m_iItemNo;
-    sItem.m_uiQuantity =
-        m_iQuantity > 0 ? m_iQuantity : 1;
+    if (sItem.IsEnableDupCNT())
+        sItem.m_uiQuantity = m_iQuantity > 0 ? m_iQuantity : 1;
 
     /*
         Voor equipment moeten life en durability gezet worden,
@@ -37,6 +37,7 @@ CBagPreviewListItem::CBagPreviewListItem(
         sItem.GetTYPE() == ITEM_TYPE_RIDE_PART)
     {
         sItem.m_nLife = MAX_ITEM_LIFE;
+        sItem.m_bIsAppraisal = 1;
 
         sItem.m_cDurability =
             ITEM_DURABITY(

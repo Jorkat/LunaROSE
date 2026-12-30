@@ -2,6 +2,7 @@
 #define _CPartyOptionDlg_
 #include "tdialog.h"
 #include "../../GameCommon/IObserver.h"
+#include "../RmlUi/LunaRmlSocialLayout.h"
 
 
 
@@ -22,6 +23,8 @@ public:
 	virtual bool Create( const char* IDD );
 	virtual void Draw();
 	virtual void Show();
+    virtual void Hide();
+    virtual void Update(POINT mouse);
 	virtual void Update( CObservable* pObservable, CTObject* pObj );
 	enum{
 		IID_BTN_CLOSE   = 10,
@@ -37,6 +40,11 @@ public:
 	};
 private:
 	void  OnLButtonUp( unsigned uiProcID );
+    void SetRuleControls();
+    bool DrawModern();
+    unsigned ProcessModern(unsigned,WPARAM,LPARAM);
+    bool CanEdit();
+    LunaRmlSocial::Chrome m_social;
 
 
 	BYTE	m_party_rule;

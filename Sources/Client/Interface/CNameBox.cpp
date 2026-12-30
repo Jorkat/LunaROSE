@@ -14,6 +14,9 @@
 #include "CToolTipMgr.h"
 #include "../System/CGame.h"
 
+#include "RmlUi/LunaRmlPlayerHud.h"
+#include "RmlUi/LunaRmlTargetHp.h"
+
 
 
 
@@ -484,7 +487,7 @@ void CNameBox::DrawTargetMonsterInfo(CObjCHAR* pMonster)
 		iCurrentHP = iMaximumHP;
 
 	const int iBarWidth = 180;
-	const int iBarHeight = 22;
+	const int iBarHeight = LunaRmlTargetHp::BarHeight;
 
 	const int iScreenWidth =
 		getScreenWidth();
@@ -492,12 +495,12 @@ void CNameBox::DrawTargetMonsterInfo(CObjCHAR* pMonster)
 	const int iBarX =
 		(iScreenWidth - iBarWidth) / 2;
 
-	const int iNameY = 140;
-	const int iBarY = 160;
-	const int iStatusY = iBarY + 28;
+	const int iNameY = LunaRmlTargetHp::NameY;
+	const int iBarY = LunaRmlTargetHp::BarY;
+	const int iStatusY = LunaRmlTargetHp::StatusY;
 
 	int iFilledWidth =
-		iBarWidth * iCurrentHP / iMaximumHP;
+		LunaRmlTargetHp::FillPixels(iCurrentHP, iMaximumHP, iBarWidth);
 
 	DWORD dwNameColor =
 		GetTargetMobNameColor(
@@ -519,6 +522,41 @@ void CNameBox::DrawTargetMonsterInfo(CObjCHAR* pMonster)
 				255
 			);
 	}
+
+	char szCurrentHP[32];
+	char szMaximumHP[32];
+	char szHPText[96];
+
+	FormatNumberWithDots(
+		iCurrentHP,
+		szCurrentHP,
+		sizeof(szCurrentHP)
+	);
+
+	FormatNumberWithDots(
+		iMaximumHP,
+		szMaximumHP,
+		sizeof(szMaximumHP)
+	);
+
+	sprintf_s(
+		szHPText,
+		sizeof(szHPText),
+		"%s / %s",
+		szCurrentHP,
+		szMaximumHP
+	);
+
+	// RmlUi replacement for the top-center target name and health bar.
+	// Keep the original status icons and mouse tooltips in both paths.
+	if (LunaRmlTargetHp::Draw(pszMonsterName, dwNameColor, iCurrentHP,
+		iMaximumHP, szHPText, iScreenWidth, getScreenHeight()))
+	{
+		DrawTargetMonsterStatusIcons(pMonster, iScreenWidth / 2, iStatusY);
+		return;
+	}
+
+	// Original legacy bar if RmlUi rendering is unavailable.
 
 	/*
 		BELANGRIJK:
@@ -582,30 +620,6 @@ void CNameBox::DrawTargetMonsterInfo(CObjCHAR* pMonster)
 		dwNameColor,
 		DT_CENTER,
 		pszMonsterName
-	);
-
-	char szCurrentHP[32];
-	char szMaximumHP[32];
-	char szHPText[96];
-
-	FormatNumberWithDots(
-		iCurrentHP,
-		szCurrentHP,
-		sizeof(szCurrentHP)
-	);
-
-	FormatNumberWithDots(
-		iMaximumHP,
-		szMaximumHP,
-		sizeof(szMaximumHP)
-	);
-
-	sprintf_s(
-		szHPText,
-		sizeof(szHPText),
-		"%s / %s",
-		szCurrentHP,
-		szMaximumHP
 	);
 
 	const int iHPTextOffsetY = 3;
@@ -1130,10 +1144,324 @@ static void DrawFantasyRainbowPlayerName(
 	);
 }
 
+struct PlayerNameplateLayout
+{
+	float hpY;
+	float titleY;
+	float nameY;
+	float clanY;
+};
+
+static PlayerNameplateLayout GetPlayerNameplateLayout(
+	float bottom, bool showHP, int titleHeight,
+	int nameHeight, int clanHeight)
+{
+	const float gap = 2.0f;
+
+	PlayerNameplateLayout layout = {};
+
+	if (showHP)
+	{
+		bottom -= 14.0f;
+		layout.hpY = bottom;
+		bottom -= gap;
+	}
+
+	if (titleHeight > 0)
+	{
+		bottom -= titleHeight;
+		layout.titleY = bottom;
+		bottom -= gap;
+	}
+
+	bottom -= nameHeight;
+	layout.nameY = bottom;
+
+	if (clanHeight > 0)
+	{
+		bottom -= gap + clanHeight;
+		layout.clanY = bottom;
+	}
+
+	return layout;
+}
+
+static int NameplateRowHeight(const SIZE& size)
+{
+	return size.cy > 16 ? static_cast<int>(size.cy) : 16;
+}
+
+static void DrawNameplateText(
+	HNODE font,
+	const char* text,
+	const SIZE& size,
+	float left,
+	float top,
+	float z,
+	DWORD color,
+	bool rainbow = false)
+{
+	if (!text || !text[0] || size.cx <= 0 || size.cy <= 0)
+		return;
+
+	D3DXMATRIX mat;
+
+	D3DXMatrixTranslation(&mat, left, top, z);
+	::setTransformSprite(mat);
+
+	RECT rt = { 0, 0, size.cx, size.cy };
+
+	if (rainbow)
+	{
+		DrawFantasyRainbowPlayerName(
+			font, text, rt, left, top, z, DT_CENTER
+		);
+	}
+	else
+	{
+		::drawFont(
+			font, true, &rt, color, DT_CENTER, text
+		);
+	}
+}
+
+static void DrawPlayerNameplate(
+	CNameBox& owner,
+	CObjAVT* avatar,
+	float x,
+	float y,
+	float z,
+	const char* name,
+	bool targeted,
+	bool showHP,
+	DWORD nameColor,
+	bool rainbow,
+	int nameFont)
+{
+	const HNODE normalFont =
+		g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE];
+
+	const HNODE playerFont =
+		g_GameDATA.m_hFONT[nameFont];
+
+	const SIZE nameSize =
+		getFontTextExtent(playerFont, name);
+
+	const int nameHeight =
+		NameplateRowHeight(nameSize);
+
+	// Player title
+	std::string title;
+
+	DWORD titleColor = g_dwWHITE;
+	SIZE titleSize = {};
+	int titleHeight = 0;
+
+	const short titleID = avatar->GetPlayerTitleID();
+
+	if (titleID > 0 &&
+		titleID < g_TblPLAYER_TITLES.m_nDataCnt &&
+		g_TblPLAYER_TITLES.m_nColCnt >= 5)
+	{
+		const char* text =
+			g_TblPLAYER_TITLES.m_ppVALUE[titleID][1].GetSTR();
+
+		if (text && text[0])
+		{
+			title = "<";
+			title += text;
+			title += ">";
+
+			int red =
+				g_TblPLAYER_TITLES.m_ppVALUE[titleID][2].GetINT();
+
+			int green =
+				g_TblPLAYER_TITLES.m_ppVALUE[titleID][3].GetINT();
+
+			int blue =
+				g_TblPLAYER_TITLES.m_ppVALUE[titleID][4].GetINT();
+
+			if (red < 0) red = 0;
+			if (red > 255) red = 255;
+
+			if (green < 0) green = 0;
+			if (green > 255) green = 255;
+
+			if (blue < 0) blue = 0;
+			if (blue > 255) blue = 255;
+
+			titleColor = D3DCOLOR_ARGB(
+				255, red, green, blue
+			);
+
+			titleSize = getFontTextExtent(
+				normalFont, title.c_str()
+			);
+
+			titleHeight = NameplateRowHeight(titleSize);
+		}
+	}
+
+	// Clan
+	const HNODE clanFont =
+		g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE];
+
+	const bool showClan = avatar->GetClanID() != 0;
+
+	const char* clan =
+		showClan ? avatar->GetClanName() : nullptr;
+
+	SIZE clanSize = {};
+
+	if (clan && clan[0])
+		clanSize = getFontTextExtent(clanFont, clan);
+
+	const int clanMarkWidth = 20;
+	const int clanGap = clanSize.cx > 0 ? 5 : 0;
+
+	const int clanHeight = showClan
+		? (clanSize.cy > 20 ? static_cast<int>(clanSize.cy) : 20)
+		: 0;
+
+	// Nameplate position
+	const float bottom =
+		y - NAMEBOX_HEIGHT / 2 + 4
+		- PLAYER_NAMEPLATE_RAISE + 32.0f;
+
+	const PlayerNameplateLayout layout =
+		GetPlayerNameplateLayout(
+			bottom,
+			showHP,
+			titleHeight,
+			nameHeight,
+			clanHeight
+		);
+
+	// HP bar
+	if (showHP)
+	{
+		LunaRmlPlayerHud::DrawWorldHpBar(
+			x - 115.0f / 2.0f,
+			layout.hpY,
+			z,
+			avatar->Get_HP(),
+			avatar->Get_MaxHP()
+		);
+	}
+
+	// Title
+	if (titleHeight > 0)
+	{
+		DrawNameplateText(
+			normalFont,
+			title.c_str(),
+			titleSize,
+			x - titleSize.cx / 2.0f,
+			layout.titleY +
+			(titleHeight - titleSize.cy) / 2.0f,
+			z,
+			titleColor
+		);
+	}
+
+	// Character name
+	const float nameX =
+		x - nameSize.cx / 2.0f;
+
+	const float nameY =
+		layout.nameY +
+		(nameHeight - nameSize.cy) / 2.0f;
+
+	DrawNameplateText(
+		playerFont,
+		name,
+		nameSize,
+		nameX,
+		nameY,
+		z,
+		nameColor,
+		rainbow
+	);
+
+	// Clan mark + clan name
+	if (showClan)
+	{
+		// Center the clan text on the character, not the combined text/mark.
+		const float clanTextX = x - clanSize.cx / 2.0f;
+
+		D3DVECTOR markPos;
+
+		markPos.x = clanSize.cx > 0
+			? clanTextX - clanMarkWidth - clanGap
+			: x - clanMarkWidth / 2.0f;
+		markPos.y = layout.clanY +
+			(clanHeight - 20) / 2.0f;
+		markPos.z = z;
+
+		CClanMarkView::Draw(avatar, markPos);
+
+		DrawNameplateText(
+			clanFont,
+			clan,
+			clanSize,
+			clanTextX,
+			layout.clanY +
+			(clanHeight - clanSize.cy) / 2.0f,
+			z,
+			GetClanNameColor(avatar->GetClanLevel())
+		);
+	}
+
+	// Target indicators
+	if (targeted)
+	{
+		RECT target =
+		{
+			static_cast<LONG>(nameX - 5),
+			static_cast<LONG>(nameY),
+			static_cast<LONG>(nameX + nameSize.cx + 5),
+			static_cast<LONG>(nameY + nameSize.cy)
+		};
+
+		owner.DrawTargetMark(avatar, target, z);
+	}
+}
+
+// Use the same name colors for the local avatar and for remote players.
+static DWORD GetPlayerNameColor(const char* name, int level, bool enemy)
+{
+	DWORD color = level == 210 ? 0xFFFF8400 : g_dwWHITE;
+
+#if defined(FRAROSE)
+	// Retain the additional legacy colors in builds that enable them.
+	if (level == 255)
+		color = 0xFFF7FF00;
+	else if (level >= 200)
+		color = 0xFFFF8400;
+#endif
+
+	// Hostile players keep their existing PvP indicator.
+	if (enemy)
+		color = g_dwRED;
+
+	// Staff prefixes retain priority over the level and PvP colors.
+	if (name && strncmp(name, "[GM]", 4) == 0)
+		return D3DCOLOR_ARGB(255, 50, 130, 246);
+
+#if defined(FRAROSE)
+	if (name && strncmp(name, "[DEV]", 5) == 0)
+		return g_dwPINK;
+	if (name && strncmp(name, "[EVENT]", 7) == 0)
+		return g_dwGREEN;
+	if (name && strncmp(name, "[CHAMPION]", 10) == 0)
+		return 0xFFBB001C;
+#endif
+
+	return color;
+}
+
 void CNameBox::DrawAvatarName(float x, float y, float z, CObjCHAR* pCharOBJ, bool bTargeted)
 {
-	DWORD dwColor = g_dwWHITE;
-
 	const char* pName = pCharOBJ->Get_NAME();
 
 	const bool bSpecialRainbowName =
@@ -1147,244 +1475,39 @@ void CNameBox::DrawAvatarName(float x, float y, float z, CObjCHAR* pCharOBJ, boo
 		bSpecialRainbowName
 		? FONT_OUTLINE_11_BOLD
 		: FONT_NORMAL_OUTLINE;
-	int pLevel = pCharOBJ->Get_LEVEL();
-#if defined(FRAROSE)
-	if (pLevel == 255)
-		dwColor = 0xFFF7FF00;
-	else if (pLevel >= 200)
-		dwColor = 0xFFFF8400;
-#endif
-	if (g_GameDATA.m_iPvPState)/// PVP 모드라면..
-	{
-		if (CUserInputState::IsEnemy((CObjAVT*)pCharOBJ))/// 내가 아닌 아바타라면 팀판별..
-			dwColor = g_dwRED;
-	}
 
-	if (pName && strlen(pName) > 3)
-	{
-		if (pName[0] == '[' && pName[1] == 'G' && pName[2] == 'M' && pName[3] == ']')
-		{
-			dwColor = D3DCOLOR_ARGB(255, 50, 130, 246);
-		}
-#ifdef FRAROSE	
-		if (pName[0] == '[' && pName[1] == 'D' && pName[2] == 'E' && pName[3] == 'V' && pName[4] == ']')
-		{
-			dwColor = g_dwPINK;
-		}
+	const bool enemy = g_GameDATA.m_iPvPState &&
+		CUserInputState::IsEnemy(static_cast<CObjAVT*>(pCharOBJ));
+	const DWORD dwColor = GetPlayerNameColor(pName, pCharOBJ->Get_LEVEL(), enemy);
 
-		if (pName[0] == '[' && pName[1] == 'E' && pName[2] == 'V' && pName[3] == 'E' && pName[4] == 'N' && pName[5] == 'T' && pName[6] == ']')
-		{
-			dwColor = g_dwGREEN;
-		}
-		if (pName[0] == '[' && pName[1] == 'C' && pName[2] == 'H' && pName[3] == 'A' && pName[4] == 'M' && pName[5] == 'P' && pName[6] == 'I' && pName[7] == 'O' && pName[8] == 'N' && pName[9] == ']')
-		{
-			dwColor = 0xFFBB001C;
-		}
-#endif
-	}
-
-	SIZE size;
-
-	if (g_ClientStorage.IsShowPartyMemberHpGuage() && CParty::GetInstance().IsPartyMember(g_pObjMGR->Get_ServerObjectIndex(pCharOBJ->Get_INDEX())))
-	{
-		int iWidthBackImage = 115;
-		int iWidthGuage = 115;
-		int iHeightGuage = 14;
-
-		size.cx = iWidthBackImage;
-		size.cy = iHeightGuage;
-
-		float fGuageDrawX = x - iWidthBackImage / 2;
-		float fGuageDrawY = y - NAMEBOX_HEIGHT / 2 + 4 - PLAYER_NAMEPLATE_RAISE;
-
-		g_DrawImpl.Draw(fGuageDrawX, fGuageDrawY, z,
-			IMAGE_RES_UI, CResourceMgr::GetInstance()->GetImageNID(IMAGE_RES_UI, "UI00_GUAGE_BG_AVATAR"),
-			D3DCOLOR_ARGB(128, 255, 255, 255)
+	const bool showHP =
+		g_ClientStorage.IsShowPartyMemberHpGuage() &&
+		CParty::GetInstance().IsPartyMember(
+			g_pObjMGR->Get_ServerObjectIndex(
+				pCharOBJ->Get_INDEX()
+			)
 		);
 
-		int iHP = pCharOBJ->Get_HP();
-		int iMaxHP = pCharOBJ->Get_MaxHP();
-
-		if (iHP < 0)
-			iHP = 0;
-
-		int iWidth = 0;
-		if (iMaxHP > 0)
-			iWidth = iWidthGuage * iHP / iMaxHP;
-
-		g_DrawImpl.Draw(fGuageDrawX, fGuageDrawY, z, iWidth, IMAGE_RES_UI, CResourceMgr::GetInstance()->GetImageNID(IMAGE_RES_UI, "UI00_GUAGE_RED_AVATAR"));
-
-		RECT rt = { 0, 0, iWidthGuage, iHeightGuage };
-
-		if (bSpecialRainbowName)
-		{
-			DrawFantasyRainbowPlayerName(
-				g_GameDATA.m_hFONT[iNameFont],
-				pName,
-				rt,
-				fGuageDrawX,
-				fGuageDrawY,
-				z,
-				DT_CENTER
-			);
-		}
-		else
-		{
-			::drawFont(
-				g_GameDATA.m_hFONT[iNameFont],
-				true,
-				&rt,
-				dwColor,
-				DT_CENTER,
-				pName
-			);
-		}
-	}
-	else
-	{
-		size = getFontTextExtent(g_GameDATA.m_hFONT[iNameFont], pName);
-		D3DXMATRIX mat;
-		D3DXMatrixTranslation(&mat, x - size.cx / 2, y - NAMEBOX_HEIGHT / 2 + 4 - PLAYER_NAMEPLATE_RAISE, z);
-		::setTransformSprite(mat);
-
-		RECT rt = { 0, 0, size.cx , size.cy };
-
-		if (bSpecialRainbowName)
-		{
-			DrawFantasyRainbowPlayerName(
-				g_GameDATA.m_hFONT[iNameFont],
-				pName,
-				rt,
-				x - size.cx / 2,
-				y - NAMEBOX_HEIGHT / 2 + 4 - PLAYER_NAMEPLATE_RAISE,
-				z,
-				DT_CENTER
-			);
-		}
-		else
-		{
-			::drawFont(
-				g_GameDATA.m_hFONT[iNameFont],
-				true,
-				&rt,
-				dwColor,
-				DT_CENTER,
-				pName
-			);
-		}
-	}
-
-	CObjAVT* pAvatar = (CObjAVT*)pCharOBJ;
-
-	short nTitleID =
-		pAvatar->GetPlayerTitleID();
-
-	if (
-		nTitleID > 0 &&
-		nTitleID < g_TblPLAYER_TITLES.m_nDataCnt &&
-		g_TblPLAYER_TITLES.m_nColCnt >= 5
-		)
-	{
-		const char* pszTitle =
-			g_TblPLAYER_TITLES.m_ppVALUE[nTitleID][1].GetSTR();
-
-		int iRed =
-			g_TblPLAYER_TITLES.m_ppVALUE[nTitleID][2].GetINT();
-
-		int iGreen =
-			g_TblPLAYER_TITLES.m_ppVALUE[nTitleID][3].GetINT();
-
-		int iBlue =
-			g_TblPLAYER_TITLES.m_ppVALUE[nTitleID][4].GetINT();
-
-		if (pszTitle && pszTitle[0])
-		{
-			if (iRed < 0) iRed = 0;
-			if (iRed > 255) iRed = 255;
-
-			if (iGreen < 0) iGreen = 0;
-			if (iGreen > 255) iGreen = 255;
-
-			if (iBlue < 0) iBlue = 0;
-			if (iBlue > 255) iBlue = 255;
-
-			DWORD dwTitleColor =
-				D3DCOLOR_ARGB(
-					255,
-					iRed,
-					iGreen,
-					iBlue
-				);
-
-			char szTitleDisplay[256];
-
-			sprintf(
-				szTitleDisplay,
-				"<%s>",
-				pszTitle
-			);
-
-			SIZE titleSize =
-				getFontTextExtent(
-					g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE],
-					szTitleDisplay
-				);
-
-			D3DXMATRIX matTitle;
-
-			D3DXMatrixTranslation(&matTitle, x - titleSize.cx / 2, y - NAMEBOX_HEIGHT / 2 + 20 - PLAYER_NAMEPLATE_RAISE, z);
-
-			::setTransformSprite(matTitle);
-
-			RECT rtTitle = {
-				0,
-				0,
-				titleSize.cx,
-				titleSize.cy
-			};
-
-			::drawFont(
-				g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE],
-				true,
-				&rtTitle,
-				dwTitleColor,
-				DT_CENTER,
-				szTitleDisplay
-			);
-		}
-	}
-
-	if (bTargeted)
-	{
-		RECT rcDrawTargetMark;
-		rcDrawTargetMark.left = x - size.cx / 2 - 5;
-		rcDrawTargetMark.top = y - NAMEBOX_HEIGHT / 2 + 4 - PLAYER_NAMEPLATE_RAISE;
-		rcDrawTargetMark.right = rcDrawTargetMark.left + size.cx + 10;
-		rcDrawTargetMark.bottom = rcDrawTargetMark.top + size.cy;
-
-		DrawTargetMark(pCharOBJ, rcDrawTargetMark, z);
-	}
-
-
-	if (pCharOBJ->GetClanID())
-	{
-		D3DVECTOR vDrawClanMark = GetClanMarkDrawPos(pCharOBJ, x, y, z);
-		CClanMarkView::Draw(pCharOBJ, GetClanMarkDrawPos(pCharOBJ, x, y, z));
-
-		D3DXMATRIX mat;
-		D3DXMatrixTranslation(&mat, vDrawClanMark.x + 25, vDrawClanMark.y + 5, z);
-		::setTransformSprite(mat);
-
-		drawFont(g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE], true, 0, 0, GetClanNameColor(pCharOBJ->GetClanLevel()), pCharOBJ->GetClanName());
-	}
+	DrawPlayerNameplate(
+		*this,
+		static_cast<CObjAVT*>(pCharOBJ),
+		x,
+		y,
+		z,
+		pName,
+		bTargeted,
+		showHP,
+		dwColor,
+		bSpecialRainbowName,
+		iNameFont
+	);
 }
 
-void CNameBox::DrawMyName(float x, float y, float z, const char* pName, bool bTargeted)
-{
-	int iWidthBackImage = 115;
-	int iWidthGuage = 115;
-	int iHeightGuage = 14;
 
+void CNameBox::DrawMyName(
+	float x, float y, float z,
+	const char* pName, bool bTargeted)
+{
 	const bool bSpecialRainbowName =
 		pName &&
 		(
@@ -1397,145 +1520,22 @@ void CNameBox::DrawMyName(float x, float y, float z, const char* pName, bool bTa
 		? FONT_OUTLINE_11_BOLD
 		: FONT_NORMAL_OUTLINE;
 
-	float fGuageDrawX = x - iWidthBackImage / 2;
-	float fGuageDrawY = y - NAMEBOX_HEIGHT / 2 + 4 - PLAYER_NAMEPLATE_RAISE;
+	const DWORD dwColor = GetPlayerNameColor(
+		pName, g_pAVATAR ? g_pAVATAR->Get_LEVEL() : 0, false);
 
-	g_DrawImpl.Draw(fGuageDrawX, fGuageDrawY, z,
-		IMAGE_RES_UI, CResourceMgr::GetInstance()->GetImageNID(IMAGE_RES_UI, "UI00_GUAGE_BG_AVATAR"),
-		D3DCOLOR_ARGB(128, 255, 255, 255)
+	DrawPlayerNameplate(
+		*this,
+		g_pAVATAR,
+		x,
+		y,
+		z,
+		pName,
+		bTargeted,
+		true,
+		dwColor,
+		bSpecialRainbowName,
+		iNameFont
 	);
-
-	int iHP = g_pAVATAR->Get_HP();
-	if (iHP < 0)
-		iHP = 0;
-
-	int iWidth = iWidthGuage * g_pAVATAR->Get_PercentHP() / 100;
-
-	g_DrawImpl.Draw(fGuageDrawX, fGuageDrawY, z, iWidth, IMAGE_RES_UI, CResourceMgr::GetInstance()->GetImageNID(IMAGE_RES_UI, "UI00_GUAGE_RED_AVATAR"));
-
-	RECT rt = { 0, 0, iWidthGuage, iHeightGuage };
-
-	DWORD dwNameColor = g_dwWHITE;
-
-	if (bSpecialRainbowName)
-	{
-		DrawFantasyRainbowPlayerName(
-			g_GameDATA.m_hFONT[iNameFont],
-			pName,
-			rt,
-			fGuageDrawX,
-			fGuageDrawY,
-			z,
-			DT_CENTER
-		);
-	}
-	else
-	{
-		::drawFont(
-			g_GameDATA.m_hFONT[iNameFont],
-			true,
-			&rt,
-			dwNameColor,
-			DT_CENTER,
-			pName
-		);
-	}
-
-	DWORD dwColor = g_dwWHITE;
-
-	if (pName && strlen(pName) > 3)
-	{
-		if (pName[0] == '[' && pName[1] == 'G' && pName[2] == 'M' && pName[3] == ']')
-		{
-			dwColor = D3DCOLOR_ARGB(255, 50, 130, 246);
-		}
-	}
-
-	short nTitleID = g_pAVATAR->GetPlayerTitleID();
-
-	if (
-		nTitleID > 0 &&
-		nTitleID < g_TblPLAYER_TITLES.m_nDataCnt &&
-		g_TblPLAYER_TITLES.m_nColCnt >= 5
-		)
-	{
-		const char* pszTitle =
-			g_TblPLAYER_TITLES.m_ppVALUE[nTitleID][1].GetSTR();
-
-		int iRed =
-			g_TblPLAYER_TITLES.m_ppVALUE[nTitleID][2].GetINT();
-
-		int iGreen =
-			g_TblPLAYER_TITLES.m_ppVALUE[nTitleID][3].GetINT();
-
-		int iBlue =
-			g_TblPLAYER_TITLES.m_ppVALUE[nTitleID][4].GetINT();
-
-		if (pszTitle && pszTitle[0] != '\0')
-		{
-			if (iRed < 0) iRed = 0;
-			if (iRed > 255) iRed = 255;
-
-			if (iGreen < 0) iGreen = 0;
-			if (iGreen > 255) iGreen = 255;
-
-			if (iBlue < 0) iBlue = 0;
-			if (iBlue > 255) iBlue = 255;
-
-			DWORD dwTitleColor = D3DCOLOR_ARGB(
-				255,
-				iRed,
-				iGreen,
-				iBlue
-			);
-
-			RECT rtTitle = {
-				0,
-				18,
-				iWidthGuage,
-				34
-			};
-
-			char szTitleDisplay[256];
-
-			sprintf(
-				szTitleDisplay,
-				"<%s>",
-				pszTitle
-			);
-
-			::drawFont(
-				g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE],
-				true,
-				&rtTitle,
-				dwTitleColor,
-				DT_CENTER,
-				szTitleDisplay
-			);
-		}
-	}
-
-
-
-	//---------------------------------------------------------------------------------------------
-	/// 클랜에 소속되어 있다면..
-	if (g_pAVATAR->GetClanID())
-	{
-		D3DVECTOR vDrawClanMark = GetClanMarkDrawPos(g_pAVATAR, x, y, z);
-		CClanMarkView::Draw(g_pAVATAR, vDrawClanMark);
-
-		D3DXMATRIX mat;
-		D3DXMatrixTranslation(&mat, vDrawClanMark.x + 25, vDrawClanMark.y + 5, 0.0f);
-		::setTransformSprite(mat);
-
-		drawFont(g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE], true, 0, 0, GetClanNameColor(g_pAVATAR->GetClanLevel()), g_pAVATAR->GetClanName());
-	}
-
-	if (bTargeted)
-	{
-		RECT rcDrawTargetMark = { fGuageDrawX, fGuageDrawY, fGuageDrawX + iWidthGuage, fGuageDrawY + iHeightGuage };
-		DrawTargetMark(g_pAVATAR, rcDrawTargetMark, z);
-	}
 }
 
 void CNameBox::DrawTargetMark(CObjCHAR* pChar, RECT& rcDrawName, float z)
@@ -1578,11 +1578,13 @@ D3DVECTOR	CNameBox::GetClanMarkDrawPos(CObjCHAR* pChar, float x, float y, float 
 	assert(pChar);
 
 	const char* pszClanName = pChar->GetClanName();
-	SIZE size = getFontTextExtent(g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE], pszClanName);
+	SIZE size = {};
+	if (pszClanName && pszClanName[0])
+		size = getFontTextExtent(g_GameDATA.m_hFONT[FONT_NORMAL_OUTLINE], pszClanName);
 
 	D3DVECTOR vDrawPos;
 
-	vDrawPos.x = x - size.cx / 2 - 25;
+	vDrawPos.x = size.cx > 0 ? x - size.cx / 2.0f - 25.0f : x - 10.0f;
 	vDrawPos.y = y - NAMEBOX_HEIGHT / 2 - 20 - PLAYER_NAMEPLATE_RAISE;
 	vDrawPos.z = z;
 

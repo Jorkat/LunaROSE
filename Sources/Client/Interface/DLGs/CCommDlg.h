@@ -1,6 +1,7 @@
 #ifndef _CCommDlg_
 #define _CCommDlg_
 #include "TDialog.h"
+#include <string>
 class CZListBox;
 class CFriendListItem;
 
@@ -17,6 +18,9 @@ public:
 	virtual ~CCommDlg(void);
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
 	virtual void Show();
+    virtual void Hide();
+    virtual void Draw();
+    virtual void Update(POINT mouse);
 
 	///친구목록 관련
 	void AddFriend( DWORD dwUserTag, BYTE btStatus, const char* pszName );
@@ -42,7 +46,33 @@ public:
 	static int callback(void *NotUsed, int argc, char **argv, char **azColName);
 
 private:
-	void		OnLButtonUp( unsigned uiProcID, WPARAM wParam, LPARAM lParam );
+    bool m_rmlActive=false;
+    int m_oldWidth=0,m_oldHeight=0;
+    int m_scroll[3]={0,0,0},m_wheel=0;
+    int m_pressed=0,m_hover=0,m_pressedTab=-1,m_scrollGrab=0;
+    unsigned long long m_pressedKey=0;
+    POINT m_dragOffset={0,0};
+    std::string m_rmlLastWarning;
+    int RmlTab();
+    CZListBox* RmlList(int tab);
+    int RmlCount(int tab);
+    CWinCtrl* RmlItem(int tab,int index);
+    CWinCtrl* RmlSelected(int tab);
+    unsigned long long RmlKey(int tab,CWinCtrl* item);
+    bool RmlAllowed(int tab,bool notify);
+    void RmlSelectTab(int tab);
+    void RmlScroll(int tab,int next);
+    void RmlActivate(int tab,CWinCtrl* item);
+    void RmlMove(int x,int y);
+    bool RmlApply();
+    void RmlRestore();
+    bool RmlDraw();
+    void RmlUpdate(POINT mouse);
+    unsigned RmlProcess(UINT msg,WPARAM wParam,LPARAM lParam);
+    int RmlHit(POINT mouse);
+    void RmlDragScroll(int tab,int y);
+    void ReportRmlFailure();
+    void        OnLButtonUp( unsigned uiProcID, WPARAM wParam, LPARAM lParam );
 	CZListBox*	GetZListBox( int iTab, int iListID );
 
 	/// 클라이언트에 저장되어 있던 쪽지 가져오기( Sqlite 사용중 )

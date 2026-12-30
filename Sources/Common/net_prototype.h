@@ -1088,6 +1088,10 @@ struct cli_TOGGLE : public t_PACKETHEADER {
 #define	TOGGLE_TYPE_RUN		0x00
 #define	TOGGLE_TYPE_SIT		0x01
 #define	TOGGLE_TYPE_DRIVE	0x02
+#define TOGGLE_REQ_DRIVE_CART        TOGGLE_TYPE_DRIVE
+#define TOGGLE_REQ_DRIVE_CASTLEGEAR  0x10
+#define TOGGLE_REQ_RIDE_MOUNT        0x11
+#define TOGGLE_REQ_DISMOUNT          0x12
 struct gsv_TOGGLE : public t_PACKETHEADER {
 	WORD	m_wObjectIDX;
 	BYTE	m_btTYPE;
@@ -2986,6 +2990,7 @@ struct gsv_CART_RIDE : public cli_CART_RIDE {
 #define	CART_RIDE_REFUSE			0x03	// 안탈래	m_wOwnerObjIDX에게만 전송됨
 #define	CART_RIDE_OWNER_NOT_FOUND	0x04	// 태워 준다던 케릭이 사라졌다
 #define	CART_RIDE_GUEST_NOT_FOUND	0x05	// 태우려던 케릭이 사라졌다
+#define CART_RIDE_LEAVE				0x06
 
 struct gsv_UPDATE_NAME : public t_PACKETHEADER {
 	/*

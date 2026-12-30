@@ -1,6 +1,10 @@
 #ifndef _CClanDlg_
 #define _CClanDlg_
 #include "tdialog.h"
+#include <string>
+#include <vector>
+class CTEditBox;
+class CClanSkillListItem;
 #include "../../gamecommon/IObserver.h"
 #include "../CClanMarkUserDefined.h"
 
@@ -22,6 +26,7 @@ public:
 	virtual ~CClanDlg(void);
 	
 	virtual void		Draw();
+    virtual void Update(POINT mouse);
 	virtual void		Show();
 	virtual void		Hide();
 	virtual bool		Create( const char* IDD );
@@ -31,6 +36,41 @@ public:
 			
 			void		SetSelectedMember( int iClanPoint );
 private:
+    bool RmlPrepare();
+    bool RmlDraw();
+    void RmlRestore();
+    void RmlMove(int x,int y);
+    void RmlSync();
+    void RmlPositionEdits();
+    void RmlSetTab(int tab);
+    void RmlStartEdit(int action);
+    void RmlCancelEdit();
+    int RmlHit(POINT mouse);
+    bool RmlAllowed(int action);
+    void RmlAction(int action);
+    unsigned RmlProcess(unsigned msg,WPARAM wp,LPARAM lp);
+    void RmlUpdate(POINT mouse);
+    CZListBox* RmlList(int tab,int id);
+    std::vector<CClanMemberItem*> RmlMembers(bool filtered);
+    std::vector<CClanSkillListItem*> RmlSkills();
+    CClanMemberItem* RmlSelected();
+    void RmlSelect(const char* name);
+    void RmlResetSkills();
+    void RmlPositionSkills();
+    void RmlDragScroll(int y);
+    bool m_rmlActive=false;
+    int m_rmlOldW=0,m_rmlOldH=0,m_rmlClanId=0;
+    int m_rmlTab=0,m_rmlFilter=0,m_rmlOffset=0,m_rmlSkillOffset=0;
+    int m_rmlMissionPage=0,m_rmlPressedMissionId=0;
+    int m_rmlStatMode=0,m_rmlStatPage=0,m_rmlStatSelected=0,m_rmlStatConfirm=0;
+    __int64 m_rmlPressedMissionCycle=0;
+    bool m_rmlMissionActive=false;
+    int m_rmlHover=0,m_rmlPressed=0,m_rmlGrab=0,m_rmlEditMode=0;
+    POINT m_rmlDrag={0,0};
+    std::string m_rmlSelected,m_rmlPressedName,m_rmlLastSearch;
+    CTEditBox* m_rmlSearch=nullptr;
+    CTEditBox* m_rmlEdit=nullptr;
+    bool m_rmlPicked=false;
 	enum{
 		IID_BTN_CLOSE				= 10,
 		IID_BTN_ICONIZE				= 11,

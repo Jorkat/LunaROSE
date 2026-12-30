@@ -152,3 +152,12 @@ CIconSkillClan*	CClanSkillListItem::GetIcon()
 
 	return NULL;
 }
+
+void CClanSkillListItem::RmlPosition(POINT p)
+{
+    POINT off=m_Slot.GetOffset();
+    POINT parent={p.x-off.x,p.y-off.y};
+    m_Slot.MoveWindow(parent);
+}
+void CClanSkillListItem::RmlDrawIcon(){m_Slot.Draw();}
+void CClanSkillListItem::RmlReset(){m_Slot.ResetClicked();}

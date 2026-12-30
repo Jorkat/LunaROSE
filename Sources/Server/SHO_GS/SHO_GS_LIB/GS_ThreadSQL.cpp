@@ -11,6 +11,9 @@
 #include "GS_SocketASV.h"
 #include "ZoneLIST.h"
 #include "CThreadGUILD.h"
+#include "classODBC.h"
+#include "LunaClanDonationLock.h"
+#include <string>
 
 #include <vector>
 #include <AchievementManager.h>
@@ -183,6 +186,7 @@ GS_CThreadSQL::GS_CThreadSQL() : CSqlTHREAD(true), m_csUserLIST(4000), m_csPlaye
 
 __fastcall GS_CThreadSQL::~GS_CThreadSQL()
 {
+    delete m_pClanDonationSQL; m_pClanDonationSQL=nullptr;
 	SAFE_DELETE_ARRAY(m_pDefaultBA);
 	SAFE_DELETE_ARRAY(m_pDefaultBE);
 	SAFE_DELETE_ARRAY(m_pDefaultINV);
@@ -479,6 +483,7 @@ bool GS_CThreadSQL::Add_PlayerAchievementUpdate(
 #define	BEGINNER_ZONE_NO		22
 bool GS_CThreadSQL::UpdateUserRECORD(classUSER* pUSER)
 {
+    std::lock_guard<std::mutex> inventorySave(ClanDonationSaveLock());
 	// update character DB !!!
 	// "UPDATE tblGS_AVATAR SET nZoneNO=xxx, binBasicI=xx, binBasicA=xx WHERE txtNAME=xxx;"
 	m_sBE.m_btCharRACE = (BYTE)pUSER->m_nCharRACE;
@@ -536,12 +541,16 @@ bool GS_CThreadSQL::UpdateUserRECORD(classUSER* pUSER)
 		MQ_PARAM_ADDSTR, ",binBasicA=", MQ_PARAM_BINDIDX, 3,
 		MQ_PARAM_ADDSTR, ",binGrowA=", MQ_PARAM_BINDIDX, 4,
 		MQ_PARAM_ADDSTR, ",binSkillA=", MQ_PARAM_BINDIDX, 5,
-		MQ_PARAM_ADDSTR, ",blobINV=", MQ_PARAM_BINDIDX, 6,
+		MQ_PARAM_ADDSTR, pUSER->m_bClanDonationUncertain?
+            ",blobINV=CASE WHEN 1=1 THEN CONVERT(varbinary(max),blobINV) ELSE ": ",blobINV=", MQ_PARAM_BINDIDX, 6,
+        MQ_PARAM_ADDSTR, pUSER->m_bClanDonationUncertain?" END":"",
 		MQ_PARAM_ADDSTR, ",blobQUEST=", MQ_PARAM_BINDIDX, 7,
 		MQ_PARAM_ADDSTR, ",binHotICON=", MQ_PARAM_BINDIDX, 8,
 		MQ_PARAM_ADDSTR, ",binWishLIST=", MQ_PARAM_BINDIDX, 9,
 		MQ_PARAM_ADDSTR, ",btLEVEL=", MQ_PARAM_INT, pUSER->m_GrowAbility.m_nLevel,
-		MQ_PARAM_ADDSTR, ",intMoney=", MQ_PARAM_INT64, pUSER->GetCur_MONEY(),
+		MQ_PARAM_ADDSTR, pUSER->m_bClanDonationUncertain?
+            ",intMoney=CASE WHEN 1=1 THEN intMoney ELSE ":",intMoney=", MQ_PARAM_INT64, pUSER->GetCur_MONEY(),
+        MQ_PARAM_ADDSTR, pUSER->m_bClanDonationUncertain?" END":"",
 		MQ_PARAM_ADDSTR, ",intJOB=", MQ_PARAM_INT, pUSER->m_BasicINFO.m_nClass,
 		MQ_PARAM_ADDSTR, ",intActiveTitleID=", MQ_PARAM_INT, pUSER->GetPlayerTitleID(),
 		MQ_PARAM_ADDSTR, ",bigNoExperienceEndTime=", MQ_PARAM_INT64, pUSER->GetNoExperienceEndTime(),
@@ -558,12 +567,16 @@ bool GS_CThreadSQL::UpdateUserRECORD(classUSER* pUSER)
 		MQ_PARAM_ADDSTR, ",binBasicA=", MQ_PARAM_BINDIDX, 3,
 		MQ_PARAM_ADDSTR, ",binGrowA=", MQ_PARAM_BINDIDX, 4,
 		MQ_PARAM_ADDSTR, ",binSkillA=", MQ_PARAM_BINDIDX, 5,
-		MQ_PARAM_ADDSTR, ",blobINV=", MQ_PARAM_BINDIDX, 6,
+		MQ_PARAM_ADDSTR, pUSER->m_bClanDonationUncertain?
+            ",blobINV=CASE WHEN 1=1 THEN CONVERT(varbinary(max),blobINV) ELSE ": ",blobINV=", MQ_PARAM_BINDIDX, 6,
+        MQ_PARAM_ADDSTR, pUSER->m_bClanDonationUncertain?" END":"",
 		MQ_PARAM_ADDSTR, ",blobQUEST=", MQ_PARAM_BINDIDX, 7,
 		MQ_PARAM_ADDSTR, ",binHotICON=", MQ_PARAM_BINDIDX, 8,
 		MQ_PARAM_ADDSTR, ",binWishLIST=", MQ_PARAM_BINDIDX, 9,
 		MQ_PARAM_ADDSTR, ",btLEVEL=", MQ_PARAM_INT, pUSER->m_GrowAbility.m_nLevel,
-		MQ_PARAM_ADDSTR, ",intMoney=", MQ_PARAM_INT64, pUSER->GetCur_MONEY(),
+		MQ_PARAM_ADDSTR, pUSER->m_bClanDonationUncertain?
+            ",intMoney=CASE WHEN 1=1 THEN intMoney ELSE ":",intMoney=", MQ_PARAM_INT64, pUSER->GetCur_MONEY(),
+        MQ_PARAM_ADDSTR, pUSER->m_bClanDonationUncertain?" END":"",
 		MQ_PARAM_ADDSTR, ",intJOB=", MQ_PARAM_INT, pUSER->m_BasicINFO.m_nClass,
 		MQ_PARAM_ADDSTR, ",intActiveTitleID=", MQ_PARAM_INT, pUSER->GetPlayerTitleID(),
 		MQ_PARAM_ADDSTR, ",bigNoExperienceEndTime=", MQ_PARAM_INT64, pUSER->GetNoExperienceEndTime(),
@@ -1527,11 +1540,28 @@ bool GS_CThreadSQL::Proc_cli_SELECT_CHAR(tagQueryDATA* pSqlPACKET)
 				}
 			}
 
+			pUSER->m_HotICONS.Init();
+
 			pDATA = this->m_pSQL->GetDataPTR(AVTTBL_HOTICON);
-			if (pDATA)
-				::CopyMemory(&pUSER->m_HotICONS, pDATA, sizeof(CHotICONS));
-			else
-				pUSER->m_HotICONS.Init();
+
+			const int hotIconBytes =
+				this->m_pSQL->GetStrLen(AVTTBL_HOTICON);
+
+			if (pDATA && hotIconBytes > 0)
+			{
+				size_t bytes = static_cast<size_t>(hotIconBytes);
+
+				if (bytes > sizeof(CHotICONS))
+					bytes = sizeof(CHotICONS);
+
+				bytes -= bytes % sizeof(tagHotICON);
+
+				::CopyMemory(
+					&pUSER->m_HotICONS,
+					pDATA,
+					bytes
+				);
+			}
 
 			COMPILE_TIME_ASSERT(sizeof(CHotICONS) == sizeof(tagHotICON) * MAX_HOT_ICONS);
 
@@ -2535,3 +2565,95 @@ bool GS_CThreadSQL::Proc_cli_MALL_ITEM_REQ(tagQueryDATA* pSqlPACKET)
 }
 
 //-------------------------------------------------------------------------------------------------
+bool GS_CThreadSQL::InitClanDonationSQL(const char* dsn,const char* user,const char* password)
+{
+    delete m_pClanDonationSQL;
+    m_pClanDonationSQL=new(std::nothrow) classODBC(4,8192);
+    if(!m_pClanDonationSQL||!m_pClanDonationSQL->Connect(dsn,user,password))
+    {
+        delete m_pClanDonationSQL;m_pClanDonationSQL=nullptr;return false;
+    }
+    // A finite statement timeout limits zone-thread stalls on SQL trouble.
+    if(!SQL_SUCCEEDED(::SQLSetStmtAttr(m_pClanDonationSQL->m_hSTMT1,SQL_ATTR_QUERY_TIMEOUT,
+                         reinterpret_cast<SQLPOINTER>(static_cast<ULONG_PTR>(10)),0)))
+    {
+        delete m_pClanDonationSQL;m_pClanDonationSQL=nullptr;return false;
+    }
+    return true;
+}
+namespace
+{
+    std::string ClanDonationHex(const CInventory& inventory)
+    {
+        static_assert(sizeof(CInventory)<=2048,"Inventory does not fit SHO blobINV");
+        const auto* bytes=reinterpret_cast<const unsigned char*>(&inventory);
+        static const char digits[]="0123456789ABCDEF";
+        std::string hex="0x";hex.reserve(2+sizeof(inventory)*2);
+        for(size_t i=0;i<sizeof(inventory);++i)
+        {hex+=digits[bytes[i]>>4];hex+=digits[bytes[i]&15];}
+        return hex;
+    }
+}
+int GS_CThreadSQL::PersistClanDonation(classUSER* user,const LunaClanMissionWire::Request& request,
+    int type,int target,const CInventory& planned,bool& completed,bool& uncertain)
+{
+    namespace MW=LunaClanMissionWire;
+    completed=uncertain=false;
+    if(!m_pClanDonationSQL||!user||!user->m_dwDBID||!user->GetClanID()) return MW::DatabaseError;
+    auto& db=*m_pClanDonationSQL;
+    // Flush the original inventory first. In the exceptional case where the
+    // transaction response disappears after commit, a forced relog is safe:
+    // SQL contains either this original inventory or the committed deduction.
+    const std::string before=ClanDonationHex(user->m_Inventory);
+    const auto charId=std::to_string(user->m_dwDBID);
+    std::string flush="UPDATE dbo.tblGS_AVATAR SET blobINV="+before+",intMoney="+
+        std::to_string(user->GetCur_MONEY())+" WHERE intCharID="+charId;
+    if(db.ExecSQLBuffer(&flush[0])!=1) return MW::DatabaseError;
+    std::string sql="EXEC dbo.lr_ClanMissionDonate "+std::to_string(user->GetClanID())+","+charId+","+
+        std::to_string(request.missionId)+","+std::to_string(request.cycleId)+","+
+        std::to_string(type)+","+std::to_string(target)+","+std::to_string(request.amount)+","+
+        std::to_string(planned.m_i64Money)+","+ClanDonationHex(planned);
+    if(!db.QueryString(&sql[0])||db.GetColumnCNT()!=2||!db.GetNextRECORD()||db.GetStrLen(0)<=0||db.GetStrLen(1)<=0)
+    {
+        // The driver cannot tell us whether COMMIT succeeded. Never write the
+        // old in-memory inventory back over a potentially committed donation.
+        uncertain=true;
+        g_LOG.CS_ODS(0xffff,"[Clan Missions] Donation outcome unknown; force relog char %u, cycle %s\n",
+            user->m_dwDBID,std::to_string(request.cycleId).c_str());
+        // Close the suspect SQL session so it cannot retain an open transaction.
+        delete m_pClanDonationSQL;m_pClanDonationSQL=nullptr;
+        return MW::DatabaseError;
+    }
+    const int result=db.GetInteger(0),done=db.GetInteger(1);
+    if(result<MW::Ok||result>MW::Busy||done<0||done>1||(result!=MW::Ok&&done))
+    {uncertain=true;delete m_pClanDonationSQL;m_pClanDonationSQL=nullptr;return MW::DatabaseError;}
+    completed=done!=0;return result;
+}
+
+int GS_CThreadSQL::PersistClanStatDonation(classUSER* user,const LunaClanStatSkillWire::Request& request,
+    int next,int goal,const CInventory& planned,bool& uncertain)
+{
+    namespace SW=LunaClanStatSkillWire;
+    uncertain=false;
+    if(!m_pClanDonationSQL||!user||!user->m_dwDBID||!user->GetClanID())return SW::DatabaseError;
+    auto& db=*m_pClanDonationSQL;
+    const auto charId=std::to_string(user->m_dwDBID);
+    std::string flush="UPDATE dbo.tblGS_AVATAR SET blobINV="+ClanDonationHex(user->m_Inventory)+
+        ",intMoney="+std::to_string(user->GetCur_MONEY())+" WHERE intCharID="+charId;
+    if(db.ExecSQLBuffer(&flush[0])!=1)return SW::DatabaseError;
+    std::string sql="EXEC dbo.lr_ClanStatSkillDonate "+std::to_string(user->GetClanID())+","+charId+","+
+        std::to_string(request.root)+","+std::to_string(request.row)+","+std::to_string(next)+","+
+        std::to_string(goal)+","+std::to_string(request.amount)+","+ClanDonationHex(planned);
+    if(!db.QueryString(&sql[0])||db.GetColumnCNT()!=2||!db.GetNextRECORD()||
+        db.GetStrLen(0)<=0||db.GetStrLen(1)<=0)
+    {
+        uncertain=true;
+        g_LOG.CS_ODS(0xffff,"[Clan Stat Skills] Donation outcome unknown; force relog char %u\n",user->m_dwDBID);
+        delete m_pClanDonationSQL;m_pClanDonationSQL=nullptr;
+        return SW::DatabaseError;
+    }
+    const int result=db.GetInteger(0),done=db.GetInteger(1);
+    if(result<SW::Ok||result>SW::Changed||done<0||done>1||(result!=SW::Ok&&done))
+    {uncertain=true;delete m_pClanDonationSQL;m_pClanDonationSQL=nullptr;return SW::DatabaseError;}
+    return done?SW::Upgraded:result;
+}

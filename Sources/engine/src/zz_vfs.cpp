@@ -171,7 +171,7 @@ zz_vfs::~zz_vfs()
 uint32 zz_vfs::read(uint32 size)
 {
 	if (data_) {
-		ZZ_SAFE_DELETE(data_);
+		ZZ_SAFE_DELETE_ARRAY(data_);
 	}
     data_ = zz_new char[size];
 	assert(real_filesystem_);
@@ -299,7 +299,7 @@ bool zz_vfs::close(void)
 	}
 	if (real_filesystem_ != this) {
 		ZZ_SAFE_DELETE(real_filesystem_); // created in open()
-		ZZ_SAFE_DELETE(data_); // created in read()
+		ZZ_SAFE_DELETE_ARRAY(data_); // created in read()
 	}
 	return ret;
 }

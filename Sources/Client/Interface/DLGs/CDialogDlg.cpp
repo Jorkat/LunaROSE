@@ -15,10 +15,14 @@
 #include "TButton.h"
 #include "zz_interface.h"
 #include "../../System/CGame.h"
+#include "TCommand.h"
+#include "../RmlUi/LunaRmlNpc.h"
 
 const int BG_IMAGE_HEIGHT = 150;
 CDialogDlg::CDialogDlg(void)
 {
+    m_nTargetClientIdx=0;
+    m_fNpctalkinterfaceHideTime=0;
 	m_hNpcFace = NULL;
 	m_heightNpcFace = 0;
 	m_widthNpcFace  = 0;
@@ -33,6 +37,9 @@ void CDialogDlg::SetScript( char* pszScript )
 {
 	assert( pszScript ); if( pszScript == NULL ) return;
 
+    RmlRestore();
+    RmlResetPage();
+    m_rmlScript=pszScript;
 
 	if( CCountry::GetSingleton().IsApplyNewVersion() )
 	{
@@ -118,6 +125,11 @@ void CDialogDlg::SetScript( char* pszScript )
 
 void CDialogDlg::AddAnswerExample( char* pszScript , int iEventID , void (*fpEventHandle)(int iEventID))
 {
+    if(!pszScript) return;
+    RmlRestore();
+    m_rmlChoices.push_back({pszScript,iEventID,fpEventHandle});
+    m_rmlDirty=true;
+    m_pressed=LunaRmlNpc::None;
 	if( CCountry::GetSingleton().IsApplyNewVersion() )
 	{
 		CWinCtrl* pCtrl = Find( IID_ZLISTBOX_ANSWER_EXAMPLE );
@@ -171,6 +183,13 @@ void CDialogDlg::AddAnswerExample( char* pszScript , int iEventID , void (*fpEve
 unsigned CDialogDlg::Process(unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 {
 	if( !IsVision() ) return 0;
+    if(m_fNpctalkinterfaceHideTime>0) return 0;
+    if(m_rmlActive)
+    {
+        if(LunaRmlDx9::IsReady()&&LunaRmlNpc::Fits(::getScreenWidth(),::getScreenHeight()))
+            return RmlProcess(uiMsg,wParam,lParam);
+        RmlRestore();
+    }
 	if( unsigned uiProcID = CTDialog::Process( uiMsg, wParam, lParam ) )
 	{
 		if( uiProcID == IID_BTN_CLOSE && uiMsg == WM_LBUTTONUP )
@@ -195,11 +214,18 @@ void CDialogDlg::Update( POINT ptMouse )
 {
 	if( !IsVision() ) return;
 
-	CTDialog::Update( ptMouse );
-	CGameOBJ* pObj = g_pObjMGR->Get_OBJECT( m_nTargetClientIdx );
+    if(m_rmlActive&&LunaRmlDx9::IsReady()&&LunaRmlNpc::Fits(::getScreenWidth(),::getScreenHeight()))
+        RmlUpdate(ptMouse);
+    else
+    {
+        RmlRestore();
+        if(m_fNpctalkinterfaceHideTime<=0) CTDialog::Update(ptMouse);
+    }
+    if(!IsVision()) return;
+	CGameOBJ* pObj = g_pObjMGR?g_pObjMGR->Get_OBJECT( m_nTargetClientIdx ):NULL;
 
 	///NPC Object가 없거나 있는데 거리가 일정 거리 이상이라면 
-	if( pObj == NULL )
+	if( pObj == NULL || !g_pAVATAR )
 		Hide();
 	else if( g_pAVATAR->Get_DISTANCE( pObj->Get_CurPOS() ) >= 1000 )
 		Hide();
@@ -208,10 +234,11 @@ void CDialogDlg::Update( POINT ptMouse )
 void CDialogDlg::SetTargetNpcClientObjectIndex( short iIndex )
 {
 	m_nTargetClientIdx = iIndex;
-	CGameOBJ* pObj = g_pObjMGR->Get_OBJECT( iIndex );
+    m_rmlDirty=true;
+	CGameOBJ* pObj = g_pObjMGR?g_pObjMGR->Get_OBJECT( iIndex ):NULL;
 	if( pObj && pObj->IsA( OBJ_NPC) )
 	{
-		m_strNpcName = pObj->Get_NAME();
+		m_strNpcName = pObj->Get_NAME()?pObj->Get_NAME():"";
 		CObjNPC* p = (CObjNPC*)pObj;
 		
 		if( CTDialog* pDlg = g_itMGR.FindDlg( DLG_TYPE_MINIMAP ) )
@@ -246,6 +273,7 @@ void CDialogDlg::SetTargetNpcClientObjectIndex( short iIndex )
 			m_Script.SetString( m_strTempScript.c_str(), GetWidth() - ( m_widthNpcFace + 100 ) );
 		}
 	}
+    else m_strNpcName.clear();
 }
 
 int	 CDialogDlg::IsInValidShow()
@@ -269,6 +297,8 @@ int	 CDialogDlg::IsInValidShow()
 }
 void CDialogDlg::Hide()
 {
+    RmlRestore();
+    RmlResetPage();
 	CTDialog::Hide();
 	CZListBox* pListBox = NULL;
 	CWinCtrl* pCtrl = Find( IID_ZLISTBOX_NPCSCRIPT );
@@ -306,6 +336,9 @@ void CDialogDlg::Draw()
 		return;
 	}
 
+    // Keep the alternate-country cinematic/portrait mode native.
+    if(!CCountry::GetSingleton().IsApplyNewVersion() && RmlDraw()) return;
+    RmlRestore();
 	CTDialog::Draw();
 
 	if( CCountry::GetSingleton().IsApplyNewVersion() )
@@ -438,12 +471,14 @@ void CDialogDlg::SetNpcFace( HNODE hNode_ )
 void CDialogDlg::SetNpcName( std::string strName )
 {
 	m_strNpcName = strName;
+    m_rmlDirty=true;
 }
 
 //홍근 : 히어로 퀘스트
 void CDialogDlg::SetNpctalkinterfaceHide( float fTime )
 {
 	m_fNpctalkinterfaceHideTime = fTime;
+    m_pressed=m_hover=LunaRmlNpc::None;
 }
 
 //홍근 : 히어로 퀘스트
@@ -452,3 +487,211 @@ float CDialogDlg::GetNpctalkinterfaceHide()
 	return m_fNpctalkinterfaceHideTime;
 }
 
+
+// LunaROSE RmlUi conversation window. The event scripts and their original
+// callback handles stay in charge of all quest, shop and repair operations.
+void CDialogDlg::RmlResetPage()
+{
+    m_rmlScript.clear();m_rmlChoices.clear();
+    m_rmlDirty=true;m_rmlResetScroll=true;
+    m_scroll=m_maxScroll=m_wheel=0;
+    m_hover=m_pressed=LunaRmlNpc::None;
+}
+
+void CDialogDlg::RmlMove(int x,int y)
+{
+    using namespace LunaRmlNpc;
+    const POINT offset=GetOffset();
+    POINT parent={Clamp(x,0,::getScreenWidth()-GetWidth())-offset.x,
+        Clamp(y,0,::getScreenHeight()-GetHeight())-offset.y};
+    CTDialog::MoveWindow(parent);
+    View v;
+    if(Current(v))
+    {
+        const POINT pos=GetPosition();
+        Position(v,pos.x,pos.y,m_visibleHeight);
+        v.context->Update();
+    }
+}
+
+void CDialogDlg::RmlApply(int visible,int screenW,int screenH)
+{
+    using namespace LunaRmlNpc;
+    if(!m_rmlActive)
+    {
+        m_oldWidth=GetWidth();m_oldHeight=GetHeight();
+        m_rmlActive=true;
+        m_pressed=m_hover=None;
+    }
+    m_visibleHeight=visible;
+    SetWidth(Width);SetHeight(Header+visible+Bottom);
+    const POINT pos=GetPosition();
+    if(!m_rmlPlaced)
+    {
+        m_rmlPlaced=true;
+        RmlMove((screenW-Width)/2,(screenH-GetHeight())*2/3);
+    }
+    else if(pos.x<0||pos.y<0||pos.x+GetWidth()>screenW||pos.y+GetHeight()>screenH)
+        RmlMove(pos.x,pos.y);
+}
+
+void CDialogDlg::RmlRestore()
+{
+    if(!m_rmlActive) return;
+    const POINT pos=GetPosition(),offset=GetOffset();
+    SetWidth(m_oldWidth);SetHeight(m_oldHeight);
+    m_rmlActive=false;m_rmlDirty=true;
+    m_hover=m_pressed=LunaRmlNpc::None;
+    POINT parent={pos.x-offset.x,pos.y-offset.y};
+    CTDialog::MoveWindow(parent);
+}
+
+bool CDialogDlg::RmlDraw()
+{
+    using namespace LunaRmlNpc;
+    View v;
+    const int sw=::getScreenWidth(),sh=::getScreenHeight();
+    if(!LunaRmlNpc::Ensure(sw,sh,v)) {RmlRestore();return false;}
+    if(m_rmlDirty||!m_rmlActive||m_rmlScreenW!=sw||m_rmlScreenH!=sh||
+        !v.Get("content")->GetAttribute("data-lr-text"))
+    {
+        SetContent(v,m_strNpcName,m_rmlScript,m_rmlChoices);
+        const int visible=Measure(v,sw,sh);
+        RmlApply(visible,sw,sh);
+        const POINT pos=GetPosition();
+        Position(v,pos.x,pos.y,visible);
+        v.context->Update();
+        m_maxScroll=MaxScroll(v);
+        if(m_rmlResetScroll) m_scroll=0;
+        m_scroll=Clamp(m_scroll,0,m_maxScroll);
+        m_rmlDirty=false;m_rmlResetScroll=false;
+        m_rmlScreenW=sw;m_rmlScreenH=sh;
+    }
+    else RmlApply(m_visibleHeight,sw,sh);
+    const POINT pos=GetPosition();
+    Position(v,pos.x,pos.y,m_visibleHeight);
+    Style(v,m_visibleHeight,m_scroll,m_maxScroll,m_hover,m_pressed,m_rmlChoices);
+    if(!::flushSprite()||!LunaRmlDx9::RenderContext(v.context,sw,sh))
+    {
+        RmlRestore();
+        return false;
+    }
+    return true;
+}
+
+void CDialogDlg::RmlScroll(int next)
+{
+    using namespace LunaRmlNpc;
+    m_scroll=Clamp(next,0,m_maxScroll);
+    View v;
+    if(Current(v))
+    {
+        v.Get("viewport")->SetScrollTop(static_cast<float>(m_scroll));
+        v.context->Update();
+    }
+}
+
+int CDialogDlg::RmlHit(POINT mouse)
+{
+    using namespace LunaRmlNpc;
+    View v;
+    if(!Current(v)||!IsInside(mouse.x,mouse.y)||m_rmlDirty) return None;
+    const POINT pos=GetPosition();
+    return Action(v,mouse.x-pos.x,mouse.y-pos.y,m_visibleHeight,m_scroll,m_maxScroll,
+        pos.x,pos.y,m_rmlChoices);
+}
+
+unsigned CDialogDlg::RmlProcess(UINT msg,WPARAM wParam,LPARAM lParam)
+{
+    using namespace LunaRmlNpc;
+    switch(msg)
+    {
+    case WM_MOUSEMOVE:case WM_LBUTTONDOWN:case WM_LBUTTONUP:case WM_LBUTTONDBLCLK:
+    case WM_RBUTTONDOWN:case WM_RBUTTONUP:case WM_RBUTTONDBLCLK:
+    case WM_MBUTTONDOWN:case WM_MBUTTONUP:case WM_MBUTTONDBLCLK:case WM_MOUSEWHEEL:break;
+    default:return 0;
+    }
+    POINT mouse={static_cast<short>(LOWORD(lParam)),static_cast<short>(HIWORD(lParam))};
+    if(msg==WM_MOUSEWHEEL&&(!g_pCApp||!ScreenToClient(g_pCApp->GetHWND(),&mouse))) return 0;
+    const bool inside=IsInside(mouse.x,mouse.y);
+    const bool dragging=m_pressed==Drag||m_pressed==Thumb;
+    if(!inside&&!dragging)
+    {
+        if(msg==WM_LBUTTONUP) m_pressed=None;
+        m_hover=None;return 0;
+    }
+    const POINT pos=GetPosition();
+    const int y=mouse.y-pos.y;
+    const int hit=inside?RmlHit(mouse):None;
+    m_hover=hit;
+
+    if(msg==WM_MOUSEWHEEL)
+    {
+        m_wheel+=static_cast<short>(HIWORD(wParam));
+        const int steps=m_wheel/WHEEL_DELTA;
+        m_wheel%=WHEEL_DELTA;
+        if(steps) {m_pressed=None;RmlScroll(m_scroll-steps*63);}
+    }
+    else if(msg==WM_LBUTTONDOWN)
+    {
+        m_pressed=hit;
+        if(hit==Drag)
+        {
+            m_dragOffset.x=mouse.x-pos.x;m_dragOffset.y=y;
+        }
+        else if(hit==Thumb)
+            m_grab=y-ThumbBox(m_visibleHeight,m_scroll,m_maxScroll).y;
+        else if(hit==Track)
+        {
+            const Box thumb=ThumbBox(m_visibleHeight,m_scroll,m_maxScroll);
+            RmlScroll(m_scroll+(y<thumb.y?-m_visibleHeight:m_visibleHeight));
+            m_pressed=None;
+        }
+    }
+    else if(msg==WM_MOUSEMOVE&&dragging)
+    {
+        if(m_pressed==Drag) RmlMove(mouse.x-m_dragOffset.x,mouse.y-m_dragOffset.y);
+        else RmlScroll(DragValue(m_visibleHeight,m_maxScroll,m_scroll,y,m_grab));
+    }
+    else if(msg==WM_LBUTTONUP)
+    {
+        const int pressed=m_pressed;m_pressed=None;
+        if(hit==pressed)
+        {
+            if(hit==Close) {Hide();return msg;}
+            if(hit==Up) RmlScroll(m_scroll-42);
+            else if(hit==Down) RmlScroll(m_scroll+42);
+            else if(hit>=ChoiceFirst)
+            {
+                // A callback may replace the whole page, close the NPC, open a
+                // shop, or start a quest. Do not retain references afterwards.
+                Activate(m_rmlChoices,pressed,hit);
+                return msg;
+            }
+        }
+    }
+    return msg;
+}
+
+void CDialogDlg::RmlUpdate(POINT mouse)
+{
+    using namespace LunaRmlNpc;
+    const bool active=g_pCApp&&g_pCApp->IsActive()&&m_fNpctalkinterfaceHideTime<=0;
+    if(!active||!(GetAsyncKeyState(VK_LBUTTON)&0x8000)) m_pressed=None;
+    if(active&&m_pressed==Drag) RmlMove(mouse.x-m_dragOffset.x,mouse.y-m_dragOffset.y);
+    else if(active&&m_pressed==Thumb)
+        RmlScroll(DragValue(m_visibleHeight,m_maxScroll,m_scroll,mouse.y-GetPosition().y,m_grab));
+    m_hover=None;
+    const CTDialog* top=CTDialog::GetProcessMouseOverDialog();
+    if(active&&IsInside(mouse.x,mouse.y)&&(!top||top==this))
+    {
+        CTDialog::SetProcessMouseOverDialog(this);CWinCtrl::SetProcessMouseOver(true);
+        m_hover=RmlHit(mouse);
+    }
+    if(CTCommand* command=GetTCommand())
+    {
+        if(command->Exec(this)) delete command;
+        else if(command->IsWaitExecSucceed()) Push_Front_Cmd(command);
+        else Push_Back_Cmd(command);
+    }
+}

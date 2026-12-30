@@ -6,10 +6,14 @@
 #include "../Common/IO_STB.h"
 #include "../Network/CNetwork.h"
 #include "event/CTEventItem.h"
+#include "../Common/Calculation.h"
+#include "LunaSeparationPreview.h"
 CSeparate::CSeparate(void)
 {
 	m_pMaterialItem = NULL;///ｺﾐｸｮ ﾇﾏｰ暲ﾚ ﾇﾏｴﾂ ｾﾆﾀﾌﾅﾛ
 	m_iRequireMp    = 0;
+    m_iRequireMoney = 0;
+    m_iType = TYPE_NONE;
 	m_wNpcSvrIdx    = 0;
 	m_iSkillSlotIdx = 0;
 	m_bWaitServerReply = false;
@@ -67,6 +71,8 @@ void CSeparate::Update( CObservable* pObservable, CTObject* pObj )
 
 void CSeparate::RemoveItem()
 {
+    // Keep the submitted target and costs alive until the original reply.
+    if(m_bWaitServerReply) return;
 //	assert( m_pMaterialItem );
 	if( m_pMaterialItem )
 	{
@@ -93,174 +99,126 @@ void CSeparate::RemoveItem()
 	m_iRequireMoney = 0;
 }
 
+namespace
+{
+    bool ValidSeparateItem(int type,int no)
+    {
+        return type>=ITEM_TYPE_FACE_ITEM&&type<=ITEM_TYPE_RIDE_PART&&
+            g_pTblSTBs[type]&&g_pTblSTBs[type]->m_ppDATA&&
+            no>0&&no<g_pTblSTBs[type]->m_nDataCnt&&g_pTblSTBs[type]->m_ppDATA[no];
+    }
+}
+
 void CSeparate::SetItem( CItem* pItem )
 {
-	assert( pItem );
-	tagITEM& Item = pItem->GetItem();
+    if(!pItem||m_bWaitServerReply) return;
+    tagITEM& item=pItem->GetItem();
+    if(item.IsEmpty()||!ValidSeparateItem(item.GetTYPE(),item.GetItemNO())||!item.IsEnableSeparate())
+    {
+        g_itMGR.OpenMsgBox(STR_ITEM_CANT_SEPARATED);
+        return;
+    }
 
-	m_iType = TYPE_NONE;
+    using namespace LunaSeparationPreview;
+    const bool gem=!item.IsEnableDupCNT()&&item.HasSocket()&&item.GetGemNO()>300;
+    const int quality=ITEM_QUALITY(item.GetTYPE(),item.GetItemNO());
+    tagITEM outputs[Slots];
+    Range ranges[Slots]={};
+    int count=0,mp=0,money=0;
+    if(gem)
+    {
+        const int no=item.GetGemNO();
+        if(!ValidSeparateItem(ITEM_TYPE_GEM,no))
+        {
+            g_itMGR.OpenMsgBox(STR_CANT_SEPARATE);
+            return;
+        }
+        // The server retains the actual equipment, clearing only its gem.
+        outputs[0]=item;
+        outputs[0].m_nGEM_OP=0;
+        outputs[1].Init(ITEM_TYPE_GEM*1000+no,1);
+        ranges[0]={1,1};ranges[1]={1,1};
+        count=2;
+        const int gemQuality=ITEM_QUALITY(ITEM_TYPE_GEM,no);
+        mp=CCal::GetMP_WhenBreakupGEM(quality,gemQuality);
+        money=CCal::GetMONEY_WhenBreakupGEM(quality,gemQuality);
+    }
+    else
+    {
+        const int product=ITEM_PRODUCT_IDX(item.GetTYPE(),item.GetItemNO());
+        if(product<=0||product>=g_TblPRODUCT.m_nDataCnt||
+            !g_TblPRODUCT.m_ppDATA||!g_TblPRODUCT.m_ppDATA[product]||g_TblPRODUCT.m_nColCnt<10)
+        {
+            g_itMGR.OpenMsgBox(STR_CANT_SEPARATE);
+            return;
+        }
+        for(int step=0;step<Slots;++step)
+        {
+            int code=PRODUCT_NEED_ITEM_NO(product,step);
+            if(step==0&&PRODUCT_RAW_MATERIAL(product))
+            {
+                const int rawNo=RawMaterialNo(PRODUCT_RAW_MATERIAL(product),quality);
+                if(!ValidSeparateItem(ITEM_TYPE_NATURAL,rawNo))
+                {
+                    g_itMGR.OpenMsgBox(STR_CANT_SEPARATE);
+                    return;
+                }
+                code=ITEM_TYPE_NATURAL*1000+rawNo;
+            }
+            if(!code) break; // Server stops at the first missing recipe step.
+            const int type=code/1000,no=code%1000;
+            if(!ValidSeparateItem(type,no))
+            {
+                g_itMGR.OpenMsgBox(STR_CANT_SEPARATE);
+                return;
+            }
+            const bool equip=item.IsEquipITEM();
+            const Range range=MaterialRange(PRODUCT_NEED_ITEM_CNT(product,step),equip,
+                equip?item.GetDurability():0,equip?item.GetLife():100);
+            if(range.high<=0) continue;
+            outputs[count].Init(code,1);
+            // The icon shows the maximum, and the Rml row displays the range.
+            if(outputs[count].IsEnableDupCNT()) outputs[count].m_uiQuantity=range.high;
+            ranges[count]=range;
+            ++count;
+        }
+        if(!count)
+        {
+            g_itMGR.OpenMsgBox(STR_CANT_SEPARATE);
+            return;
+        }
+        mp=CCal::GetMP_WhenBreakupMAT(quality);
+        money=CCal::GetMONEY_WhenBreakupMAT(quality);
+    }
 
-	if( !Item.IsEnableSeparate() )
-	{
-		g_itMGR.OpenMsgBox(STR_ITEM_CANT_SEPARATED);
-		return;
-	}
-
-	if( Item.HasSocket() && Item.GetGemNO() > 300 )
-		m_iType = TYPE_SEPARATE;
-	else if( ITEM_PRODUCT_IDX( Item.GetTYPE(), Item.GetItemNO() ) )
-		m_iType = TYPE_DECOMPOSITION;
-	else
-	{
-		assert( 0 && "Invalid Separate Type" );
-		return;
-	}
-
-	if( m_pMaterialItem )
-		RemoveItem();
-
-	m_pMaterialItem = new CItemFragment( pItem );	
-	
-	if( Item.IsEnableDupCNT() )
-		m_pMaterialItem->SetQuantity( 1 );
-
-	m_Event.SetID( CTEventSeparate::EID_SET_MATERIAL_ITEM );
-	m_Event.SetItem( m_pMaterialItem );
-	SetChanged();
-	NotifyObservers( &m_Event );
-
-	m_iRequireMoney = Item.GetSeparateCost();
-
-	switch( m_iType )
-	{
-	case TYPE_SEPARATE:
-		{
-			tagITEM MainMaterialItem;		
-			MainMaterialItem.Init( pItem->GetType() * 1000 + pItem->GetItemNo() );
-			CItem* pMainMaterialItem = new CItem;
-			pMainMaterialItem->SetItem( MainMaterialItem );
-			m_pItems.push_back( pMainMaterialItem );
-
-			m_Event.SetID( CTEventSeparate::EID_SET_OUTPUT_ITEM );
-			m_Event.SetIndex( 0 );
-			m_Event.SetItem( pMainMaterialItem );
-			SetChanged(); 
-			NotifyObservers( &m_Event );
-
-
-			tagITEM GemItem;
-			GemItem.Init( ITEM_TYPE_GEM * 1000 + Item.GetGemNO() );
-			CItem* pGemItem	 = new CItem;
-			pGemItem->SetItem( GemItem );
-			m_pItems.push_back( pGemItem );
-
-			m_Event.SetID( CTEventSeparate::EID_SET_OUTPUT_ITEM );
-			m_Event.SetIndex( 1 );
-			m_Event.SetItem( pGemItem );
-			SetChanged();
-			NotifyObservers( &m_Event);
-
-			m_iRequireMp = ITEM_QUALITY( MainMaterialItem.GetTYPE(), MainMaterialItem.GetItemNO() ) / 2 +
-				ITEM_QUALITY( GemItem.GetTYPE(), GemItem.GetItemNO() );
-
-			break;
-		}
-	case TYPE_DECOMPOSITION:
-		{
-			tagITEM MaterialItem;
-			CItem*  pMaterialItem = NULL;
-			int iProductIdx = ITEM_PRODUCT_IDX( Item.GetTYPE(), Item.GetItemNO() );
-			if( int iRawMaterial = PRODUCT_RAW_MATERIAL( iProductIdx ) )
-			{
-				int iOriQual = ITEM_QUALITY( Item.GetTYPE(), Item.GetItemNO() );
-	
-				if( iRawMaterial >= 1000 )
-				{
-					MaterialItem.Init( iRawMaterial );
-				}
-				else
-				{
-					int iTemp    = ( iOriQual - 20 ) / 12;
-
-					if( iTemp < 1 ) 	iTemp = 1;
-					if( iTemp > 10 )	iTemp = 10;
-
-					int iItemNo = ( iRawMaterial - 421 ) * 10 + iTemp;
-
-					assert( iItemNo >= 1 && iItemNo <= g_TblNATUAL.m_nDataCnt );
-					if( iItemNo < 0 || iItemNo > g_TblNATUAL.m_nDataCnt )
-						return;
-
-					MaterialItem.Init( ITEM_TYPE_NATURAL * 1000 + iItemNo );
-				}
-
-				if( MaterialItem.IsEnableDupCNT() )
-					MaterialItem.m_uiQuantity = GetQuantity( Item, PRODUCT_NEED_ITEM_CNT( iProductIdx, 0 ) );
-
-
-				pMaterialItem = new CItem;
-				pMaterialItem->SetItem( MaterialItem );
-
-				m_pItems.push_back( pMaterialItem );
-				m_Event.SetID( CTEventSeparate::EID_SET_OUTPUT_ITEM );
-				m_Event.SetIndex( 0 );
-				m_Event.SetItem( pMaterialItem );
-				SetChanged(); 
-				NotifyObservers( &m_Event );
-
-				int iMaterialIdx  = 0 ;
-				int iClass = 0;
-				int iIndex = 0;
-				for( int i = 1 ; i < 4; ++i )
-				{
-					if( iMaterialIdx = PRODUCT_NEED_ITEM_NO( iProductIdx, i ) )
-					{
-						//iClass = ITEM_TYPE( iMaterialIdx / 1000, iMaterialIdx % 1000 );
-						//if( iClass == 427 || iClass == 428 )///ｿｬｱﾝﾀ邱眩ﾍ , ﾈｭﾇﾐﾇｰﾀｺ ｾ錝ﾙ.
-						//	continue;
-
-						MaterialItem.Init( iMaterialIdx );
-						if( MaterialItem.IsEnableDupCNT() )
-							MaterialItem.m_uiQuantity = GetQuantity( Item, PRODUCT_NEED_ITEM_CNT( iProductIdx, i) );
-
-						pMaterialItem = new CItem;
-						pMaterialItem->SetItem( MaterialItem );
-						m_pItems.push_back( pMaterialItem );						
-						++iIndex;
-						
-						m_Event.SetID( CTEventSeparate::EID_SET_OUTPUT_ITEM );
-						m_Event.SetIndex( iIndex );
-						m_Event.SetItem( pMaterialItem );
-						SetChanged(); 
-						NotifyObservers( &m_Event );
-					}
-				}
-
-				m_iRequireMp = iOriQual + 30;
-			}
-			///		
-			break;
-		}
-	default:
-		break;
-	}
+    // Only replace the previous selection after the new preview is valid.
+    RemoveItem();
+    m_iType=gem?TYPE_SEPARATE:TYPE_DECOMPOSITION;
+    m_iRequireMp=mp;
+    m_iRequireMoney=money;
+    m_pMaterialItem=new CItemFragment(pItem);
+    if(item.IsEnableDupCNT()) m_pMaterialItem->SetQuantity(1);
+    m_Event.SetID(CTEventSeparate::EID_SET_MATERIAL_ITEM);
+    m_Event.SetItem(m_pMaterialItem);
+    SetChanged();
+    NotifyObservers(&m_Event);
+    for(int i=0;i<count;++i)
+    {
+        m_minimum[i]=ranges[i].low;
+        m_maximum[i]=ranges[i].high;
+        CItem* output=new CItem(&outputs[i]);
+        m_pItems.push_back(output);
+        m_Event.SetID(CTEventSeparate::EID_SET_OUTPUT_ITEM);
+        m_Event.SetIndex(i);
+        m_Event.SetItem(output);
+        SetChanged();
+        NotifyObservers(&m_Event);
+    }
 }
+
 int CSeparate::GetRequireMp()
 {
-	return m_iRequireMp;
-}
-
-int	CSeparate::GetQuantity( tagITEM& Item, int iRequireQuantity )
-{
-	int iDuration = 0;
-	if( Item.HasDurability() )
-		iDuration = Item.GetDurability();
-
-	int iLife = 1000;
-	if( Item.HasLife() )
-		iLife = Item.GetLife();
-
-	return iRequireQuantity * ( 130 ) * ( iDuration / 2 + iLife / 10 + 100 ) / 55000;
+    return m_iRequireMp;
 }
 
 void CSeparate::Send_CRAFT_BREAKUP_REQ()
@@ -297,12 +255,14 @@ void CSeparate::Send_CRAFT_BREAKUP_REQ()
 
 void CSeparate::SetSkillSlotIdx( int iSkillSlotIdx )
 {
+    if(m_bWaitServerReply) return;
 	m_iSkillSlotIdx = iSkillSlotIdx;
 	m_wNpcSvrIdx    = 0;
 }
 
 void CSeparate::SetNpcSvrIdx( WORD wNpcSvrIdx )
 {
+    if(m_bWaitServerReply) return;
 	m_wNpcSvrIdx    = wNpcSvrIdx;
 	m_iSkillSlotIdx = 0;
 }

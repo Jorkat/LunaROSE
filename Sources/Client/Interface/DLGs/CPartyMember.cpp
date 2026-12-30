@@ -11,6 +11,7 @@
 #include "ResourceMgr.h"
 
 #include <algorithm>
+#include "../RmlUi/LunaRmlSocialLayout.h"
 
 const int   g_PartyTooFarDistance = 40 * 100;
 
@@ -57,7 +58,7 @@ CPartyMember::CPartyMember(DWORD dwObjectTag, WORD wObjSvrIdx ,const char* pszNa
 
 void	CPartyMember::Draw()
 {
-	CObjAVT* pObjAVT = g_pObjMGR->Get_CharAVT( g_pObjMGR->Get_ClientObjectIndex( m_wObjSvrIdx ), false );
+	CObjAVT* pObjAVT = GetLiveAvatar();
 
 	D3DCOLOR color =  D3DCOLOR_RGBA( 255,255,255,255 );
 	if( pObjAVT == NULL )///같은 존에 없다면
@@ -66,7 +67,7 @@ void	CPartyMember::Draw()
 	}
 	else ///같은 존에 있지만 멀다면
 	{
-		if(	g_pAVATAR->Get_DISTANCE( pObjAVT ) >= g_PartyTooFarDistance )
+		if(	g_pAVATAR && g_pAVATAR->Get_DISTANCE( pObjAVT ) >= g_PartyTooFarDistance )
 			color = D3DCOLOR_RGBA( 170,128,128,255 );
 	}
 
@@ -128,10 +129,9 @@ unsigned int CPartyMember::Process(UINT uiMsg,WPARAM wParam,LPARAM lParam)
 
 	if( uiMsg == WM_LBUTTONDOWN && IsInside( ptMouse ) )
 	{
-		short nClientObjIdx = g_pObjMGR->Get_ClientObjectIndex( m_wObjSvrIdx );
-		CObjAVT* pObjAVT = g_pObjMGR->Get_CharAVT( nClientObjIdx, false );
+		CObjAVT* pObjAVT = GetLiveAvatar();
 		if( pObjAVT )
-			g_UserInputSystem.SetCurrentTarget( nClientObjIdx );
+			g_UserInputSystem.SetCurrentTarget( pObjAVT->Get_INDEX() );
 
 		return uiMsg;
 	}
@@ -185,18 +185,28 @@ void CPartyMember::ResetStatusIconsPosition()
 {
 	std::list<CIconStatus>::iterator iter;
 	
-	POINT pt = {  m_rcThis.left , m_rcThis.top };
+	POINT pt = { m_rcThis.left+(m_modern?7:0), m_rcThis.top+(m_modern?25:0) };
+    const int count=GetBuffCount();
+    const int pageSize=count>LunaRmlSocial::MemberBuffs?LunaRmlSocial::MemberBuffs-1:LunaRmlSocial::MemberBuffs;
+    if(count<=LunaRmlSocial::MemberBuffs||m_modernBuffPage*pageSize>=count)m_modernBuffPage=0;
+    int index=0;
+    const int first=m_modern?m_modernBuffPage*pageSize:0;
 
 	for( iter = m_listStatusIcon.begin(); iter != m_listStatusIcon.end(); ++iter )
 	{
-		iter->SetPosition( pt );
-		pt.x += ( iter->GetWidth() + 2 );
+		if(!m_modern||(index>=first&&index<first+pageSize))
+        {
+            iter->SetPosition(pt);
+            pt.x+=iter->GetWidth()+2;
+        }
+        else {POINT hidden={-10000,-10000};iter->SetPosition(hidden);}
+        ++index;
 	}
 }
 
 void CPartyMember::Update( POINT ptMouse )
 {
-	CObjAVT* pObjAVT = g_pObjMGR->Get_CharAVT( g_pObjMGR->Get_ClientObjectIndex( m_wObjSvrIdx ), false );
+	CObjAVT* pObjAVT = GetLiveAvatar();
 
 	m_listStatusIcon.clear();
 
@@ -205,7 +215,7 @@ void CPartyMember::Update( POINT ptMouse )
 		DWORD dwStatusFlag = pObjAVT->m_EndurancePack.GetStateFlag();
 		DWORD dwCompareFlag = 1;
 
-		for( int i = 1; i < sizeof( DWORD ) * 8; ++i )
+		for( int i = 0; i < sizeof( DWORD ) * 8; ++i )
 		{
 			if( dwStatusFlag & dwCompareFlag )
 			{
@@ -236,4 +246,43 @@ WORD CPartyMember::GetObjSvrIdx()
 void CPartyMember::SetObjSvrIdx( WORD wObjSvrIdx )
 {
 	m_wObjSvrIdx = wObjSvrIdx;
+}
+
+
+CObjAVT* CPartyMember::GetLiveAvatar()
+{
+    if(!g_pAVATAR||!g_pObjMGR)return nullptr;
+    if(m_dwObjectTag==g_pAVATAR->GetUniqueTag())return g_pAVATAR;
+    if(!m_wObjSvrIdx)return nullptr;
+    auto* avatar=g_pObjMGR->Get_CharAVT(g_pObjMGR->Get_ClientObjectIndex(m_wObjSvrIdx),false);
+    // A server object index can be reused after a zone change.
+    return avatar&&avatar->Get_NAME()&&m_stName==avatar->Get_NAME()?avatar:nullptr;
+}
+
+void CPartyMember::SetModernPosition(POINT pt,bool modern)
+{
+    m_modern=modern;m_iWidth=modern?276:220;m_iHeight=modern?48:45;
+    if(!modern)m_modernBuffPage=0;
+    SetPosition(pt);
+}
+
+void CPartyMember::DrawModernEffects()
+{
+    const int count=GetBuffCount();
+    const int pageSize=count>LunaRmlSocial::MemberBuffs?LunaRmlSocial::MemberBuffs-1:LunaRmlSocial::MemberBuffs;
+    const int first=m_modernBuffPage*pageSize;
+    int i=0;
+    for(auto& status:m_listStatusIcon)
+    {
+        if(i>=first&&i<first+pageSize)status.Draw();
+        ++i;
+    }
+}
+
+void CPartyMember::CycleBuffPage()
+{
+    if(GetBuffCount()<=LunaRmlSocial::MemberBuffs)return;
+    const int pages=(GetBuffCount()+LunaRmlSocial::MemberBuffs-2)/(LunaRmlSocial::MemberBuffs-1);
+    m_modernBuffPage=(m_modernBuffPage+1)%pages;
+    ResetStatusIconsPosition();
 }

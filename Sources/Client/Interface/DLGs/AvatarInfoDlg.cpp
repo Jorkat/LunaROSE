@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "avatarinfodlg.h"
+#include "../RmlUi/LunaRmlPlayerHud.h"
+#include "../RmlUi/LunaRmlAchievement.h"
 #include "TGuage.h"
 #include "ResourceMgr.h"
 
@@ -72,6 +74,17 @@ void CAvatarInfoDlg::Draw()
 {
 	if( !IsVision() ) return;
 
+#ifndef _NEWUI
+    // Draw in the existing dialog's z-order. Legacy input, drag, item slot
+    // and tooltips keep their original hitboxes and behaviour.
+    if (LunaRmlPlayerHud::Draw(*this, m_Slot))
+    {
+        DrawAchievementPopup();
+        m_Slot.Draw();
+        return;
+    }
+#endif
+
 	CTDialog::Draw();
 
 	DrawAchievementPopup();
@@ -128,47 +141,82 @@ void CAvatarInfoDlg::Draw()
 
 }
 
-void CAvatarInfoDlg::ShowAchievementPopup(
-	const char* pszTitle,
-	int iIconModule,
-	int iIconID,
-	const char* pszRewardTitle)
+void CAvatarInfoDlg::ResetAchievementPopupsForAvatar()
 {
-	m_strAchievementPopupTitle =
-		pszTitle ? pszTitle : "";
-
-	m_iAchievementPopupIconModule =
-		iIconModule;
-
-	m_iAchievementPopupIconID =
-		iIconID;
-
-	m_strAchievementPopupRewardTitle =
-		pszRewardTitle ? pszRewardTitle : "";
-
-	m_dwAchievementPopupStartTime =
-		GetTickCount();
-
-	m_bAchievementPopupVisible =
-		true;
+    const char* owner=g_pAVATAR?g_pAVATAR->Get_NAME():nullptr;
+    if(!owner||!*owner)return;
+    if(!m_AchievementPopupOwner.empty()&&m_AchievementPopupOwner!=owner)
+    {
+        m_bAchievementPopupVisible=false;
+        m_AchievementPopupQueue.clear();
+    }
+    m_AchievementPopupOwner=owner;
+}
+void CAvatarInfoDlg::BeginAchievementPopup(const AchievementPopup& popup)
+{
+    m_strAchievementPopupTitle=popup.title;
+    m_strAchievementPopupRewardTitle=popup.reward;
+    m_iAchievementPopupIconModule=popup.module;
+    m_iAchievementPopupIconID=popup.icon;
+    m_dwAchievementPopupStartTime=GetTickCount();
+    m_bAchievementPopupVisible=true;
+}
+void CAvatarInfoDlg::ShowAchievementPopup(const char* pszTitle,int iIconModule,int iIconID,const char* pszRewardTitle)
+{
+    ResetAchievementPopupsForAvatar();
+    AchievementPopup popup;
+    popup.title=pszTitle?pszTitle:"";
+    popup.reward=pszRewardTitle?pszRewardTitle:"";
+    popup.module=iIconModule;popup.icon=iIconID;
+    if(m_bAchievementPopupVisible||!m_AchievementPopupQueue.empty())
+        m_AchievementPopupQueue.push_back(popup);
+    else BeginAchievementPopup(popup);
+}
+bool CAvatarInfoDlg::DrawRmlAchievementPopup(DWORD elapsed)
+{
+    using namespace LunaRmlAchievement;
+    View v;int sw=::getScreenWidth(),sh=::getScreenHeight();
+    if(!Ensure(sw,sh,true,v))return false;
+    int x=(sw-ToastWidth)/2,y=55;
+    Px(v.Get("toast"),"left",x);Px(v.Get("toast"),"top",y);
+    Text(v.Get("toast_title"),Escape(m_strAchievementPopupTitle.c_str()));
+    const bool reward=!m_strAchievementPopupRewardTitle.empty();
+    Text(v.Get("toast_reward"),reward?"Title unlocked: &lt;"+Escape(m_strAchievementPopupRewardTitle.c_str())+"&gt;":"");
+    LunaRmlAchievement::Show(v.Get("toast_reward"),reward);
+    int fill=ToastFill(elapsed,396);
+    Place(v.Get("toast_fill"),{12,80,fill,5});
+    LunaRmlAchievement::Show(v.Get("toast_fill"),fill>0);
+    if(!::flushSprite()||!LunaRmlDx9::RenderContext(v.context,sw,sh))return false;
+    int module=m_iAchievementPopupIconModule,icon=m_iAchievementPopupIconID;
+    if(module>=0&&module<IMAGE_RES_MAX&&icon>0)
+    {
+        CImageRes* res=CImageResManager::GetSingleton().GetImageRes(module);
+        if(res&&icon<res->GetSpriteCount())
+        {
+            auto* texture=res->GetTexture(icon);auto* sprite=res->GetSprite(icon);
+            if(texture&&texture->m_Texture&&sprite&&sprite->m_Rect.right>sprite->m_Rect.left&&sprite->m_Rect.bottom>sprite->m_Rect.top)
+                g_DrawImpl.DrawFit(x+14,y+15,module,icon,52,52,D3DCOLOR_ARGB(255,255,255,255));
+        }
+    }
+    return true;
 }
 
 void CAvatarInfoDlg::DrawAchievementPopup()
 {
-	if (!m_bAchievementPopupVisible)
-		return;
+    ResetAchievementPopupsForAvatar();
+    if(!g_pAVATAR)return;
+    if(m_bAchievementPopupVisible&&GetTickCount()-m_dwAchievementPopupStartTime>=LunaRmlAchievement::ToastDuration)
+        m_bAchievementPopupVisible=false;
+    if(!m_bAchievementPopupVisible&&!m_AchievementPopupQueue.empty())
+    {
+        BeginAchievementPopup(m_AchievementPopupQueue.front());
+        m_AchievementPopupQueue.pop_front();
+    }
+    if(!m_bAchievementPopupVisible)return;
+    const DWORD dwElapsed=GetTickCount()-m_dwAchievementPopupStartTime;
+    if(DrawRmlAchievementPopup(dwElapsed))return;
 
-	const DWORD dwElapsed =
-		GetTickCount() -
-		m_dwAchievementPopupStartTime;
-
-	const DWORD dwDisplayTime = 10000;
-
-	if (dwElapsed >= dwDisplayTime)
-	{
-		m_bAchievementPopupVisible = false;
-		return;
-	}
+    // Legacy rendering remains available if the RmlUi device is not ready.
 
 	const int iPopupWidth = 460;
 	const int iPopupHeight = 94;
@@ -756,6 +804,14 @@ void CAvatarInfoDlg::Show()
 {
 	CTDialog::Show();
 	
+#ifndef _NEWUI
+	HideChild(IID_BTN_DIALOG2ICON);
+	HideChild(IID_BTN_SCREENSHOT);
+
+	SetEnableChild(IID_BTN_DIALOG2ICON, false);
+	SetEnableChild(IID_BTN_SCREENSHOT, false);
+#endif
+
 	CWinCtrl * ctrl = Find("FullMode");
 	if( ctrl )
 	{

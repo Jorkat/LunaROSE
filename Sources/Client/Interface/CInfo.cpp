@@ -1,5 +1,9 @@
 #include "stdafx.h"
 #include ".\cinfo.h"
+#include "RmlUi/LunaRmlTooltip.h"
+#include "RmlUi/LunaRmlTooltipWrap.h"
+#include "../Util/Localizing.h"
+#include <algorithm>
 #include "IO_ImageRes.h"
 #include "CTDrawImpl.h"
 #include "../../TGameCtrl/ResourceMgr.h"
@@ -13,6 +17,7 @@ CInfo::~CInfo(void)
 }
 void CInfo::Draw()
 {
+	ResolveDescriptions();
 	int iPosX = m_ptPosition.x;
 	int iPosY = m_ptPosition.y;
 
@@ -49,9 +54,65 @@ void CInfo::Draw()
 	}
 }
 
+void CInfo::DrawTooltip()
+{
+	ResolveDescriptions();
+    if (m_listString.empty())
+        return;
+
+    const int sw = ::getScreenWidth();
+    const int sh = ::getScreenHeight();
+
+    // Item and skill names already use FONT_NORMAL_BOLD. Do not recolor
+    // the title, or treat a plain one-line UI hint as an item title.
+    const CInfoStringLine& first = m_listString.front();
+    const bool title = m_listString.size() > 1 && !first.m_Parts.empty() &&
+        !first.m_Parts.front().m_String.m_strText.empty() &&
+        (first.m_Parts.front().m_String.m_hFont == g_GameDATA.m_hFONT[FONT_NORMAL_BOLD] ||
+         first.m_Parts.front().m_String.m_hFont == g_GameDATA.m_hFONT[FONT_LARGE_BOLD] ||
+         first.m_Parts.front().m_String.m_hFont == g_GameDATA.m_hFONT[FONT_OUTLINE_14_BOLD]);
+
+    LunaRmlTooltip::Layout layout;
+    if (m_listString.size() > static_cast<size_t>(sh > 0 ? sh : 0) ||
+        !LunaRmlTooltip::MakeLayout(int(m_ptPosition.x), int(m_ptPosition.y),
+            m_iWidth, m_iHeight, static_cast<int>(m_listString.size()),
+            title, sw, sh, layout) ||
+        !LunaRmlTooltip::Draw(layout, sw, sh))
+    {
+        // Keep the original tooltip fully functional if the document, DX9
+        // renderer, or viewport cannot support the new frame.
+        Draw();
+        return;
+    }
+
+    // Draw with the existing game font and per-part color/format.
+    // The old DrawLineImage() also set the sprite transform, so restore
+    // that translation explicitly now that RmlUi paints the background.
+    int row = 0;
+    for (auto& line : m_listString)
+    {
+        D3DXMATRIX mat;
+        D3DXMatrixTranslation(&mat, float(layout.TextX()),
+            float(layout.RowY(row)), 0.0f);
+        ::setTransformSprite(mat);
+
+        for (auto& part : line.m_Parts)
+        {
+            RECT rcDraw = {
+                part.m_iOffsetX,
+                0,
+                layout.contentWidth,
+                row==0&&title?20:17
+            };
+            part.m_String.Draw(rcDraw);
+        }
+        ++row;
+    }
+}
+
 bool CInfo::IsEmpty()
 {
-	return m_listString.empty();
+	return m_listString.empty() && m_pendingDescriptions.empty();
 }
 
 void CInfo::DrawLineImage( int x, int y, int iWidth )
@@ -64,6 +125,7 @@ void CInfo::Clear()
 {
 	m_iLineImageNo = CResourceMgr::GetInstance()->GetImageNID(IMAGE_RES_UI, "ID_BLACK_PANEL"  );
 	m_listString.clear();
+	m_pendingDescriptions.clear();
 //	m_strTitle.clear();
 	
 	m_iHeight = 0;
@@ -76,13 +138,82 @@ void CInfo::Clear()
 }
 
 void CInfo::SetPosition( POINT pt )
-{ 
+{
+	ResolveDescriptions(); 
 	m_ptPosition = pt; 
 	AdjustPosition();
 }	
-int	 CInfo::GetWidth(){ return m_iWidth; }
-int  CInfo::GetHeight(){ return m_iHeight; }
-int	 CInfo::GetMaxSizeString(){ return m_uMaxSizeString; }
+int	 CInfo::GetWidth(){ ResolveDescriptions(); return m_iWidth; }
+int  CInfo::GetHeight(){ ResolveDescriptions(); return m_iHeight; }
+int	 CInfo::GetMaxSizeString(){ ResolveDescriptions(); return m_uMaxSizeString; }
+void CInfo::AddDescription(const char* text, DWORD color, HNODE hFont,
+    bool separate, bool colorLabels)
+{
+    if (!text || !*text)
+        return;
+
+    // Store the original paragraph and its insertion position. Stats,
+    // prices and next-level skill requirements can still be added later.
+    m_pendingDescriptions.push_back({
+        m_listString.size(), text, color, hFont, separate, colorLabels
+    });
+}
+
+void CInfo::ResolveDescriptions()
+{
+    if (m_pendingDescriptions.empty())
+        return;
+
+    // Use the FINAL measured stat width, not the number of characters.
+    // Narrow item names may grow to a comfortable minimum line width.
+    // The themed tooltip has 20px horizontal padding plus a small margin.
+    const int preferred = (std::max)(240, m_iWidth - 5);
+    const int screenWidth = ::getScreenWidth();
+    const int width = screenWidth > 28 ?
+        (std::min)(preferred, screenWidth - 28) : preferred;
+
+    const UINT codePage = CLocalizing::GetSingleton().GetCurrentCodePageNO();
+    const auto nextCharacter = [codePage](const std::string& text, std::size_t pos)
+    {
+        if (codePage == CP_UTF8)
+            return LunaRmlTooltipWrap::NextUtf8(text, pos);
+        const char* current = text.c_str() + pos;
+        const char* next = CharNextExA(static_cast<WORD>(codePage), current, 0);
+        return next > current ? pos + static_cast<std::size_t>(next - current) : pos + 1;
+    };
+
+    std::vector<PendingDescription> pending;
+    pending.swap(m_pendingDescriptions);
+    std::size_t inserted = 0;
+
+    for (const auto& description : pending)
+    {
+        const auto measure = [&](const std::string& text)
+        {
+            return int(getFontTextExtent(description.font, text.c_str()).cx);
+        };
+        const auto lines = LunaRmlTooltipWrap::Wrap(
+            description.text, width, measure, nextCharacter);
+        if (lines.empty())
+            continue;
+
+        // AddString retains the existing color, font and label behavior
+        // and updates m_iWidth/m_iHeight. Rotate the newly added rows to
+        // their original position before price/next-level information.
+        const std::size_t oldCount = m_listString.size();
+        if (description.separate)
+            AddString(" ", description.color, description.font, DT_LEFT, false);
+        for (const auto& line : lines)
+            AddString(line.c_str(), description.color, description.font,
+                DT_LEFT, description.colorLabels);
+        const std::size_t added = m_listString.size() - oldCount;
+        const std::size_t index = (std::min)(description.insertAt + inserted, oldCount);
+        std::rotate(m_listString.begin() + index,
+            m_listString.begin() + oldCount, m_listString.end());
+        inserted += added;
+    }
+}
+
 void CInfo::AddString(CTString& TString)
 {
 	AddString(

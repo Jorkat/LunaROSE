@@ -40,6 +40,7 @@ class CObjCART : public CObjCHAR
 {
 protected:
 	CObjCHAR*				m_pObjParent;
+	bool					m_bHidePlayer;
 
 	int						m_iCartType;
 	CStrVAR					m_Name;
@@ -228,7 +229,18 @@ public:
 
 private:
 
-	/*override*/HNODE			Get_SKELETON ()			{	return g_DATA.Get_PetSKELETON( m_iCartType );	}
+	/*override*/HNODE Get_SKELETON()
+	{
+		if (g_DATA.HasMountSkeleton(m_iCartType))
+		{
+			return g_DATA.Get_MountSKELETON(m_iCartType);
+		}
+
+		if (m_iCartType < 0 || m_iCartType >= PET_TYPE_MAX)
+			return 0;
+
+		return g_DATA.Get_PetSKELETON(m_iCartType);
+	}
 
 	/// <
 	/// < end	
@@ -242,6 +254,20 @@ public:
 	virtual bool	Create( CObjCHAR* pParent, int iCartType, D3DVECTOR &Position );
 	/// 충돌에 필요한 위치정보를 복사한다.
 	void	CopyCollisionInformation( bool bRiding = true );
+
+	bool IsMount() const
+	{
+		return g_DATA.HasMountSkeleton(m_iCartType);
+	}
+
+	bool HidesPlayer() const
+	{
+		return m_bHidePlayer;
+	}
+
+	void RestorePlayerVisibility();
+
+	static tagMOTION* GetMountMotion(int row, bool isFemale);
 	
 //------------------------------------------------------------------------------
 //박지호::...

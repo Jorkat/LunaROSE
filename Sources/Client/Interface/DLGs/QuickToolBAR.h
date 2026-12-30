@@ -119,11 +119,13 @@ class CQuickBAR_EXT : public CQuickBAR
 #else
 
 class CTCmdDragItemFromQuickBar;
+class CTButton;
 class CQuickBAR : public CTDialog, public IObserver
 {
 private:
 	short			m_nType;
 	short			m_nCurrentPage;
+	CTButton* m_rmlButtons[5] = {};
 
 
 
@@ -137,10 +139,13 @@ private:
 public:
 	CQuickBAR( int iType );
 	virtual ~CQuickBAR();
+	using CTDialog::Create;
+	virtual bool Create(const char* IDD);
 
 
 	virtual void	Draw();
 	virtual void	Show();
+	virtual void SetInterfacePos_After();
 	virtual void	Update( POINT ptMouse );
 	virtual	void	MoveWindow( POINT pt );
 	virtual unsigned int Process(UINT uiMsg,WPARAM wParam,LPARAM lParam);
@@ -203,6 +208,11 @@ public:
 
 
 
+
+private:
+    void SelectPage(int page);
+    void DrawFallback();
+    enum { IID_RML_PAGE1 = 900, IID_RML_ROTATE = 904 };
 
 protected:
 	bool On_LButtonUP( unsigned iProcID, WPARAM wParam, LPARAM lParam );

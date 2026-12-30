@@ -28,6 +28,7 @@ public:
 	virtual bool IsModal();
  
 private:
+	friend class CMakeDLG;
 	void	OnLButtonUp( unsigned iProcID, WPARAM wParam, LPARAM lParam );
 	void	OnLButtonDown( unsigned iProcID, WPARAM wParam, LPARAM lParam );
 

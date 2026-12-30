@@ -60,6 +60,35 @@ void CUserInputSystem::ChangeUserInputStyle( int iStyle )
 }
 
 
+static bool TryLeaveCartOnGroundClick(int iTarget)
+{
+	if (!g_pAVATAR || !g_pAVATAR->IsRideUser())
+		return false;
+
+	bool isGround = (iTarget == 0);
+
+	if (iTarget > 0)
+	{
+		CGameOBJ* pObj = g_pObjMGR->m_pOBJECTS[iTarget];
+
+		if (pObj)
+		{
+			isGround =
+				pObj->Get_TYPE() == OBJ_GROUND ||
+				pObj->Get_TYPE() == OBJ_CNST;
+		}
+	}
+
+	if (!isGround)
+		return false;
+
+	g_pNet->Send_cli_CART_RIDE(
+		CART_RIDE_LEAVE, 0, 0);
+
+	return true;
+}
+
+
 //----------------------------------------------------------------------------------------------------
 /// @param
 /// @brief 일반 클릭
@@ -67,6 +96,9 @@ void CUserInputSystem::ChangeUserInputStyle( int iStyle )
 
 bool CUserInputSystem::ClickObject( int iTarget, D3DXVECTOR3& PosPICK, WPARAM wParam )
 {
+	if (TryLeaveCartOnGroundClick(iTarget))
+		return true;
+
 	if( m_pUserInput->ClickObject( iTarget, PosPICK, wParam ) )
 	{
 		/*CObjCHAR* pCHAR = g_pObjMGR->Get_CharOBJ( this->GetCurrentTarget(), false );
@@ -100,6 +132,9 @@ bool CUserInputSystem::RButtonDown( int iTarget, D3DXVECTOR3& PosPICK, WPARAM wP
 
 bool CUserInputSystem::DBClickObject( int iTarget, D3DXVECTOR3& PosPICK, WPARAM wParam )
 {
+	if (TryLeaveCartOnGroundClick(iTarget))
+		return true;
+
 	if( m_pUserInput )
 	{
 		if( m_pUserInput->DBClickObject( iTarget, PosPICK, wParam ) )

@@ -13,6 +13,8 @@
 #include "../GameData/CGameDataCreateAvatar.h"
 #include "../CJustModelAVT.h"
 #include "../country.h"
+#include "../Interface/RmlUi/LunaRmlCharacterSelect.h"
+#include "../Interface/RmlUi/LunaRmlInput.h"
 
 CGameStateSelectAvatar::CGameStateSelectAvatar(int iID)
 {
@@ -25,6 +27,13 @@ CGameStateSelectAvatar::~CGameStateSelectAvatar(void)
 
 int	CGameStateSelectAvatar::Update( bool bLostFocus )
 {
+
+    // Deferred RmlUi actions may change game state. Never continue drawing
+    // this scene after Create/Exit changes to a different state.
+    LunaRmlCharacterSelect::Tick(g_pCApp->IsActive() != 0 && !bLostFocus,
+        getAnimatableState(g_pCamera->GetZHANDLE()) == 0);
+    if (CGame::GetInstance().GetCurrStateID() != CGame::GS_SELECTAVATAR)
+        return 0;
 
 	g_EUILobby.Update();
 	
@@ -45,6 +54,11 @@ int	CGameStateSelectAvatar::Update( bool bLostFocus )
 
 		::clearScreen();
 		::renderScene();
+
+        // Draw before the old lobby sprite batch: modal messageboxes and
+        // the cursor remain on top, and camera motion still hides the UI.
+        LunaRmlCharacterSelect::Draw(
+            getAnimatableState(g_pCamera->GetZHANDLE()) == 0);
 		
 	
 		::beginSprite( D3DXSPRITE_ALPHABLEND );
@@ -87,6 +101,7 @@ int CGameStateSelectAvatar::Enter( int iPrevStateID )
 
 int CGameStateSelectAvatar::Leave( int iNextStateID )
 {
+	LunaRmlCharacterSelect::Close();
 	CSystemProcScript::GetSingleton().CallLuaFunction( "LeaveSelectAvatar", ZZ_PARAM_END );
 	return 0;
 }
@@ -96,6 +111,11 @@ int CGameStateSelectAvatar::ProcMouseInput( UINT uiMsg, WPARAM wParam, LPARAM lP
 {
 	if( getAnimatableState( g_pCamera->GetZHANDLE() ) != 0 )
 		return 0;
+
+    LunaRmlCharacterSelect::Sync(g_pCApp->IsActive() != 0);
+    if (LunaRmlCharacterSelect::IsDrawing() &&
+        LunaRmlInput::ProcessMouse(g_pCApp->GetHWND(), uiMsg, wParam, lParam))
+        return 1;
 
 	if( g_EUILobby.MsgProc( uiMsg ,wParam, lParam) )
 		return 1;
@@ -161,6 +181,13 @@ int CGameStateSelectAvatar::ProcKeyboardInput( UINT uiMsg, WPARAM wParam, LPARAM
 {
 	if( getAnimatableState( g_pCamera->GetZHANDLE() ) != 0 )
 		return 0;
+
+    LunaRmlCharacterSelect::Sync(g_pCApp->IsActive() != 0);
+    if (LunaRmlCharacterSelect::ProcessShortcut(uiMsg, wParam, lParam))
+        return 1;
+    if (LunaRmlCharacterSelect::IsDrawing() &&
+        LunaRmlInput::ProcessKeyboard(g_pCApp->GetHWND(), uiMsg, wParam, lParam))
+        return 1;
 
 	if( g_EUILobby.MsgProc( uiMsg ,wParam, lParam) )
 		return 1;

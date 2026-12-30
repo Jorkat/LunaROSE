@@ -5,6 +5,7 @@
 #include "../../GameCommon/IObserver.h"
 #include "../../GameData/CExchange.h"
 #include "subclass/cslot.h"
+#include "../RmlUi/LunaRmlSocialLayout.h"
 
 
 class CObservable;
@@ -60,6 +61,21 @@ protected:
 	void	InitExchangeState();
 	void	SetOtherReadyState(bool b );
 	void	SetMeReadyState( bool b );
+    bool DrawModern();
+    void ApplyModern();
+    void RestoreModern();
+    unsigned ProcessModern(UINT,WPARAM,LPARAM);
+    void UpdateModern(POINT);
+    void ResetSlotClicks();
+    void RefreshNativeReady();
+    void OpenMoney(bool add);
+    void CommitTrade();
+    bool CanCommit() const;
+    LunaRmlSocial::Chrome m_social;
+    bool m_compactTrade=false,m_tradeSubmitted=false,m_offerDirty=false;
+    DWORD m_pressedRevision=0;
+    POINT m_oldMy[TOTAL_EXCHANGE_INVENTORY]={},m_oldOther[TOTAL_EXCHANGE_INVENTORY]={};
+    CTCmdNumberInput* m_pCmdAddMyMoneyToExchange=nullptr;
 
 protected:
 	CSlot					m_MySlots[TOTAL_EXCHANGE_INVENTORY];

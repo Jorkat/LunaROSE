@@ -94,6 +94,7 @@ int CCal::Get_RewardVALUE(BYTE btEquation, int S_REWARD, CUserDATA* pUSER, short
 }
 
 //-------------------------------------------------------------------------------------------------
+
 bool CCal::Get_DropITEM(
 	int iLevelDiff,
 	CObjMOB* pMobCHAR,
@@ -399,24 +400,14 @@ bool CCal::Get_DropITEM(
 				sITEM.GetItemNO());
 
 
-		/*
-			Alleen deze types mogen sockets krijgen:
-			- Weapon
-			- Subweapon
-			- Jewel
-		*/
+
 		const bool bCanHaveSocket =
 			sITEM.GetTYPE() == ITEM_TYPE_WEAPON ||
 			sITEM.GetTYPE() == ITEM_TYPE_SUBWPN ||
 			sITEM.GetTYPE() == ITEM_TYPE_JEWEL;
 
 
-		/*
-			Rare type 1 en 2 zijn sockettypes.
 
-			Andere equipmenttypes worden behandeld
-			als gewone stat-items.
-		*/
 		if (!bCanHaveSocket &&
 			(nRareType == 1 ||
 				nRareType == 2))
@@ -438,10 +429,7 @@ bool CCal::Get_DropITEM(
 		{
 			sITEM.m_bHasSocket = 0;
 
-			/*
-				Rare type 3 behoudt zijn speciale
-				stat range: ID 100 t/m 140.
-			*/
+
 			sITEM.m_nGEM_OP =
 				100 +
 				RANDOM(41);
@@ -503,10 +491,7 @@ bool CCal::Get_DropITEM(
 			}
 			else
 			{
-				/*
-					Socketroll mislukt,
-					dus gewone statberekening.
-				*/
+
 				bCalculateStat = true;
 			}
 
@@ -539,10 +524,7 @@ bool CCal::Get_DropITEM(
 				RANDOM(100);
 
 
-			/*
-				Jewels krijgen hier geen normale
-				random appraisal stat.
-			*/
+
 			if (sITEM.GetTYPE() !=
 				ITEM_TYPE_JEWEL)
 			{
@@ -577,19 +559,7 @@ bool CCal::Get_DropITEM(
 
 				if (iITEM_OP > 0)
 				{
-					/*
-						Chance dat normale equipment
-						daadwerkelijk een appraisal
-						stat krijgt.
-					*/
-					/*
-						Appraisal chance:
-						- Player without Drop Rate skill (Ability 63): 35%
-						- Player with Drop Rate skill (Ability 63):    70%
 
-						Ability 63 contributes to iDropRate, so a positive
-						iDropRate means the Drop Rate passive is active here.
-					*/
 					const int iAppraisalChance =
 						(iDropRate > 0)
 						? 70
@@ -599,31 +569,7 @@ bool CCal::Get_DropITEM(
 					if ((1 + RANDOM(100)) <=
 						iAppraisalChance)
 					{
-						/*
-							LunaROSE appraisal:
 
-							Volledig random ID
-							1 t/m 300.
-
-							Geen aparte Taiwan pool meer.
-
-							RANDOM(300) = 0..299
-							+1 = 1..300
-						*/
-						/*
-							Generate a truly full 1..300 appraisal range
-							without relying on RANDOM(300).
-
-							This uses only the already-proven small RANDOM()
-							ranges:
-							  RANDOM(100) -> 0..99
-							  RANDOM(3)   -> 0..2
-
-							Result:
-							  0..99 * 3 = 0..297
-							  + 0..2     = 0..299
-							  + 1        = 1..300
-						*/
 						sITEM.m_nGEM_OP =
 							1 +
 							(RANDOM(100) * 3) +
@@ -641,13 +587,7 @@ bool CCal::Get_DropITEM(
 			}
 
 
-			/*
-				Stat aanwezig:
-				appraisal vereist.
 
-				Geen stat:
-				geen appraisal vereist.
-			*/
 			if (sITEM.m_nGEM_OP != 0)
 			{
 				sITEM.m_bIsAppraisal = 0;
@@ -670,10 +610,6 @@ bool CCal::Get_DropITEM(
 		}
 
 
-		/*
-			Niet-toegestane itemtypes mogen
-			nooit een socket behouden.
-		*/
 		if (!bCanHaveSocket)
 		{
 			sITEM.m_bHasSocket = 0;
@@ -822,6 +758,184 @@ bool CCal::Get_DropITEM(
 	}
 	return true;
 }
+
+
+/*
+
+bool CCal::Get_DropITEM(int iLevelDiff, CObjMOB* pMobCHAR, tagITEM& sITEM, int iZoneNO, int iDropRate, int iCharm)
+{
+	int iDrop_VAR;
+
+	if (iLevelDiff < 0)
+		iLevelDiff = 0;
+	else
+		if (iLevelDiff >= 10)
+			return false;
+
+
+	iDrop_VAR = (int)((::Get_WorldDROP() + NPC_DROP_ITEM(pMobCHAR->Get_CharNO()) - (1 + RANDOM(100)) - ((iLevelDiff + 16) * 3.5f) - 10 + iDropRate) * 0.38f); // * ( NPC_DROP_MONEY( pMobCHAR->Get_CharNO() ) + 30 ) / 130;
+
+	if (iDrop_VAR <= 0) {
+		// 드롭 확률 저조 !!! 생성안됨.
+		return false;
+	}
+
+	if (1 + RANDOM(100) <= NPC_DROP_MONEY(pMobCHAR->Get_CharNO())) {
+		// 돈생성
+		// DROP_MONEY_Q = { (MOP_LV + 20) * (MOP_LV + DROP_ VAR +40) * WORLD_DROP_M / 3200 }
+		int iMoney = (pMobCHAR->Get_LEVEL() + 20) * (pMobCHAR->Get_LEVEL() + iDrop_VAR + 40) * ::Get_WorldDROP_M() / 3200;
+		if (iMoney <= 0)
+			return false;
+
+		sITEM.m_cType = ITEM_TYPE_MONEY;
+		sITEM.m_uiMoney = iMoney;
+
+		return true;
+	}
+
+	int iDropTBL;
+	if (NPC_DROP_ITEM(pMobCHAR->Get_CharNO()) - (1 + RANDOM(100)) >= 0) {
+		iDropTBL = NPC_DROP_TYPE(pMobCHAR->Get_CharNO());
+	}
+	else {
+		iDropTBL = iZoneNO;
+	}
+
+	int iDropTblIDX = (iDrop_VAR > 30) ? RANDOM(30) : RANDOM(iDrop_VAR);
+	int iDropITEM = DROPITEM_ITEMNO(iDropTBL, iDropTblIDX);
+	if (iDropITEM <= 1000) {
+		if (iDropITEM >= 1 && iDropITEM <= 4) {
+			// 다시 계산
+			iDropTblIDX = 26 + (iDropITEM * 5) + RANDOM(5);
+			if (iDropTblIDX >= g_TblDropITEM.m_nColCnt) {
+				// 테이블 컬럼 갯수 초과...
+				return false;
+			}
+			iDropITEM = DROPITEM_ITEMNO(iDropTBL, iDropTblIDX);
+			if (iDropITEM <= 1000) {
+				// 없다 !
+				return false;
+			}
+		}
+		else {
+			// 없다 !
+			return false;
+		}
+	}
+
+	::ZeroMemory(&sITEM, sizeof(sITEM));
+	sITEM.m_cType = (BYTE)(iDropITEM / 1000);
+	sITEM.m_nItemNo = iDropITEM % 1000;
+
+	int iTEMP;
+	if (sITEM.GetTYPE() >= ITEM_TYPE_ETC && sITEM.GetTYPE() != ITEM_TYPE_RIDE_PART) { // ITEM_TYPE_RIDE_PART은 제외해야 함
+		// 기타 아이템일경우 갯수 계산, 그외는 무조건 1
+		// DROP_ITEM_Q = 1 + { (MOP_LV+10)/8 + RAN(1~100)/4 } * 1 / { DROP_VAR + 4 } 
+
+		if (iCharm <= 299)
+		{
+			sITEM.m_uiQuantity = 1 + RANDOM(3) + ((pMobCHAR->Get_LEVEL() + 10) / 9 + (1 + RANDOM(20)) + iDropRate) / (iDrop_VAR + 4);
+		}
+		else if (iCharm >= 300)
+		{
+			sITEM.m_uiQuantity = 1 + RANDOM(4) + ((pMobCHAR->Get_LEVEL() + 10) / 9 + (1 + RANDOM(20)) + iDropRate) / (iDrop_VAR + 4);
+		}
+		else
+		{
+			sITEM.m_uiQuantity = 1 + RANDOM(2) + ((pMobCHAR->Get_LEVEL() + 10) / 9 + (1 + RANDOM(20)) + iDropRate) / (iDrop_VAR + 4);
+		}
+
+
+
+
+		if (sITEM.m_uiQuantity > 10)
+			sITEM.m_uiQuantity = 10;
+	}
+	else
+		if (sITEM.GetTYPE() >= ITEM_TYPE_USE && sITEM.GetTYPE() != ITEM_TYPE_RIDE_PART) { // ITEM_TYPE_RIDE_PART은 제외해야 함
+			sITEM.m_uiQuantity = 1;
+		}
+		else {
+			// 소켓 갯수 :: 05.05.25 대만 오베이후에는 드롭 아이템에 소켓 없다.
+			// short nRareType = IsTAIWAN() ? 0 : ITEM_RARE_TYPE( sITEM.GetTYPE(), sITEM.GetItemNO() );
+			short nRareType = ITEM_RARE_TYPE(sITEM.GetTYPE(), sITEM.GetItemNO());
+
+			switch (nRareType) {
+			case 3:	// 대만 레어 아이템 
+				sITEM.m_nGEM_OP = 100 + RANDOM(41);
+				break;
+			case 1:	// 무조건
+
+				sITEM.m_bHasSocket = sITEM.m_nGEM_OP ? 0 : 1;
+				sITEM.m_bIsAppraisal = sITEM.m_nGEM_OP ? 0 : 1;
+				break;
+			case 2:	// 계산
+				if (ITEM_QUALITY(sITEM.GetTYPE(), sITEM.GetItemNO()) + 60 - RANDOM(400) > 0) {
+					sITEM.m_bHasSocket = sITEM.m_nGEM_OP ? 0 : 1;
+					sITEM.m_bIsAppraisal = sITEM.m_nGEM_OP ? 0 : 1;
+					break;
+				}
+			case 0:
+			{
+				iTEMP = 1 + RANDOM(100);
+				if (sITEM.GetTYPE() != ITEM_TYPE_JEWEL) {
+					// 장비는 각 stb의 기본 품질 값을 설정.
+					int iITEM_OP = (int)(((pMobCHAR->Get_LEVEL() * 0.4f + (NPC_DROP_ITEM(pMobCHAR->Get_CharNO()) - 35) * 4 + 80 - iTEMP + iCharm) * 24 / (iTEMP + 13)) - 100);
+					if (iITEM_OP > 0)
+					{
+
+						if (pMobCHAR->Get_LEVEL() < 230)
+							sITEM.m_nGEM_OP = iITEM_OP % (pMobCHAR->Get_LEVEL() + 70);
+						else
+							sITEM.m_nGEM_OP = iITEM_OP % 301;
+
+						sITEM.m_bIsAppraisal = sITEM.m_nGEM_OP ? 0 : 1;
+					}
+				}
+				break;
+			}
+			}
+
+			// 내구도 결정
+			iTEMP = (int)(ITEM_DURABITY(sITEM.GetTYPE(), sITEM.GetItemNO()) * (pMobCHAR->Get_LEVEL() * 0.3f + NPC_DROP_ITEM(pMobCHAR->Get_CharNO()) * 2 + 320) * 0.5f / (RANDOM(100) + 201));
+			if (iTEMP > 100) iTEMP = 100;
+			sITEM.m_cDurability = iTEMP;
+
+			// 수명 결정
+			iTEMP = (int)((NPC_DROP_ITEM(pMobCHAR->Get_CharNO()) + 200) * 80 / (31 + RANDOM(100)));
+			if (iTEMP > MAX_ITEM_LIFE) iTEMP = MAX_ITEM_LIFE;
+			sITEM.m_nLife = iTEMP;
+
+
+			switch (sITEM.GetTYPE())
+			{
+			case ITEM_TYPE_WEAPON:
+			case ITEM_TYPE_SUBWPN:
+			case ITEM_TYPE_HELMET:
+			case ITEM_TYPE_ARMOR:
+			case ITEM_TYPE_GAUNTLET:
+			case ITEM_TYPE_BOOTS:
+			case ITEM_TYPE_RIDE_PART:
+			{
+				// 제련등급 결정.
+				iTEMP = 1 + RANDOM(100);
+				// ITEM_GRADE = [ { (DROP_ITEM-5)*3 + 150 - MOB_LV*1.5 - TEMP + CHA } * 0.4 / ( TEMP + 30 ) ] - 1
+				int iITEM_GRADE = (int)(((NPC_DROP_ITEM(pMobCHAR->Get_CharNO()) - 5) * 3 + 150 - pMobCHAR->Get_LEVEL() * 1.5f - iTEMP + iCharm) * 0.4f / (iTEMP + 30)) - 1;
+				if (iITEM_GRADE >= 1) {
+					if (iITEM_GRADE >= 3)
+						sITEM.m_cGrade = 3;
+					else
+						sITEM.m_cGrade = iITEM_GRADE;
+				}
+				break;
+			}
+			}
+
+		}
+	return true;
+}
+*/
+
 
 //-------------------------------------------------------------------------------------------------
 // iGiveDamage = 공격자가준 데미지

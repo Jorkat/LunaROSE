@@ -10,6 +10,7 @@
 #include "TRadioBox.h"
 #include "../it_mgr.h"
 #include "../CTooltipMgr.h"
+#include "../RmlUi/LunaRmlVendingInput.h"
 
 CAvatarStoreDlg::CAvatarStoreDlg( int iDlgType )
 {
@@ -63,6 +64,7 @@ CAvatarStoreDlg::~CAvatarStoreDlg(void)
 
 void CAvatarStoreDlg::Show()
 {
+    m_rml.ResetInput();
 	AddObserver( &CDragNDropMgr::GetInstance() );
 
 	CTDialog::Show();
@@ -79,6 +81,7 @@ void CAvatarStoreDlg::Show()
 
 void CAvatarStoreDlg::Hide()
 {
+    RestoreRml();
 	CTDialog::Hide();
 
 	if( g_itMGR.IsDlgOpened( DLG_TYPE_N_INPUT ) )
@@ -117,7 +120,8 @@ WORD CAvatarStoreDlg::GetMasterSvrObjIdx()
 void CAvatarStoreDlg::Draw()
 {
 	if( !IsVision() ) return;
-	CTDialog::Draw();
+    const bool modern=DrawRml();
+    if(!modern)CTDialog::Draw();
 
 	if( m_iTab == 0 )
 	{
@@ -130,7 +134,7 @@ void CAvatarStoreDlg::Draw()
 			m_BuySlots[i].Draw();
 	}
 
-	if( !m_title.empty() )
+	if( !modern && !m_title.empty() )
 	{
 		D3DXMATRIX mat;	
 		D3DXMatrixTranslation( &mat, (float)m_sPosition.x, (float)m_sPosition.y,0.0f);
@@ -143,6 +147,11 @@ void CAvatarStoreDlg::Draw()
 unsigned CAvatarStoreDlg::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 {
 	if(!IsVision() ) return 0;
+    if(m_rml.active)
+    {
+        if(LunaRmlVending::CanUse(LunaRmlVending::Visitor))return ProcessRml(uiMsg,wParam,lParam);
+        RestoreRml();
+    }
 	if( unsigned uiProcID = CTDialog::Process( uiMsg, wParam, lParam ) )
 	{
 		if( m_iTab == 0 )
@@ -218,6 +227,10 @@ void CAvatarStoreDlg::Update( POINT ptMouse )
 {
 	if( !IsVision() ) return;
 
+    if(m_rml.active&&!LunaRmlVending::CanUse(LunaRmlVending::Visitor))RestoreRml();
+    if(m_rml.active)UpdateRml(ptMouse);
+    else
+    {
 	CTDialog::Update( ptMouse );
 
 
@@ -247,6 +260,9 @@ void CAvatarStoreDlg::Update( POINT ptMouse )
 	}
 
 
+    }
+
+    if(!IsVision())return;
 	CObjAVT* pAvt = g_pObjMGR->Get_CharAVT( g_pObjMGR->Get_ClientObjectIndex( m_wMasterSvrObjIdx ) , false );
 
 	if( pAvt == NULL )
@@ -319,8 +335,8 @@ void CAvatarStoreDlg::UpdateBuyList( tagPS_SLOT_ITEM& SlotITEM )
 
 void CAvatarStoreDlg::UpdateSellList( tagPS_SLOT_ITEM& SlotITEM )
 {
-	assert( SlotITEM.m_btSLOT >= 0 && SlotITEM.m_btSLOT <= c_iAvatarStoreMaxSlotCount );
-	if( SlotITEM.m_btSLOT >= 0 && SlotITEM.m_btSLOT <= c_iAvatarStoreMaxSlotCount )
+	assert( SlotITEM.m_btSLOT >= 0 && SlotITEM.m_btSLOT < c_iAvatarStoreMaxSlotCount );
+	if( SlotITEM.m_btSLOT >= 0 && SlotITEM.m_btSLOT < c_iAvatarStoreMaxSlotCount )
 	{
 		CItem* pItem =  m_SellItems[SlotITEM.m_btSLOT];
 		assert( pItem );
@@ -457,10 +473,120 @@ int CAvatarStoreDlg::GetWishIndex( tagITEM& Item , int& iUnitPrice )
 void CAvatarStoreDlg::SetTitle( const char* pszTitle )
 {
 	assert( pszTitle );
+    m_rmlTitle=pszTitle?pszTitle:"";
 	if( pszTitle )
 	{
-		RECT rc = { 35, 6, m_iWidth - 25, 24 };
+		RECT rc = { 35, 6, (m_rml.active?m_rml.oldW:m_iWidth) - 25, 24 };
 		m_title.set_string( pszTitle,rc, FONT_NORMAL );
 		m_title.set_color( g_dwWHITE );
 	}
+}
+void CAvatarStoreDlg::ResetRmlClicks()
+{
+    for(int i=0;i<c_iAvatarStoreMaxSlotCount;++i){m_SellSlots[i].ResetClicked();m_BuySlots[i].ResetClicked();}
+}
+void CAvatarStoreDlg::ApplyRml()
+{
+    using namespace LunaRmlVending;
+    if(m_rml.active)return;
+    ResetRmlClicks();
+    for(int i=0;i<c_iAvatarStoreMaxSlotCount;++i)
+    {
+        m_rmlOldSlots[0][i]=m_SellSlots[i].GetOffset();m_rmlOldSlots[1][i]=m_BuySlots[i].GetOffset();
+        const auto p=SlotPoint(i);m_SellSlots[i].SetOffset(p.x,p.y);m_BuySlots[i].SetOffset(p.x,p.y);
+    }
+    LunaRmlVending::Apply(*this,m_rml,Visitor);
+}
+void CAvatarStoreDlg::RestoreRml()
+{
+    using namespace LunaRmlVending;
+    if(!m_rml.active)return;
+    ResetRmlClicks();
+    for(int i=0;i<c_iAvatarStoreMaxSlotCount;++i)
+    {m_SellSlots[i].SetOffset(m_rmlOldSlots[0][i]);m_BuySlots[i].SetOffset(m_rmlOldSlots[1][i]);}
+    Restore(*this,m_rml);
+}
+void CAvatarStoreDlg::SelectRmlTab(int tab)
+{
+    if(tab<0||tab>1)return;
+    ResetRmlClicks();const unsigned id=tab==0?IID_BTN_SELL:IID_BTN_BUY;
+    OnLButtonDown(id,0,0);
+    if(auto* radio=Find(IID_RADIOBOX))
+        if(radio->GetControlType()==CTRL_RADIOBOX)static_cast<CTRadioBox*>(radio)->SetPressedButton(id);
+}
+bool CAvatarStoreDlg::DrawRml()
+{
+    using namespace LunaRmlVending;
+    static_assert(c_iAvatarStoreMaxSlotCount==Slots,"Update visitor slot layout");
+    View v;
+    if(!LunaRmlVending::Ensure(Visitor,::getScreenWidth(),::getScreenHeight(),v)){RestoreRml();return false;}
+    ApplyRml();auto pos=GetPosition();Move(*this,pos.x,pos.y);pos=GetPosition();
+    ShopInfo info;info.opened=true;
+    for(int i=0;i<c_iAvatarStoreMaxSlotCount;++i)
+    {if(m_SellSlots[i].GetIcon())++info.sell;if(m_BuySlots[i].GetIcon())++info.buy;}
+    Shop(v,Visitor,m_rml,pos,m_iTab,info,m_rmlTitle.c_str());
+    for(int i=0;i<c_iAvatarStoreMaxSlotCount;++i)
+    {
+        auto& slot=m_iTab==0?m_SellSlots[i]:m_BuySlots[i];
+        Slot(v,i,slot.GetIcon()!=nullptr,false,false,m_rml.over&&m_rml.hover==SlotBase+i);
+    }
+    if(!Render(v)){RestoreRml();return false;}
+    return true;
+}
+void CAvatarStoreDlg::ProcessRmlSlots(UINT msg,WPARAM wp,LPARAM lp)
+{
+    for(int i=0;i<c_iAvatarStoreMaxSlotCount;++i)
+    {
+        auto& slot=m_iTab==0?m_SellSlots[i]:m_BuySlots[i];
+        if(slot.Process(msg,wp,lp))return;
+    }
+}
+unsigned CAvatarStoreDlg::ProcessRml(UINT msg,WPARAM wp,LPARAM lp)
+{
+    using namespace LunaRmlVending;
+    if(!MouseMessage(msg))return 0;
+    POINT mouse;if(!MousePoint(msg,lp,mouse))return 0;
+    const auto pos=GetPosition();const bool inside=IsInside(mouse.x,mouse.y);
+    const int hit=inside?ShopHit(Visitor,m_iTab,mouse.x-pos.x,mouse.y-pos.y):None;
+    if(DragMessage(*this,m_rml,msg,wp,mouse))return msg;
+    if(msg==WM_LBUTTONDOWN)
+    {
+        ResetRmlClicks();BeginClick(*this,m_rml,hit,mouse);
+        if(!inside)return 0;
+        if(hit>=SlotBase)ProcessRmlSlots(msg,wp,lp);
+        return msg;
+    }
+    if(msg==WM_LBUTTONUP)
+    {
+        const int down=m_rml.pressed;m_rml.pressed=None;
+        if(down>=SlotBase)ProcessRmlSlots(msg,wp,lp);
+        ResetRmlClicks();
+        if(inside&&down==hit)
+        {
+            if(hit==Close)OnLButtonUp(IID_BTN_CLOSE,wp,lp);
+            else if(hit==Sale||hit==Buy)SelectRmlTab(hit==Sale?0:1);
+        }
+        // Only claim a drop inside this dialog. CITStateNormal uses the first
+        // dialog that handles WM_LBUTTONUP as the native drag/drop target.
+        // Claiming an outside release prevents the inventory from receiving
+        // a Sale-slot drag (DLG_TYPE_ITEM), silently cancelling the purchase.
+        return inside?msg:0;
+    }
+    if(inside&&hit>=SlotBase&&msg!=WM_MOUSEWHEEL)ProcessRmlSlots(msg,wp,lp);
+    return inside?msg:0;
+}
+void CAvatarStoreDlg::UpdateRml(POINT mouse)
+{
+    using namespace LunaRmlVending;
+    if(!Active()||!Held())ResetRmlClicks();
+    UpdatePointer(*this,m_rml,mouse);
+    if(m_rml.over)
+    {
+        const auto p=GetPosition();m_rml.hover=ShopHit(Visitor,m_iTab,mouse.x-p.x,mouse.y-p.y);
+        if(mouse.y-p.y>=42&&mouse.y-p.y<99&&!m_rmlTitle.empty())
+            CToolTipMgr::GetInstance().RegToolTip(mouse.x,mouse.y+18,m_rmlTitle.c_str());
+    }
+    for(int i=0;i<c_iAvatarStoreMaxSlotCount;++i)
+    {auto& slot=m_iTab==0?m_SellSlots[i]:m_BuySlots[i];slot.Update(mouse);}
+    Commands(*this);
 }

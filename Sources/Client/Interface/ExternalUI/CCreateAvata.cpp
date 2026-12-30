@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CCreateAvata.h"
+#include "../RmlUi/LunaRmlCreateCharacter.h"
 
 #include "..\\..\\Network\\CNetwork.h"
 
@@ -42,7 +43,7 @@ void CCreateAvata::SetEUIObserver( CExternalUIManager* pObserver )
 
 UINT CCreateAvata::Process( UINT uiMsg, WPARAM wParam, LPARAM lParam )
 {
-	if( !IsVision() ) return 0;
+	if( !IsVision() || LunaRmlCreateCharacter::IsDrawing() ) return 0;
 
 	unsigned iProcID;
 	if( iProcID = CTDialog::Process( uiMsg, wParam, lParam ) )
@@ -117,6 +118,76 @@ bool CCreateAvata::RecvCreateAvata( t_PACKET* recvPacket )
 		break;
 	}
 	return false;
+}
+
+namespace
+{
+    bool ValidCreateSelection(const std::deque<AvatarSelectItem>& items, int selected)
+    {
+        return selected >= 0 && static_cast<size_t>(selected) < items.size();
+    }
+}
+
+bool CCreateAvata::RmlOptionsReady() const
+{
+    return ValidCreateSelection(m_mapSex, m_iSelectedSex) &&
+        ValidCreateSelection(m_mapFace, m_iSelectedFace) &&
+        ValidCreateSelection(m_mapHair, m_iSelectedHair) &&
+        ValidCreateSelection(m_mapStartPos, m_iSelectedStartPos) &&
+        ValidCreateSelection(m_mapBirthStone, m_iSelectedBirthStone);
+}
+
+void CCreateAvata::RmlAction(unsigned int controlID)
+{
+    if (!IsVision() || g_EUILobby.IsModalMessageBoxVisible())
+        return;
+
+    // Back must continue to work even when Lua has not populated an option.
+    if (controlID == IID_BTN_CANCEL)
+    {
+        OnLButtonUp(controlID);
+        return;
+    }
+
+    // Leave every original arrow and Lua callback intact, including the
+    // hidden Start Point and Birth Stone options.
+    switch (controlID)
+    {
+    case IID_BTN_LEFT_SEX: case IID_BTN_RIGHT_SEX:
+        if (!ValidCreateSelection(m_mapSex, m_iSelectedSex)) return;
+        break;
+    case IID_BTN_LEFT_FACE: case IID_BTN_RIGHT_FACE:
+        if (!ValidCreateSelection(m_mapFace, m_iSelectedFace)) return;
+        break;
+    case IID_BTN_LEFT_HAIR: case IID_BTN_RIGHT_HAIR:
+        if (!ValidCreateSelection(m_mapHair, m_iSelectedHair)) return;
+        break;
+    case IID_BTN_LEFT_STARTPOS: case IID_BTN_RIGHT_STARTPOS:
+        if (!ValidCreateSelection(m_mapStartPos, m_iSelectedStartPos)) return;
+        break;
+    case IID_BTN_LEFT_BIRTHSTONE: case IID_BTN_RIGHT_BIRTHSTONE:
+        if (!ValidCreateSelection(m_mapBirthStone, m_iSelectedBirthStone)) return;
+        break;
+    default:
+        return;
+    }
+    OnLButtonUp(controlID);
+}
+
+void CCreateAvata::RmlSubmit(const char* name)
+{
+    if (!IsVision() || g_EUILobby.IsModalMessageBoxVisible() ||
+        !RmlOptionsReady() || !name || !*name || strlen(name) > 20)
+        return;
+
+    CWinCtrl* control = Find(IID_EDITBOX);
+    if (!control || control->GetControlType() != CTRL_EDITBOX)
+        return;
+
+    // Reuse the existing name filter, all five selected options and the
+    // original SendCreateAvata/response/messagebox path without modification.
+    static_cast<CTEditBox*>(control)->SetText(name);
+    OnLButtonUp(IID_BTN_OK);
 }
 
 void CCreateAvata::OnLButtonUp( unsigned iProcID )
@@ -382,7 +453,7 @@ void CCreateAvata::Hide()
 
 void CCreateAvata::Draw()
 {
-	if( !IsVision() ) return;
+	if( !IsVision() || LunaRmlCreateCharacter::IsDrawing() ) return;
 
 	CTDialog::Draw();
 	D3DXMATRIX mat;	

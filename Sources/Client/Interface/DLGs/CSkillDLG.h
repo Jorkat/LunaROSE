@@ -9,6 +9,7 @@
 #include "TDialog.h"
 
 class CZListBox;
+class CSkillListItem;
 
 
 
@@ -30,6 +31,8 @@ public:
 
 	virtual void Draw( );
 	virtual void Show( );
+	virtual void Hide();
+	virtual void Update(POINT mouse);
 	virtual bool Create( const char* IDD );
 	virtual bool IsVision();
 	virtual unsigned int Process( UINT uiMsg,WPARAM wParam,LPARAM lParam );
@@ -68,6 +71,31 @@ protected:
 	void	RemoveSkillListItem( CZListBox* pListBox, int iSkillSlotIndex );
 	void	UpdateSkillListBySkillLevelUp( CZListBox* pListBox );			/// 스킬의 레벨업시 스킬의 정보표시 갱신
 	void	UpdateSkillLists();												/// 스킬에 대한 소모 능력치및 기타 변경사항 갱신
+private:
+    CZListBox* RmlList(int tab);
+    int RmlCount();
+    CSkillListItem* RmlItem(int row);
+    bool RmlTreeVisible();
+    void RmlResetClicks();
+    void RmlResetInput();
+    void RmlMove(int x,int y);
+    void RmlPlaceRows();
+    bool RmlApply();
+    void RmlRestore();
+    void RmlSelectTab(int tab);
+    void RmlScrollTo(int value);
+    int RmlHit(POINT mouse);
+    bool RmlDraw();
+    unsigned RmlProcess(UINT msg,WPARAM wParam,LPARAM lParam);
+    void RmlUpdate(POINT mouse);
+
+    bool m_rmlActive=false;
+    int m_rmlOldWidth=0,m_rmlOldHeight=0;
+    int m_rmlScroll[3]={};
+    int m_rmlHover=0,m_rmlPressed=0,m_rmlPressedSlot=-1;
+    int m_rmlWheel=0,m_rmlScrollGrab=0;
+    POINT m_rmlDragOffset={};
+
 };
 
 

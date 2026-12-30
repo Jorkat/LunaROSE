@@ -93,6 +93,7 @@ bool CParty::LeaveMember(  DWORD dwObjectTAG )
 		if( iter->m_Info.m_dwUserTAG == dwObjectTAG )
 		{
 			m_Event.SetID( CTEventParty::EID_LEAVE_MEMBER );
+            m_Event.SetObjectTag(dwObjectTAG);
 			m_Event.SetObjSvrIdx( iter->m_Info.m_wObjectIDX );
 			SetChanged();
 			NotifyObservers( &m_Event );
@@ -189,7 +190,7 @@ int CParty::GetMemberCount()
 //*----------------------------------------------------------------------
 bool CParty::IsPartyLeader()				
 {
-	if( g_pAVATAR->GetUniqueTag() == m_dwLeaderObjectTAG )//g_pObjMGR->Get_ServerObjectIndex(g_pAVATAR->Get_INDEX()) == m_wLeaderObjSvrIdx )
+	if( g_pAVATAR && g_pAVATAR->GetUniqueTag() == m_dwLeaderObjectTAG )//g_pObjMGR->Get_ServerObjectIndex(g_pAVATAR->Get_INDEX()) == m_wLeaderObjSvrIdx )
 		return true;
 
 	return false;
@@ -312,6 +313,7 @@ bool CParty::ChangeLeaderByObjSvrIdx( WORD wObjSvrIdx )
 		m_dwLeaderObjectTAG = member.m_Info.m_dwUserTAG;
 
 		m_Event.SetID( CTEventParty::EID_CHANGE_LEADER );
+        m_Event.SetObjectTag(m_dwLeaderObjectTAG);
 		m_Event.SetObjSvrIdx( wObjSvrIdx );
 		SetChanged();
 		NotifyObservers( &m_Event );
@@ -329,6 +331,7 @@ bool CParty::ChangeLeaderByTag( DWORD dwObjectTag )
 		m_dwLeaderObjectTAG = dwObjectTag;
 
 		m_Event.SetID( CTEventParty::EID_CHANGE_LEADER );
+        m_Event.SetObjectTag(m_dwLeaderObjectTAG);
 		m_Event.SetObjSvrIdx( member.m_Info.m_wObjectIDX );
 
 		SetChanged();

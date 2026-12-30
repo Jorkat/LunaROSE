@@ -10,6 +10,8 @@
 #endif // _MSC_VER > 1000
 
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlQuestLayout.h"
+#include <string>
 #include "../../Common/CUserData.h"
 class CQuestListItem;
 /**
@@ -74,6 +76,33 @@ protected:
 
 	int					m_iPrevSelectedQuestID;					/// 이전에 선택되었던 퀘스트 인덱스
 	bool				m_bMinimize;							/// 최소 or 최대
+    
+    // RML owns presentation and hit testing only. All quest data remains
+    // in the actual avatar quest slots.
+    bool RmlApply();
+    bool RmlDraw();
+    void RmlRestore(bool rebuild);
+    void RmlSync();
+    void RmlMove(int x,int y);
+    void RmlUpdate(POINT mouse);
+    unsigned RmlProcess(UINT msg,WPARAM wParam,LPARAM lParam);
+    int RmlHit(POINT mouse);
+    void RmlResetDetail();
+    void RmlDragScroll(int y);
+    void ConfirmAbandon();
+    void ReportRmlFailure();
+    std::string m_rmlLastWarning;
+
+    LunaRmlQuest::Roster m_roster;
+    const void* m_rosterOwner=nullptr;
+    bool m_rmlActive=false,m_detailReset=true;
+    int m_oldWidth=0,m_oldHeight=0;
+    int m_detailScroll=0,m_detailMax=0,m_detailVisible=1;
+    int m_hover=0,m_pressed=0,m_scrollGrab=0;
+    int m_pressedQuestSlot=-1,m_pressedQuestID=0;
+    int m_listWheel=0,m_detailWheel=0;
+    POINT m_dragOffset={0,0};
+
 
 	
 };

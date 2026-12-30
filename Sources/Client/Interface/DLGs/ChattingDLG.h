@@ -41,6 +41,7 @@ public:
 		LPARAM lParam
 	);
 
+	virtual void Draw() override;
 	virtual void Update(POINT ptMouse);
 	virtual void Show();
 

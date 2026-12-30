@@ -2,6 +2,7 @@
 #include "CObjAVT.h"
 #include "GS_ThreadZONE.h"
 #include "GS_ThreadLOG.h"
+#include <IO_PAT.H>
 
 //-------------------------------------------------------------------------------------------------
 
@@ -64,6 +65,7 @@ void CObjAVT::Update_SPEED()
 		m_nAtkAniSPEED += this->m_iAddValue[AT_ATK_SPD];
 	}
 
+	m_nAtkAniSPEED=LunaClanStatBonus::AddShort(m_nAtkAniSPEED,ClanAttackSpeedBonus());
 	Cal_AruaAtkSPD();
 }
 
@@ -160,6 +162,40 @@ bool CObjAVT::Make_gsv_ADD_OBJECT(classPACKET* pCPacket)
 //-------------------------------------------------------------------------------------------------
 tagMOTION* CObjAVT::Get_MOTION(short nActionIdx)
 {
+	if (GetCur_RIDE_MODE() == RIDE_MODE_DRIVE &&
+		HasMountEquipped())
+	{
+		const int bodyItemNo =
+			m_Inventory.m_ItemRIDE[RIDE_PART_BODY].GetItemNO();
+
+		const int baseRow = PAT_RELATIVE_MOTION_POS(bodyItemNo);
+
+		const int motionRow =
+			nActionIdx == baseRow + PAT_ANI_MOVE
+			? baseRow + PAT_ANI_MOVE
+			: baseRow;
+
+		if (motionRow < 0 ||
+			motionRow >= g_TblAniTYPE.m_nDataCnt ||
+			g_TblAniTYPE.m_nColCnt < 1)
+			return NULL;
+
+		const int fileIndex = FILE_MOTION(0, motionRow);
+
+		if (fileIndex <= 0 ||
+			fileIndex >= g_MotionFILE.Get_ListCOUNT() / 2)
+			return NULL;
+
+		tagMOTION* motion =
+			g_MotionFILE.IDX_GetMOTION(fileIndex, false);
+
+		if (motion)
+			motion->m_nActionIdx = nActionIdx;
+
+		return motion;
+	}
+
+
 #ifdef	_DEBUG
 	if (nActionIdx >= g_TblAniTYPE.m_nDataCnt) {
 		assert(0 && "nActionIdx >= g_TblAniTYPE.m_nDataCnt");
@@ -313,6 +349,26 @@ void CObjAVT::Set_TargetIDX(int iTargetIndex, bool bCheckHP)
 }
 
 
+
+//-------------------------------------------------------------------------------------------------
+bool CObjAVT::HasMountEquipped()
+{
+	tagITEM& body = m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+
+	if (body.GetTYPE() != ITEM_TYPE_RIDE_PART)
+		return false;
+
+	const int itemNo = body.GetItemNO();
+
+	if (itemNo <= 0 ||
+		itemNo >= g_PatITEM.m_ItemDATA.m_nDataCnt)
+		return false;
+
+	return ITEM_TYPE(ITEM_TYPE_RIDE_PART, itemNo) ==
+		TUNING_PART_BODY_MOUNT;
+}
+
+
 //-------------------------------------------------------------------------------------------------
 bool CObjAVT::SetCMD_TOGGLE(BYTE btTYPE, bool bForce)
 {
@@ -373,21 +429,29 @@ bool CObjAVT::SetCMD_TOGGLE(BYTE btTYPE, bool bForce)
 	{
 		if (this->m_btRideMODE) {
 			// 내림..
-			if (this->m_iLinkedCartObjIDX) {
-				classUSER* pUSER = g_pObjMGR->Get_UserOBJ(this->m_iLinkedCartObjIDX);
+			if (this->m_iLinkedCartObjIDX)
+			{
+				classUSER* pUSER = g_pObjMGR->Get_UserOBJ(
+					this->m_iLinkedCartObjIDX);
 
-				if (pUSER != NULL)
+				if (pUSER &&
+					pUSER->GetZONE() == this->GetZONE() &&
+					pUSER->m_iLinkedCartObjIDX == this->Get_INDEX())
 				{
-					if (RIDE_MODE_GUEST == pUSER->GetCur_RIDE_MODE())
+					if (this->GetCur_RIDE_MODE() == RIDE_MODE_DRIVE &&
+						pUSER->GetCur_RIDE_MODE() == RIDE_MODE_GUEST)
 					{
-						// 태웠던 손님도 내리게...
-						pUSER->m_btRideMODE = 0;
-						pUSER->m_btRideATTR = RIDE_ATTR_NORMAL;
+						pUSER->SetCMD_TOGGLE(TOGGLE_TYPE_DRIVE, true);
 					}
-
-					pUSER->m_iLinkedCartObjIDX = 0;
+					else
+					{
+						pUSER->m_iLinkedCartObjIDX = 0;
+						pUSER->m_iLinkedCartUsrIDX = 0;
+					}
 				}
 			}
+
+			this->m_iLinkedCartUsrIDX = 0;
 
 			this->m_btRideMODE = 0;
 			this->m_btRideATTR = RIDE_ATTR_NORMAL;
@@ -399,6 +463,42 @@ bool CObjAVT::SetCMD_TOGGLE(BYTE btTYPE, bool bForce)
 			}
 		}
 		else {
+			// LunaROSE Mount System
+			if (HasMountEquipped())
+			{
+				tagITEM& body =
+					m_Inventory.m_ItemRIDE[RIDE_PART_BODY];
+
+				if (body.GetLife() <= 0 ||
+					Get_HP() <= 0 ||
+					Get_STATE() != CS_STOP ||
+					Get_ActiveSKILL())
+					return true;
+
+				for (int i = 0; i < MAX_RIDING_PART; ++i)
+				{
+					if (i != RIDE_PART_BODY &&
+						m_Inventory.m_ItemRIDE[i].GetTYPE() != 0)
+						return true;
+				}
+
+				if (!GetZONE() ||
+					(ZONE_RIDING_REFUSE_FLAG(GetZONE()->Get_ZoneNO()) & 1))
+					return true;
+
+				m_btRideMODE = RIDE_MODE_DRIVE;
+				m_btRideATTR = 0;
+
+				m_IngSTATUS.ClearAllGOOD();
+				m_dwRecoverTIME = 0;
+
+				UpdateAbility();
+				CObjAI::SetCMD_STOP();
+
+				return Send_gsv_TOGGLE(
+					TOGGLE_TYPE_DRIVE + Get_MoveMODE(), true);
+			}
+
 			// 승차, 조건 체크, 
 			for (short nI = 0; nI < MAX_RIDING_PART - 2; nI++) {
 				if (ITEM_TYPE_RIDE_PART != this->m_Inventory.m_ItemRIDE[nI].GetTYPE()) {
@@ -720,6 +820,9 @@ int	CObjAVT::Save_Damage(int iAttackerIDX, int iDamage)
 //-------------------------------------------------------------------------------------------------
 void CObjAVT::Dec_EngineLife()
 {
+	if (HasMountEquipped())
+		return;
+
 	tagITEM* pEngine = &m_Inventory.m_ItemRIDE[RIDE_PART_ENGINE];
 	if (ITEM_TYPE_RIDE_PART != pEngine->GetTYPE())
 		return;

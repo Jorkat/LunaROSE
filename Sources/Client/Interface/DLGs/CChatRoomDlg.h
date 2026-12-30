@@ -1,6 +1,7 @@
 #ifndef _ChatRoomDlg_
 #define _ChatRoomDlg_
 #include "TDialog.h"
+#include "../RmlUi/LunaRmlMessengerState.h"
 #include "../../GameData/CChatRoom.h"
 #include "../../GameCommon/IObserver.h"
 #include "IActionListener.h"
@@ -14,6 +15,8 @@
 class CChatRoomDlg : public CTDialog, public IObserver, public IActionListener
 {
 public:
+    virtual void Update(POINT mouse);
+
 	CChatRoomDlg( int iDlgType );
 	virtual ~CChatRoomDlg(void);
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
@@ -68,5 +71,12 @@ private:
 	bool	m_bMinimize;															/// 최소화/최대화 구분
 	int		m_iTab;																	/// 탭 구분
 	std::list< CChatMember >	m_Members;											/// 채팅룸 멤버 저장 컨테이너
+private:
+    LunaRmlMessenger::State m_messenger;
+    LunaRmlMessenger::Data RmlData();
+    void RmlAction(int action);
+    void SelectRoomTab(int tab);
+    void SetRoomCapacity(int capacity);
+    int m_roomCapacity=2;
 };
 #endif

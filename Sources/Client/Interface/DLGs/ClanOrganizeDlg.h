@@ -1,5 +1,7 @@
 #ifndef _CClanOrganizeDlg_
+#define _CClanOrganizeDlg_
 #include "tdialog.h"
+#include "../RmlUi/LunaRmlCreateClanLayout.h"
 
 /**
 * 클랜 창설시 사용되는 다이얼로그
@@ -16,11 +18,23 @@ public:
 	virtual ~CClanOrganizeDlg(void);
 	virtual bool Create( const char* IDD );
 	virtual void Draw();
+    virtual void Show();
+    virtual void Hide();
+    virtual void Update(POINT mouse);
+    using CTDialog::MoveWindow;
+    virtual void MoveWindow(POINT pt);
 	virtual unsigned Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
 
 private:
 	void OnLButtonDown( unsigned uiMsg, WPARAM wParam, LPARAM lParam );
 	void OrganizeClan();
+
+    LunaRmlCreateClan::State m_rml;
+    bool DrawRml();
+    void ApplyRml();
+    void RestoreRml();
+    void MoveRml(int x,int y,bool force=false);
+    unsigned ProcessRml(UINT msg,WPARAM wp,LPARAM lp);
 
 	enum{
 		IID_BTN_CONFIRM = 10,

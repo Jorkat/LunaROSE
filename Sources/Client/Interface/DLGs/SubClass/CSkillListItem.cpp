@@ -16,6 +16,10 @@
 #include "../CSkillDlg.h"
 #include "../../../GameCommon/Skill.h"
 #include "../../../Country.h"
+#include "../../CTDrawImpl.h"
+#include "../../../GameProc/UseItemDelay.h"
+#include "../../../GameProc/SkillCommandDelay.h"
+#include "../../RmlUi/LunaRmlSkillLayout.h"
 CSkillListItem::CSkillListItem(void)
 {
 	CResourceMgr* pResMgr = CResourceMgr::GetInstance();
@@ -34,6 +38,7 @@ CSkillListItem::CSkillListItem(void)
 
 	m_Slot.SetOffset( 17, 4 );
 	m_Slot.SetParent( DLG_TYPE_SKILL );
+	m_Slot.SetTooltipType(INFO_STATUS_SIMPLE);
 
 
 	m_pDragItem = new CDragItem;
@@ -85,6 +90,7 @@ void CSkillListItem::SetIcon( CIconSkill* pIcon )
 //--------------------------------------------------------------------------------
 void CSkillListItem::Update()
 {
+	m_strUseAbility.clear();
 	CIcon* pIcon = m_Slot.GetIcon();
 
 	if (pIcon != NULL)
@@ -117,6 +123,9 @@ void CSkillListItem::Update()
 
 		CSkill* pSkill =
 			pSkillIcon->GetSkill();
+
+		if (!pSkill || pSkill->GetSkillIndex() <= 0 || pSkill->GetSkillIndex() >= g_SkillList.Get_SkillCNT())
+			return;
 
 		const int iSkillNo =
 			pSkill->GetSkillIndex();
@@ -427,10 +436,11 @@ unsigned CSkillListItem::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 
 bool CSkillListItem::IsHasNextLevel( int iSkillSlotIdx )
 {
-	if( iSkillSlotIdx  < 0 ) 
+	if( !g_pAVATAR || iSkillSlotIdx < 0 || iSkillSlotIdx >= MAX_LEARNED_SKILL_CNT ) 
 		return false;
 
 	short nSkillIDX = g_pAVATAR->m_Skills.m_nSkillINDEX[iSkillSlotIdx];
+	if (nSkillIDX <= 0 || nSkillIDX + 1 >= g_SkillList.Get_SkillCNT()) return false;
 
 	///스킬레벨이 10이상이거나 필요 포인트보다 현재 포인트가 적다면 false
 	if ( SKILL_1LEV_INDEX( nSkillIDX) != SKILL_1LEV_INDEX( nSkillIDX + 1 ) ||
@@ -445,10 +455,11 @@ bool CSkillListItem::IsHasNextLevel( int iSkillSlotIdx )
 
 bool CSkillListItem::IsValidLevelUp( int iSkillSlotIdx )
 {
-	if( iSkillSlotIdx  < 0 ) 
+	if( !g_pAVATAR || iSkillSlotIdx < 0 || iSkillSlotIdx >= MAX_LEARNED_SKILL_CNT ) 
 		return false;
 
 	short nSkillIDX = g_pAVATAR->m_Skills.m_nSkillINDEX[iSkillSlotIdx];
+	if (nSkillIDX <= 0 || nSkillIDX + 1 >= g_SkillList.Get_SkillCNT()) return false;
 
 	///스킬레벨이 10이상이거나 필요 포인트보다 현재 포인트가 적다면 false
 	if ( SKILL_1LEV_INDEX( nSkillIDX) != SKILL_1LEV_INDEX( nSkillIDX + 1 ) ||
@@ -496,3 +507,167 @@ bool CSkillListItem::IsValidLevelUp( int iSkillSlotIdx )
 	return true;
 }
 
+
+bool CSkillListItem::RmlValid()
+{
+    CIconSkill* icon = GetIcon();
+    if (!g_pAVATAR || !icon) return false;
+    const int slot = icon->GetSkillSlotFromIcon();
+    if (slot < 0 || slot >= MAX_LEARNED_SKILL_CNT) return false;
+    const int skill = icon->GetSkillIndex();
+    return skill > 0 && skill < g_SkillList.Get_SkillCNT();
+}
+
+bool CSkillListItem::RmlHasNext()
+{
+    return RmlValid() && IsHasNextLevel(GetIcon()->GetSkillSlotFromIcon());
+}
+
+void CSkillListItem::RmlPlace(POINT iconPos)
+{
+    // Do not change the stored XML row or slot offsets. The native
+    // CZListBox can restore its original positions without new XML.
+    const POINT offset = m_Slot.GetOffset();
+    POINT parent = {iconPos.x-offset.x,iconPos.y-offset.y};
+    m_Slot.MoveWindow(parent);
+}
+
+std::string CSkillListItem::RmlMeta()
+{
+    std::string result;
+    if (!RmlValid()) return result;
+    const int skill = GetIcon()->GetSkillIndex();
+    const int level = SKILL_LEVEL(skill);
+    if (level > 0)
+        result = "Lv. " + std::to_string(level);
+    for (int i=0;i<SKILL_USE_PROPERTY_CNT;++i)
+    {
+        const int prop = SKILL_USE_PROPERTY(skill,i);
+        if (!prop) continue;
+        const char* name = CStringManager::GetSingleton().GetAbility(prop);
+        if (!name || !*name) continue;
+        if (!result.empty()) result += "  |  ";
+        result += name;
+        result += ": ";
+        result += std::to_string(g_pAVATAR->Skill_ToUseAbilityVALUE(skill,i));
+    }
+    return result;
+}
+
+float CSkillListItem::RmlCooldown()
+{
+    using LunaRmlSkill::CooldownRatio;
+    if (!RmlValid()) return 0.0f;
+    CSkill* skill = GetIcon()->GetSkill();
+    if (!skill) return 0.0f;
+    const int index = skill->GetSkillIndex();
+    if (CCountry::GetSingleton().IsUseItemDelayNewVersion())
+    {
+        const int group = SKILL_RELOAD_TYPE(index);
+        return group
+            ? CooldownRatio(g_UseSkillDelay.GetUseItemDelay(group),
+                g_CurSkillDelayTick.GetUseItemDelay(group))
+            : CooldownRatio(g_SoloSkillDelayTick.GetUseItemDelay(index),
+                g_SkillList.GetDelayTickCount(index));
+    }
+    const float own = CooldownRatio(float(skill->GetSkillDelayTime()),
+        float(SKILL_RELOAD_TIME(index))*200.0f);
+    CSkillCommandDelay& global = CSkillCommandDelay::GetSingleton();
+    const float shared = global.CanCastSkill() ? 0.0f :
+        CooldownRatio(float(100-global.GetSkillCommandDelayProgressRatio()),100.0f);
+    return own > shared ? own : shared;
+}
+
+void CSkillListItem::RmlDrawIcon(POINT pos)
+{
+    if (!RmlValid()) return;
+    CSkill* skill = GetIcon()->GetSkill();
+    if (!skill) return;
+    const int graphic = SKILL_ICON_NO(skill->GetSkillIndex());
+    CImageRes* res = CImageResManager::GetSingleton().GetImageRes(IMAGE_RES_SKILL_ICON);
+    if (!res || graphic < 0 || graphic >= res->GetSpriteCount()) return;
+    stTexture* texture = res->GetTexture(graphic);
+    if (!texture || !texture->m_Texture || !res->GetSprite(graphic)) return;
+
+    // Always use the actual skill atlas through the ordinary sprite path.
+    // The RML row shows cooldown separately: no legacy DrawCover or
+    // skilldelay.dds overlay (and no begin/endSprite inside the list).
+    const DWORD color = skill->IsEnable() ? D3DCOLOR_RGBA(255,255,255,255)
+        : D3DCOLOR_RGBA(128,128,128,255);
+    g_DrawImpl.Draw(pos.x,pos.y,IMAGE_RES_SKILL_ICON,graphic,color);
+}
+
+unsigned CSkillListItem::RmlProcessIcon(UINT msg,WPARAM wParam,LPARAM lParam)
+{
+    if (!RmlValid()) return 0;
+    return m_Slot.Process(msg,wParam,lParam);
+}
+
+void CSkillListItem::RmlUpdateIcon(POINT mouse)
+{
+    if (RmlValid()) m_Slot.Update(mouse);
+    else m_Slot.ResetClicked();
+}
+
+void CSkillListItem::RmlResetIcon()
+{
+    m_Slot.ResetClicked();
+}
+
+void CSkillListItem::RmlLevelUp()
+{
+    if (!RmlHasNext()) return;
+    const int slot = GetIcon()->GetSkillSlotFromIcon();
+    if (IsValidLevelUp(slot))
+        g_pNet->Send_cli_SKILL_LEVELUP_REQ((BYTE)slot);
+    else
+        g_itMGR.AppendChatMsg(m_error_msg.c_str(),IT_MGR::CHAT_TYPE_SYSTEM);
+}
+
+void CSkillListItem::RmlTooltip(POINT mouse,bool levelUp)
+{
+    if (!RmlValid()) return;
+    CInfo info;
+    CIconSkill* icon = GetIcon();
+    const int skill = icon->GetSkillIndex();
+
+    if (levelUp && RmlHasNext())
+    {
+        const int points = g_pAVATAR->Get_NeedPoint2SkillUP(icon->GetSkillSlotFromIcon());
+        info.AddString(CStr::Printf("%s: %d",STR_REQUIRE_SP,points),
+            points > g_pAVATAR->GetCur_SkillPOINT() ? g_dwRED : g_dwWHITE,
+            g_GameDATA.m_hFONT[FONT_NORMAL],DT_LEFT,false);
+        if (CCountry::GetSingleton().IsApplyNewVersion())
+        {
+            const long long zuly = static_cast<long long>(SKILL_LEVELUP_NEED_ZULY(skill+1))*100;
+            const int level = SKILL_NEED_ABILITY_VALUE(skill+1,0);
+            info.AddString(CStr::Printf("%s: %I64d",STR_REQUIRE_JULY,zuly),
+                zuly > g_pAVATAR->Get_MONEY() ? g_dwRED : g_dwWHITE,
+                g_GameDATA.m_hFONT[FONT_NORMAL],DT_LEFT,false);
+            info.AddString(CStr::Printf("%s: %d",STR_REQUIRE_LEVEL,level),
+                level > g_pAVATAR->Get_LEVEL() ? g_dwRED : g_dwWHITE,
+                g_GameDATA.m_hFONT[FONT_NORMAL],DT_LEFT,false);
+        }
+    }
+    else
+    {
+        // This is the same CInfo / tooltip-manager path as inventory.
+        // Basic-tab skills always include their descriptions; active and
+        // passive skills retain the original right-button detail mode.
+        const DWORD mode = icon->GetSkillSlotFromIcon()/MAX_LEARNED_SKILL_PER_PAGE
+            == CSkillDLG::TAB_BASIC ? INFO_STATUS_DETAIL : INFO_STATUS_SIMPLE;
+        icon->GetToolTip(info,DLG_TYPE_SKILL,mode);
+        if (info.IsEmpty())
+        {
+            const char* name = icon->GetName();
+            info.AddString(name && *name ? name : "Skill",g_dwYELLOW,
+                g_GameDATA.m_hFONT[FONT_NORMAL_BOLD],DT_LEFT,false);
+        }
+    }
+    if (!info.IsEmpty())
+    {
+        mouse.x += 20;
+        info.SetPosition(mouse);
+        CToolTipMgr::GetInstance().RegistInfo(info);
+    }
+}

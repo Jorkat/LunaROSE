@@ -9,6 +9,15 @@
 #include "../CInfo.h"
 #include "../CToolTipMgr.h"
 #include "../interfacetype.h"
+#include "../IO_ImageRes.h"
+#include "../CTDrawImpl.h"
+#include "../../Network/CNetwork.h"
+#include "../../CApplication.h"
+#include "../../Country.h"
+#include "../../GameCommon/StringManager.h"
+#include "../RmlUi/LunaRmlSkillTree.h"
+#include "../../../Common/LunaSkillTreeLearn.h"
+#include "TCommand.h"
 
 void node_baseskill::clear()
 {
@@ -30,7 +39,7 @@ void startElement(void *userData, const char *name, const char **atts)
 
 	if( p->depth == 1 )///base skill
 	{
-		node_baseskill node_base;
+		node_baseskill node_base={};
 		node_base.m_index   = 0;
 		node_base.m_texture = 0;
 		node_base.m_icon    = 0;
@@ -70,7 +79,7 @@ void startElement(void *userData, const char *name, const char **atts)
 	}
 	else if( p->depth > 1 && !(p->base_skills.empty()) )
 	{
-		node_skill node;
+		node_skill node={};
 
 		node.m_index       = 0;
 		node.m_offset_x    = 0;
@@ -123,15 +132,29 @@ CSkillTreeDlg::CSkillTreeDlg(void)
 
 CSkillTreeDlg::~CSkillTreeDlg(void)
 {
+    m_userdata.clear();
 }
 
 void CSkillTreeDlg::Show()
 {
-	CTDialog::Show();
+    CTDialog::Show();
+    m_userdata.clear();
+    m_legacyLoaded=false;
+    m_family=-1;
+    m_tab=0; m_selected=0; m_scroll=0;
+    m_detailReset=true;
+    RmlRefreshFamily();
+}
+
+void CSkillTreeDlg::LoadLegacy()
+{
+    if (m_legacyLoaded || !g_pAVATAR) return;
+    m_legacyLoaded=true;
 
 	char buf[MAX_PATH];
 	XML_Parser parser = XML_ParserCreate(NULL);
 	int done;
+    if (!parser) return;
 
 
 	XML_SetUserData(parser, &m_userdata);
@@ -164,9 +187,7 @@ void CSkillTreeDlg::Show()
 	default:
 		break;
 	}
-	assert( pFile );
-	if( pFile == NULL )
-		return ;
+	if (!pFile) { XML_ParserFree(parser); return; }
 
 	do 
 	{
@@ -174,8 +195,7 @@ void CSkillTreeDlg::Show()
 		done = len < sizeof(buf);
 		if (!XML_Parse(parser, buf, len, done)) 
 		{
-			assert( 0 && "XML parse error" );
-			return ;
+			XML_ParserFree(parser); fclose(pFile); m_userdata.clear(); return;
 		}
 	} while (!done);
 
@@ -191,6 +211,8 @@ void CSkillTreeDlg::Show()
 
 void CSkillTreeDlg::Hide()
 {
+    RmlRestore();
+    m_legacyLoaded=false;
 	CTDialog::Hide();
 	///clear skill icons
 	m_userdata.clear();
@@ -200,13 +222,14 @@ void CSkillTreeDlg::Hide()
 void CSkillTreeDlg::Draw()
 {
 	if( !IsVision() ) return;
+    if (RmlDraw()) return;
+    LoadLegacy();
 	CTDialog::Draw();
 	if( !m_userdata.base_skills.empty() )
 	{
 		std::list< node_baseskill >::iterator iter_base = m_userdata.base_skills.begin();
 
-		assert( iter_base->m_texture );
-		assert( iter_base->m_icon );
+		if (!iter_base->m_texture || !iter_base->m_icon) return;
 
 		D3DXMATRIX mat;	
 		D3DXMatrixTranslation( &mat, (float)m_sPosition.x + 20, (float)m_sPosition.y + 75, 0 );
@@ -220,23 +243,21 @@ void CSkillTreeDlg::Draw()
 
 		for( iter_base = m_userdata.base_skills.begin(); iter_base != m_userdata.base_skills.end(); ++iter_base )
 		{
-			assert( iter_base->m_icon );
-			iter_base->m_icon->Draw();
+			if (iter_base->m_icon) iter_base->m_icon->Draw();
 		}
 
 		iter_base = m_userdata.base_skills.begin();
 		std::list<node_skill>::iterator iter_children;
 		for( iter_children = iter_base->m_children.begin(); iter_children != iter_base->m_children.end(); ++iter_children )
 		{
-			assert( iter_children->m_icon );
-			iter_children->m_icon->Draw();
+			if (iter_children->m_icon) iter_children->m_icon->Draw();
 		}
 	}
 }
 
 CIconSkill* CSkillTreeDlg::MakeIcon( int skillindex, int level, int level_limit )
 {
-	if( !g_pAVATAR ) return NULL;
+	if( !g_pAVATAR || !LunaSkillTreeLearn::Valid(skillindex+level-1)) return NULL;
 	if( CSkillSlot* pSlot = g_pAVATAR->GetSkillSlot() )
 	{
 		CSkill* pSkill = pSlot->GetSkillByBaseSkillIDX( skillindex );
@@ -281,6 +302,12 @@ void CSkillTreeDlg::MoveWindow( POINT pt )
 unsigned CSkillTreeDlg::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 {
 	if( !IsVision() ) return 0;
+    if (m_rmlActive)
+    {
+        if (LunaRmlDx9::IsReady() && LunaRmlSkillTree::Fits(::getScreenWidth(),::getScreenHeight()))
+            return RmlProcess(uiMsg,wParam,lParam);
+        RmlRestore();
+    }
 	if( unsigned uiProcID = CTDialog::Process( uiMsg, wParam ,lParam ) )
 	{
 		switch( uiMsg )
@@ -303,8 +330,7 @@ unsigned CSkillTreeDlg::Process( unsigned uiMsg, WPARAM wParam, LPARAM lParam )
 				std::list< node_baseskill >::iterator iter_base, iter_begin ;
 				for( iter_base = m_userdata.base_skills.begin(); iter_base != m_userdata.base_skills.end(); ++iter_base )
 				{
-					assert( iter_base->m_icon );
-					if( iter_base->m_icon->IsInside( pt ) )
+					if( iter_base->m_icon && iter_base->m_icon->IsInside( pt ) )
 					{
 						iter_begin = m_userdata.base_skills.begin();
 						int offset_x = iter_base->m_offset_x;
@@ -352,8 +378,7 @@ void CSkillTreeDlg::Update( POINT ptMouse )
 
 	for( iter_base = m_userdata.base_skills.begin();iter_base != m_userdata.base_skills.end(); ++iter_base )
 	{
-		assert( iter_base->m_icon );
-		if( iter_base->m_icon->IsInside( ptMouse ) )
+		if( iter_base->m_icon && iter_base->m_icon->IsInside( ptMouse ) )
 		{
 			iter_base->m_icon->GetToolTip( ToolTip ,DLG_TYPE_SKILLTREE, INFO_STATUS_DETAIL );
 			ptMouse.x += 20;
@@ -373,8 +398,7 @@ void CSkillTreeDlg::Update( POINT ptMouse )
 		std::list<node_skill>::iterator iter_children;
 		for( iter_children = iter_base->m_children.begin(); iter_children != iter_base->m_children.end(); ++iter_children )
 		{
-			assert( iter_children->m_icon );
-			if( iter_children->m_icon->IsInside( ptMouse ) )
+			if( iter_children->m_icon && iter_children->m_icon->IsInside( ptMouse ) )
 			{
 				iter_children->m_icon->GetToolTip( ToolTip, DLG_TYPE_SKILLTREE, INFO_STATUS_DETAIL );
 				ptMouse.x += 20;
@@ -391,6 +415,7 @@ void CSkillTreeDlg::Update( POINT ptMouse )
 
 void CSkillTreeDlg::Update( CObservable* pObservable, CTObject* pObj )
 {
+	if (!m_legacyLoaded) return;
 	assert( pObservable );
 	assert( pObj );
 
@@ -561,4 +586,477 @@ void CSkillTreeDlg::RemoveSkill( int skillslotindex )
 			}
 		}
 	}
+}
+
+// ==========================================================================
+// LunaROSE RmlUi skill tree. LIST_SKILL / LIST_CLASS are authoritative.
+// The old XML tree is retained only as a renderer fallback.
+// ==========================================================================
+namespace
+{
+    using namespace LunaRmlSkillTree;
+    using namespace LunaSkillTreeLearn;
+    enum TreeHit { None=0, Drag=1, Exit=2, Prev=3, More=4, Buy=5, Tab0=10, Node0=100 };
+
+    int Learned(int base,int* slot=nullptr)
+    {
+        if(slot) *slot=-1;
+        if(!g_pAVATAR || !Valid(base)) return 0;
+        for(int i=0;i<MAX_LEARNED_SKILL_CNT;++i)
+        {
+            const int id=g_pAVATAR->m_Skills.m_nSkillINDEX[i];
+            if(Valid(id) && SKILL_1LEV_INDEX(id)==base)
+            { if(slot) *slot=i; return id; }
+        }
+        return 0;
+    }
+    int Next(int current)
+    {
+        if(!Valid(current)) return 0;
+        const int base=SKILL_1LEV_INDEX(current), level=SKILL_LEVEL(current)+1;
+        if(Valid(current+1) && SKILL_1LEV_INDEX(current+1)==base && SKILL_LEVEL(current+1)==level)
+            return current+1;
+        for(int i=1;i<g_SkillList.Get_SkillCNT() && i<=32767;++i)
+            if(SKILL_1LEV_INDEX(i)==base && SKILL_LEVEL(i)==level) return i;
+        return 0;
+    }
+    std::string Name(int id)
+    {
+        if(!Valid(id)) return "Unknown skill";
+        auto name=Escape(SKILL_NAME(id));
+        return name.empty()?"Skill "+Num(id):name;
+    }
+    struct Purchase
+    {
+        int base=0,current=0,target=0,slot=-1,points=0;
+        long long zuly=0;
+        bool enabled=false;
+        const char* status="Select a skill";
+    };
+    Purchase Check(int base)
+    {
+        Purchase p;
+        p.base=base;
+        if(!g_pAVATAR || !Base(base)) return p;
+        p.current=Learned(base,&p.slot);
+        p.target=p.current?Next(p.current):base;
+        if(!p.target) { p.status="Maximum level"; return p; }
+        p.points=SKILL_NEED_LEVELUPPOINT(p.target);
+        if(p.current && CCountry::GetSingleton().IsApplyNewVersion())
+            p.zuly=static_cast<long long>(SKILL_LEVELUP_NEED_ZULY(p.target))*100;
+        if(!SafeRequirements(p.target)||p.points<0||p.zuly<0)
+        { p.status="Invalid skill data"; return p; }
+        if(g_pAVATAR->Get_HP()<=0) { p.status="Unavailable while defeated"; return p; }
+        if(!p.current && !Purchasable(base))
+        { p.status="Learn using the original method"; return p; }
+        if(p.current && (p.slot<0 || p.slot>=MAX_LEARNED_SKILL_CNT ||
+            SKILL_TAB_TYPE(p.target)!=SKILL_TAB_TYPE(p.current)))
+        { p.status="Invalid skill slot"; return p; }
+        if(!p.current && g_pAVATAR->Skill_FindEmptySlot(static_cast<short>(base))<0)
+        { p.status="No free skill slots"; return p; }
+        if((!p.current && !Job(base,g_pAVATAR->Get_JOB())) ||
+            !g_pAVATAR->Skill_CheckJOB(static_cast<short>(p.target)))
+        { p.status="Required class or union not met"; return p; }
+        if(!g_pAVATAR->Skill_CheckLearnedSKILL(static_cast<short>(p.target)))
+        { p.status="Learn the prerequisite skills first"; return p; }
+        if(!g_pAVATAR->Skill_CheckNeedABILITY(static_cast<short>(p.target)))
+        { p.status="Requirements not met"; return p; }
+        if(p.points>g_pAVATAR->GetCur_SkillPOINT())
+        { p.status="Not enough skill points"; return p; }
+        if(p.zuly>g_pAVATAR->Get_MONEY())
+        { p.status="Not enough Zuly"; return p; }
+        const bool ok=p.current?
+            g_pAVATAR->Skill_LevelUpCondition(static_cast<short>(p.current),static_cast<short>(p.target))==RESULT_SKILL_LEVELUP_SUCCESS:
+            g_pAVATAR->Skill_LearnCondition(static_cast<short>(p.target))==RESULT_SKILL_LEARN_SUCCESS;
+        p.enabled=ok;
+        p.status=ok?(p.current?"Ready to upgrade":"Ready to learn"):"Requirements not met";
+        return p;
+    }
+    std::string DetailMarkup(const Purchase& p,bool pending)
+    {
+        if(!p.base) return "<div class=\"detail-info\">Select a skill to see its requirements and learn or upgrade it.</div>";
+        std::string r="<div class=\"detail-title\">"+Name(p.base)+"</div>";
+        r+="<div>Level: "+Num(p.current?SKILL_LEVEL(p.current):0);
+        if(p.target) r+=" &gt; "+Num(SKILL_LEVEL(p.target));
+        r+="</div><div class=\"detail-section\">";
+        r+=SKILL_TAB_TYPE(p.base)==1?"Active skill":"Passive skill";
+        r+="</div>";
+        const int show=p.target?p.target:(p.current?p.current:p.base);
+        if(!Valid(show)) return r;
+        if(p.target)
+        {
+            r+="<div>Skill points: <span class=\"";
+            r+=p.points<=g_pAVATAR->GetCur_SkillPOINT()?"detail-good":"detail-bad";
+            r+="\">"+Num(p.points)+"</span></div>";
+            if(p.zuly>0)
+                r+="<div>Zuly: "+std::to_string(p.zuly)+"</div>";
+        }
+        r+="<div class=\"detail-section\">Requirements</div>";
+        if(ClassSet(show))
+        {
+            r+="<div>"+Escape(CLASS_NAME(SKILL_AVAILBLE_CLASS_SET(show)))+"</div>";
+        }
+        for(int i=0;i<SKILL_NEED_ABILITY_TYPE_CNT;++i)
+        {
+            const int a=SKILL_NEED_ABILITY_TYPE(show,i);
+            if(a<=0||a>=AT_MAX) continue;
+            const int value=SKILL_NEED_ABILITY_VALUE(show,i);
+            const bool met=g_pAVATAR->Skill_GetAbilityValue(static_cast<short>(a))>=value;
+            r+="<div class=\""+std::string(met?"detail-good":"detail-bad")+"\">"+
+                Escape(CStringManager::GetSingleton().GetAbility(a))+": "+Num(value)+"</div>";
+        }
+        for(int i=0;i<SKILL_NEED_SKILL_CNT;++i)
+        {
+            const int id=SKILL_NEED_SKILL_INDEX(show,i);
+            if(!Valid(id)) continue;
+            const int base=SKILL_1LEV_INDEX(id), need=SKILL_NEDD_SKILL_LEVEL(show,i);
+            const int got=Learned(base);
+            const bool met=got && SKILL_LEVEL(got)>=need;
+            r+="<div class=\""+std::string(met?"detail-good":"detail-bad")+"\">"+
+                Name(base)+" Lv. "+Num(need)+"</div>";
+        }
+        r+="<div class=\"detail-section\">Description</div><div>"+
+            Escape(SKILL_DESC(show))+"</div>";
+        r+="<div class=\"detail-section\">Status</div><div class=\""+
+            std::string(p.enabled?"detail-good":"detail-info")+"\">"+
+            (pending?"Waiting for server...":p.status)+"</div>";
+        return r;
+    }
+    bool TooltipSafe(int id)
+    {
+        if(!SafeRequirements(id)) return false;
+        for(int i=0;i<SKILL_NEED_SKILL_CNT;++i)
+        {
+            const int req=SKILL_NEED_SKILL_INDEX(id,i);
+            if(!req) continue;
+            const int need=SKILL_NEDD_SKILL_LEVEL(id,i);
+            const int index=req+need-1;
+            if(need<=0 || !Valid(index) || SKILL_1LEV_INDEX(index)!=SKILL_1LEV_INDEX(req)) return false;
+        }
+        return true;
+    }
+    void DrawIcon(int id,POINT pos,bool learned)
+    {
+        if(!Valid(id)) return;
+        const int graphic=SKILL_ICON_NO(id);
+        CImageRes* res=CImageResManager::GetSingleton().GetImageRes(IMAGE_RES_SKILL_ICON);
+        if(!res||graphic<0||graphic>=res->GetSpriteCount()) return;
+        stTexture* texture=res->GetTexture(graphic);
+        if(!texture||!texture->m_Texture||!res->GetSprite(graphic)) return;
+        g_DrawImpl.Draw(pos.x,pos.y,IMAGE_RES_SKILL_ICON,graphic,
+            learned?D3DCOLOR_RGBA(255,255,255,255):D3DCOLOR_RGBA(128,128,128,255));
+    }
+}
+
+void CSkillTreeDlg::RmlBuild()
+{
+    using namespace LunaRmlSkillTree;
+    using namespace LunaSkillTreeLearn;
+    m_nodes.clear();
+    if(g_pAVATAR)
+    {
+        for(int id=1;id<g_SkillList.Get_SkillCNT() && id<=32767;++id)
+        {
+            if(!Base(id) || (m_tab && SKILL_TAB_TYPE(id)!=m_tab)) continue;
+            // Keep the Dealer's missing Jewel Item Craft visible even if an
+            // older data set has an incorrect/missing class collection.
+            const char* raw=SKILL_NAME(id);
+            const bool jewel=m_family==4 && raw && _stricmp(raw,"Jewel Item Craft")==0;
+            if(!Family(id,m_family) && !jewel) continue;
+            Node n; n.base=id;
+            for(int i=0;i<SKILL_NEED_SKILL_CNT;++i)
+            {
+                const int need=SKILL_NEED_SKILL_INDEX(id,i);
+                if(Valid(need))
+                {
+                    const int base=SKILL_1LEV_INDEX(need);
+                    if(Valid(base) && base!=id &&
+                        std::find(n.parents.begin(),n.parents.end(),base)==n.parents.end())
+                        n.parents.push_back(base);
+                }
+            }
+            m_nodes.push_back(n);
+        }
+    }
+    m_rows=Layout(m_nodes);
+    const int selected=Index(m_nodes,m_selected);
+    if(selected<0) m_selected=m_nodes.empty()?0:m_nodes.front().base;
+    const int index=Index(m_nodes,m_selected);
+    m_scroll=index>=0?Clamp(m_nodes[index].row,0,Last(m_rows)):0;
+    m_detailReset=true;
+    m_hover=m_pressed=None;
+}
+
+void CSkillTreeDlg::RmlRefreshFamily()
+{
+    const int f=g_pAVATAR?g_pAVATAR->Get_JOB()/100:0;
+    if(f==m_family) return;
+    m_family=f; m_tab=0; m_selected=0; m_pendingBase=m_pendingTarget=0;
+    RmlBuild();
+}
+
+void CSkillTreeDlg::RmlMove(int x,int y)
+{
+    using namespace LunaRmlSkillTree;
+    const POINT offset=GetOffset();
+    POINT parent={Clamp(x,0,::getScreenWidth()>Width?::getScreenWidth()-Width:0)-offset.x,
+        Clamp(y,0,::getScreenHeight()>Height?::getScreenHeight()-Height:0)-offset.y};
+    CTDialog::MoveWindow(parent);
+}
+
+bool CSkillTreeDlg::RmlApply()
+{
+    using namespace LunaRmlSkillTree;
+    if(!m_rmlActive)
+    {
+        m_oldWidth=GetWidth(); m_oldHeight=GetHeight();
+        SetWidth(Width); SetHeight(Height); m_rmlActive=true;
+        m_pressed=m_hover=None; m_wheel=0;
+    }
+    const POINT pos=GetPosition();
+    if(pos.x<0||pos.y<0||pos.x+Width>::getScreenWidth()||pos.y+Height>::getScreenHeight())
+        RmlMove(pos.x,pos.y);
+    RmlRefreshFamily();
+    return true;
+}
+
+void CSkillTreeDlg::RmlRestore()
+{
+    if(!m_rmlActive) return;
+    const POINT pos=GetPosition(), offset=GetOffset();
+    SetWidth(m_oldWidth); SetHeight(m_oldHeight);
+    POINT parent={pos.x-offset.x,pos.y-offset.y}; MoveWindow(parent);
+    m_rmlActive=false; m_pressed=m_hover=None;
+}
+
+void CSkillTreeDlg::RmlScrollTo(int value)
+{
+    using namespace LunaRmlSkillTree;
+    m_scroll=Clamp(value,0,Last(m_rows));
+    m_pressed=m_hover=None;
+}
+
+int CSkillTreeDlg::RmlHit(POINT mouse)
+{
+    using namespace LunaRmlSkillTree;
+    const POINT pos=GetPosition();
+    const int x=mouse.x-pos.x,y=mouse.y-pos.y;
+    if(Inside(Close,x,y)) return Exit;
+    if(Inside(Header,x,y)) return Drag;
+    if(Inside(Up,x,y)) return Prev;
+    if(Inside(Down,x,y)) return More;
+    if(Inside(Action,x,y)) return Buy;
+    for(int t=0;t<3;++t) if(Inside(Tab(t),x,y)) return Tab0+t;
+    for(int i=0;i<(int)m_nodes.size();++i)
+        if(Visible(m_nodes[i],m_scroll) && Inside(Card(m_nodes[i].row,m_nodes[i].col,m_scroll),x,y))
+            return Node0+i;
+    return None;
+}
+
+bool CSkillTreeDlg::RmlDraw()
+{
+    using namespace LunaRmlSkillTree;
+    using namespace LunaSkillTreeLearn;
+    View view;
+    const int sw=::getScreenWidth(),sh=::getScreenHeight();
+    if(!g_pAVATAR || !LunaRmlSkillTree::Ensure(sw,sh,view) || !RmlApply())
+    { RmlRestore(); return false; }
+    if(m_pendingBase && (Learned(m_pendingBase)==m_pendingTarget || GetTickCount()-m_pendingAt>=3000))
+        m_pendingBase=m_pendingTarget=0;
+
+    const POINT pos=GetPosition();
+    Px(view.Get("panel"),"left",pos.x); Px(view.Get("panel"),"top",pos.y);
+    Button(view.Get("close"),Close,Exit,m_hover,m_pressed);
+    const char* tabs[]={"all","active","passive"};
+    for(int t=0;t<3;++t) Button(view.Get(tabs[t]),Tab(t),Tab0+t,m_hover,m_pressed,m_tab==t);
+    const char* names[]={"Visitor","Soldier","Muse","Hawker","Dealer"};
+    Text(view.Get("family"),m_family>=0&&m_family<=4?names[m_family]:"Unknown");
+    Text(view.Get("sp"),"Skill points: "+Num(g_pAVATAR->GetCur_SkillPOINT()));
+    Button(view.Get("up"),Up,Prev,m_hover,m_pressed,false,m_scroll>0);
+    Button(view.Get("down"),Down,More,m_hover,m_pressed,false,m_scroll<Last(m_rows));
+    Text(view.Get("page"),m_rows?
+        "Rows "+Num(m_scroll+1)+"-"+Num(Clamp(m_scroll+Rows,0,m_rows))+" of "+Num(m_rows):"No skills");
+    LunaRmlSkill::Show(view.Get("empty"),m_nodes.empty());
+
+    std::string graph;
+    // Draw only full visible cards and their actual prerequisite connectors.
+    for(const auto& n:m_nodes) if(Visible(n,m_scroll))
+        for(int parent:n.parents)
+        {
+            const int i=Index(m_nodes,parent);
+            if(i<0||!Visible(m_nodes[i],m_scroll)||m_nodes[i].row>=n.row) continue;
+            const Rect a=Card(m_nodes[i].row,m_nodes[i].col,m_scroll),b=Card(n.row,n.col,m_scroll);
+            const int ax=a.x+a.w/2,bx=b.x+b.w/2,mid=a.y+a.h+9;
+            int requirement=1;
+            for(int k=0;k<SKILL_NEED_SKILL_CNT;++k)
+            {
+                const int req=SKILL_NEED_SKILL_INDEX(n.base,k);
+                if(Valid(req)&&SKILL_1LEV_INDEX(req)==parent)
+                    requirement=SKILL_NEDD_SKILL_LEVEL(n.base,k);
+            }
+            const int learned=Learned(parent);
+            const bool met=learned&&SKILL_LEVEL(learned)>=requirement;
+            Line(graph,ax,a.y+a.h,ax,mid,met);
+            Line(graph,ax,mid,bx,mid,met);
+            Line(graph,bx,mid,bx,b.y,met);
+        }
+    for(int i=0;i<(int)m_nodes.size();++i)
+    {
+        const Node& n=m_nodes[i]; if(!Visible(n,m_scroll)) continue;
+        const Rect b=Card(n.row,n.col,m_scroll);
+        const int learned=Learned(n.base);
+        graph+="<div class=\"tree-node";
+        graph+=learned?" is-learned":" is-locked";
+        if(n.base==m_selected) graph+=" is-selected";
+        if(m_hover==Node0+i) graph+=" is-hover";
+        graph+="\" style=\""+Position(b.x,b.y,b.w-2,b.h-2)+"\">";
+        graph+="<div class=\"tree-icon\"></div><div class=\"tree-name\">"+Name(n.base)+
+            "</div><div class=\"tree-state\">"+(learned?"Lv. "+Num(SKILL_LEVEL(learned)):"Not learned")+"</div></div>";
+    }
+    Text(view.Get("graph"),graph);
+    const Purchase p=Check(m_selected);
+    const bool pending=m_pendingBase!=0;
+    Text(view.Get("detail_body"),DetailMarkup(p,pending));
+    if(m_detailReset) { view.Get("detail")->SetScrollTop(0); m_detailReset=false; }
+    Text(view.Get("action"),pending?"Waiting...":!p.base?"Learn":!p.target?"Max level":p.current?"Upgrade":"Learn");
+    Button(view.Get("action"),Action,Buy,m_hover,m_pressed,true,p.enabled&&!pending);
+    if(!::flushSprite() || !LunaRmlDx9::RenderContext(view.context,sw,sh))
+    { RmlRestore(); return false; }
+    for(const auto& n:m_nodes) if(Visible(n,m_scroll))
+    {
+        const Rect b=Card(n.row,n.col,m_scroll);
+        const int learned=Learned(n.base);
+        DrawIcon(learned?learned:n.base,{pos.x+b.x+5,pos.y+b.y+6},learned!=0);
+    }
+    return true;
+}
+
+void CSkillTreeDlg::RmlBuy()
+{
+    if(m_pendingBase && GetTickCount()-m_pendingAt<3000) return;
+    const Purchase p=Check(m_selected);
+    if(!p.enabled || !g_pNet) return;
+    m_pendingBase=p.base; m_pendingTarget=p.target; m_pendingAt=GetTickCount();
+    if(p.current) g_pNet->Send_cli_SKILL_LEVELUP_REQ(static_cast<BYTE>(p.slot),static_cast<short>(p.target));
+    else g_pNet->Send_cli_SKILL_LEARN_REQ(static_cast<short>(p.target));
+}
+
+unsigned CSkillTreeDlg::RmlProcess(UINT msg,WPARAM wParam,LPARAM lParam)
+{
+    using namespace LunaRmlSkillTree;
+    switch(msg)
+    {
+    case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
+    case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK:
+    case WM_MBUTTONDOWN: case WM_MBUTTONUP: case WM_MBUTTONDBLCLK: case WM_MOUSEWHEEL: break;
+    default: return 0;
+    }
+    POINT mouse={static_cast<short>(LOWORD(lParam)),static_cast<short>(HIWORD(lParam))};
+    if(msg==WM_MOUSEWHEEL && (!g_pCApp || !ScreenToClient(g_pCApp->GetHWND(),&mouse))) return 0;
+    const bool inside=IsInside(mouse.x,mouse.y),captured=m_pressed==Drag;
+    if(!inside&&!captured)
+    { if(msg==WM_LBUTTONUP) m_pressed=None; return 0; }
+    const POINT pos=GetPosition();
+    const int hit=inside?RmlHit(mouse):None;
+    m_hover=hit;
+    if(msg==WM_MOUSEWHEEL)
+    {
+        const int delta=static_cast<short>(HIWORD(wParam));
+        if(Inside(Detail,mouse.x-pos.x,mouse.y-pos.y))
+        {
+            View v;
+            if(LunaRmlSkillTree::Ensure(::getScreenWidth(),::getScreenHeight(),v))
+            {
+                auto* d=v.Get("detail");
+                d->SetScrollTop((std::max)(0.0f,(std::min)(d->GetScrollHeight()-d->GetClientHeight(),d->GetScrollTop()-delta*0.5f)));
+            }
+        }
+        else
+        {
+            m_wheel+=delta; const int steps=m_wheel/WHEEL_DELTA; m_wheel%=WHEEL_DELTA;
+            if(steps) RmlScrollTo(m_scroll-steps);
+        }
+    }
+    else if(msg==WM_LBUTTONDOWN)
+    {
+        m_pressed=hit;
+        if(hit==Drag) m_dragOffset={mouse.x-pos.x,mouse.y-pos.y};
+    }
+    else if(msg==WM_MOUSEMOVE && captured)
+        RmlMove(mouse.x-m_dragOffset.x,mouse.y-m_dragOffset.y);
+    else if(msg==WM_LBUTTONUP)
+    {
+        const int pressed=m_pressed; m_pressed=None;
+        if(hit==pressed)
+        {
+            if(hit==Exit) Hide();
+            else if(hit==Prev) RmlScrollTo(m_scroll-1);
+            else if(hit==More) RmlScrollTo(m_scroll+1);
+            else if(hit==Buy) RmlBuy();
+            else if(hit>=Tab0 && hit<Tab0+3)
+            { m_tab=hit-Tab0; RmlBuild(); }
+            else if(hit>=Node0 && hit-Node0<(int)m_nodes.size())
+            { m_selected=m_nodes[hit-Node0].base; m_detailReset=true; }
+        }
+    }
+    return msg;
+}
+
+void CSkillTreeDlg::RmlUpdate(POINT mouse)
+{
+    const bool active=g_pCApp && g_pCApp->IsActive();
+    if(!active||!(GetAsyncKeyState(VK_LBUTTON)&0x8000)) m_pressed=None;
+    if(active&&m_pressed==Drag) RmlMove(mouse.x-m_dragOffset.x,mouse.y-m_dragOffset.y);
+    const auto* top=CTDialog::GetProcessMouseOverDialog();
+    m_hover=None;
+    if(active&&IsInside(mouse.x,mouse.y)&&(!top||top==this))
+    {
+        CTDialog::SetProcessMouseOverDialog(this); CWinCtrl::SetProcessMouseOver(true);
+        m_hover=RmlHit(mouse);
+        if(m_hover>=Node0 && m_hover-Node0<(int)m_nodes.size())
+        {
+            using namespace LunaRmlSkillTree;
+            const Node& n=m_nodes[m_hover-Node0];
+            const Rect b=Card(n.row,n.col,m_scroll);
+            const POINT pos=GetPosition();
+            const int id=Learned(n.base);
+            const int skill=id?id:n.base;
+            if(Inside({b.x+4,b.y+5,42,42},mouse.x-pos.x,mouse.y-pos.y) &&
+                TooltipSafe(skill))
+            {
+                const int next=Next(skill);
+                if(!next || TooltipSafe(next))
+                {
+                    CIconSkillDummy icon(skill);
+                    CInfo tip;
+                    icon.GetToolTip(tip,DLG_TYPE_SKILLTREE,INFO_STATUS_DETAIL);
+                    mouse.x+=20; tip.SetPosition(mouse);
+                    if(!tip.IsEmpty()) CToolTipMgr::GetInstance().RegistInfo(tip);
+                }
+            }
+        }
+    }
+    if(CTCommand* command=GetTCommand())
+    {
+        if(command->Exec(this)) delete command;
+        else if(command->IsWaitExecSucceed()) Push_Front_Cmd(command);
+        else Push_Back_Cmd(command);
+    }
+}
+
+
+// The legacy network header already declares this method, but its original
+// implementation was removed. Keep it here to avoid replacing SendPACKET.cpp
+// (which may contain other LunaROSE customizations).
+void CSendPACKET::Send_cli_SKILL_LEARN_REQ(short nSkillIDX)
+{
+#ifndef __VIRTUAL_SERVER
+    if(!g_pAVATAR || !LunaSkillTreeLearn::Purchasable(nSkillIDX) ||
+        !LunaSkillTreeLearn::Job(nSkillIDX,g_pAVATAR->Get_JOB())) return;
+    m_pSendPacket->m_HEADER.m_wType=LunaSkillTreeLearn::Request;
+    m_pSendPacket->m_HEADER.m_nSize=sizeof(cli_SKILL_LEVELUP_REQ);
+    m_pSendPacket->m_cli_SKILL_LEVELUP_REQ.m_btSkillSLOT=LunaSkillTreeLearn::Marker;
+    m_pSendPacket->m_cli_SKILL_LEVELUP_REQ.m_nNextLevelSkillIDX=nSkillIDX;
+    Send_PACKET(m_pSendPacket);
+#endif
 }

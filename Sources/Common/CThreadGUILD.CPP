@@ -15,6 +15,9 @@
 #include "CThreadGUILD.h"
 #include "classLOG.h"
 #include "IO_Skill.h"
+#include "LunaClanPermissionsServer.h"
+#include "LunaClanContributionServer.h"
+#include "LunaClanMissionProtocol.h"
 
 
 const int CClan::s_iUserLimit[MAX_CLAN_LEVEL+1] = { 15, 15, 20, 25, 30, 36, 43, 50 };
@@ -539,6 +542,9 @@ bool CClan::Adjust_MEMBER( t_HASHKEY HashCommander, char *szCharName, int iAdjCo
 						CWS_Client *pUSER = g_pUserLIST->Find_CHAR( szCharName );
 						if ( pUSER ) {
 							pUSER->SetClanPOS( pNode->m_VALUE.m_iPosition );
+#ifdef __SHO_WS
+                            g_pListSERVER->Send_zws_SET_USER_CLAN(pUSER);
+#endif
 							BYTE btPos = (BYTE)pNode->m_VALUE.m_iPosition;
 							pUSER->Send_wsv_CLAN_COMMAND( RESULT_CLAN_POSITION, strlen(szMaster)+1, (BYTE*)szMaster, sizeof(BYTE), &btPos, NULL );
 						}
@@ -618,6 +624,7 @@ struct tag_MY_CLAN : public tag_CLAN_ID {
 					pUSER->SetClanMARK ( sInfo.m_dwClanMARK	 );
 					pUSER->SetClanRATE ( sInfo.m_iClanRATE	 );
 					pUSER->SetClanSCORE( sInfo.m_iClanSCORE	 );
+                    pUSER->SetClanCONTRIBUTE(pNODE->m_VALUE.m_iContribute);
 					::CopyMemory( pUSER->m_CLAN.m_ClanBIN.m_pDATA, this->m_ClanBIN.m_pDATA, sizeof( tagClanBIN ) );
 
 					this->Send_SetCLAN ( RESULT_CLAN_MY_DATA, pUSER );
@@ -986,6 +993,12 @@ bool CThreadGUILD::Add_ClanCMD (BYTE btCMD, int iSocketIDX, t_PACKET *pPacket, c
 
 	pNewNODE->m_VALUE.m_btCMD = btCMD;
 	pNewNODE->m_VALUE.m_iSocketIDX	= iSocketIDX;
+    if ((btCMD==LunaClanPermissions::QueryCommand||btCMD==LunaClanPermissions::SetCommand)&&pPacket)
+    {
+        CWS_Client* actor=(CWS_Client*)g_pUserLIST->GetSOCKET(iSocketIDX);
+        if(!actor){delete pNewNODE;return false;}
+        szCharName=actor->Get_NAME();
+    }
 	if ( pPacket ) {
 		// 2005.05.10 패킷 구조가 틀린것이 있는데... pPacket->m_cli_CLAN_COMMAND.m_btCMD ??????
 		switch( btCMD ) {
@@ -1029,10 +1042,50 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 {
 	short nOffset = sizeof( cli_CLAN_COMMAND );
 	switch( pGuildCMD->m_btCMD ) {
+        case LunaClanPermissions::QueryCommand:
+        case LunaClanPermissions::SetCommand:
+        {
+            namespace P=LunaClanPermissions;
+            namespace PS=LunaClanPermissionServer;
+            auto* packet=pGuildCMD->m_pPacket;
+            auto* actor=(CWS_Client*)g_pUserLIST->GetSOCKET(pGuildCMD->m_iSocketIDX);
+            if(!packet||packet->m_HEADER.m_wType!=CLI_CLAN_COMMAND||!actor||!actor->GetClanID()||
+                !pGuildCMD->m_CharNAME.Get()||strcmpi(pGuildCMD->m_CharNAME.Get(),actor->Get_NAME()))return true;
+            short offset=sizeof(cli_CLAN_COMMAND);
+            char* args=Packet_GetStringPtr(packet,offset);
+            unsigned clanId=0,rank=0,action=0,enable=0;char extra=0;
+            const bool set=pGuildCMD->m_btCMD==P::SetCommand;
+            const int parsed=args?(set?sscanf(args,"%u %u %u %u %c",&clanId,&rank,&action,&enable,&extra):
+                                      sscanf(args,"%u %c",&clanId,&extra)):0;
+            if(parsed!=(set?4:1)||clanId!=actor->GetClanID()||clanId>2147483647u||!actor->m_dwDBID)return true;
+            unsigned char status=P::Loaded;
+            if(set)
+            {
+                status=P::Denied;
+                if(rank>=P::FirstRank&&rank<=P::LastRank&&action<P::Count&&enable<=1)
+                {
+                    status=P::DatabaseError;
+                    if(m_pSQL->QuerySQL("EXEC dbo.lr_ClanPermissionSet %d,%d,%d,%d,%d",
+                        (int)clanId,(int)actor->m_dwDBID,(int)rank,P::Bit(action),(int)enable)
+                        &&m_pSQL->GetColumnCNT()==1&&m_pSQL->GetNextRECORD())
+                    {
+                        const int code=m_pSQL->GetInteger(0);
+                        if(code==P::Saved||code==P::Denied||code==P::DatabaseError)status=(unsigned char)code;
+                    }
+                }
+            }
+            const auto snapshot=PS::Read(m_pSQL,actor,status);
+            PS::Send(actor,Find_CLAN(clanId),snapshot,set&&snapshot.valid&&snapshot.result==P::Saved);
+            return true;
+        }
 		case GCMD_CLANMARK_SET :
 		{
 			CWS_Client *pFindUSER = (CWS_Client*)g_pUserLIST->GetSOCKET( pGuildCMD->m_iSocketIDX );
-			if ( pFindUSER->GetClanID() && pFindUSER->GetClanPOS() >= GPOS_MASTER ) {
+            if (pFindUSER && pGuildCMD->m_pPacket &&
+                pGuildCMD->m_pPacket->m_HEADER.m_wType==CLI_CLANMARK_SET &&
+                pGuildCMD->m_pPacket->m_HEADER.m_nSize>sizeof(cli_CLANMARK_SET) &&
+                pGuildCMD->m_pPacket->m_HEADER.m_nSize<=sizeof(cli_CLANMARK_SET)+1024 &&
+                LunaClanPermissionServer::Allowed(m_pSQL,pFindUSER,LunaClanPermissions::ChangeMark)) {
 				CClan *pClan = this->Find_CLAN( pFindUSER->GetClanID() );
 				if ( pClan ) {
 					short nMarkLen = pGuildCMD->m_pPacket->m_HEADER.m_nSize - sizeof( cli_CLANMARK_SET );
@@ -1067,6 +1120,10 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 		}
 		case GCMD_ADJ_VAR	:
 		{
+            if (!pGuildCMD->m_pPacket ||
+                pGuildCMD->m_pPacket->m_HEADER.m_wType != GSV_ADJ_CLAN_VAR ||
+                pGuildCMD->m_pPacket->m_HEADER.m_nSize != sizeof(gsv_ADJ_CLAN_VAR))
+                return false;
 #ifdef	__SHO_WS
 			CClan *pClan = this->Find_CLAN( pGuildCMD->m_pPacket->m_gsv_ADJ_CLAN_VAR.m_dwClanID );
 			if ( pClan ) {
@@ -1075,15 +1132,17 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 						pClan->m_nClanLEVEL = pGuildCMD->m_pPacket->m_gsv_ADJ_CLAN_VAR.m_iAdjValue;
 						pClan->Send_UpdateInfo ();
 						break;
-					case CLVAR_ADD_SCORE:
-						pClan->m_iClanSCORE = pGuildCMD->m_pPacket->m_gsv_ADJ_CLAN_VAR.m_iAdjValue;
-						pClan->Send_UpdateInfo ();
-						break;
+                    case CLVAR_ADD_SCORE:
+                        if (!LunaRefreshClanContribution(pClan,m_pSQL))
+                            g_LOG.CS_ODS(0xffff,"Clan point refresh failed: %d\n",(int)pClan->m_dwClanID);
+                        break;
 
-					case CLVAR_ADD_ZULY	:
-						pClan->m_biClanMONEY = pGuildCMD->m_pPacket->m_gsv_ADJ_CLAN_VAR.m_biResult;
-						pClan->Send_UpdateInfo ();
-						break;
+                    case LunaClanMissionWire::FundsRefresh:
+                    case CLVAR_ADD_ZULY:
+                        if(m_pSQL->QuerySQL("SELECT ISNULL(intMoney,0) FROM dbo.tblWS_CLAN WHERE intID=%d",
+                            (int)pClan->m_dwClanID)&&m_pSQL->GetNextRECORD())
+                        {pClan->m_biClanMONEY=m_pSQL->GetInt64(0);pClan->Send_UpdateInfo();}
+                        break;
 					case CLVAR_ADD_SKILL :
 					{
 						CClan *pClan = this->Find_CLAN( pGuildCMD->m_pPacket->m_gsv_ADJ_CLAN_VAR.m_dwClanID );
@@ -1108,10 +1167,34 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 					if ( !this->Query_UpdateClanDATA( "intLEVEL", pGuildCMD->m_pPacket ) ) // CLVAR_INC_LEV, 1 ) )
 						return true;
 					break;
-				case CLVAR_ADD_SCORE:
-					if ( !this->Query_UpdateClanDATA( "intPOINT", pGuildCMD->m_pPacket ) ) // CLVAR_ADD_SCORE,  pGuildCMD->m_pPacket->m_gsv_ADJ_CLAN_VAR.m_iAdjValue ) )
-						return true;
-					break;
+                case CLVAR_ADD_SCORE:
+                {
+                    auto& score=pGuildCMD->m_pPacket->m_gsv_ADJ_CLAN_VAR;
+                    const DWORD actor=LunaClanContribution::Actor(score.m_biResult);
+                    const int delta=score.m_iAdjValue;
+                    if (!score.m_dwClanID || score.m_dwClanID>2147483647u ||
+                        !actor || actor>2147483647u || !delta)
+                        return true;
+                    // The procedure checks membership and commits both counters together.
+                    if (!m_pSQL->QuerySQL("EXEC dbo.lr_ClanAdjustPoints %d,%d,%d",
+                        (int)score.m_dwClanID,(int)actor,delta) ||
+                        m_pSQL->GetColumnCNT()!=1 || !m_pSQL->GetNextRECORD())
+                    {
+                        g_LOG.CS_ODS(0xffff,"Clan point adjustment failed: clan %d actor %d\n",
+                            (int)score.m_dwClanID,(int)actor);
+                        return true;
+                    }
+                    const int committed=m_pSQL->GetInteger(0);
+                    // Legacy-compatible absolute clan total in the outgoing packet.
+                    score.m_biResult=0;
+                    score.m_iAdjValue=committed;
+#ifdef __INC_WORLD
+                    CClan* clan=Find_CLAN(score.m_dwClanID);
+                    if (clan && !LunaRefreshClanContribution(clan,m_pSQL))
+                        g_LOG.CS_ODS(0xffff,"Clan point refresh failed: %d\n",(int)score.m_dwClanID);
+#endif
+                    break;
+                }
 				case CLVAR_ADD_ZULY	:
 					if ( !this->Query_UpdateClanDATA( "intMONEY", pGuildCMD->m_pPacket ) ) // CLVAR_ADD_ZULY,  pGuildCMD->m_pPacket->m_gsv_ADJ_CLAN_VAR.m_iAdjValue ) )
 						return true;
@@ -1231,10 +1314,12 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 		{
 			short nOffset = sizeof( cli_CLAN_COMMAND );
 			char *pOwnerName = Packet_GetStringPtr( pGuildCMD->m_pPacket, nOffset );
-			CWS_Client *pOwner = g_pUserLIST->Find_CHAR( pOwnerName );
-			if ( pOwner && pOwner->GetClanPOS() >= GPOS_SUB_MASTER ) {
+            CWS_Client *pOwner = pOwnerName?g_pUserLIST->Find_CHAR(pOwnerName):nullptr;
+            if (pOwner) {
 				CWS_Client *pReplyer = (CWS_Client*)g_pUserLIST->GetSOCKET( pGuildCMD->m_iSocketIDX );
-				if ( pReplyer && 0 == pReplyer->GetClanID() ) {
+                if (pReplyer && !pReplyer->GetClanID() &&
+                    LunaClanPermissionServer::Consume(pOwner,pReplyer) &&
+                    LunaClanPermissionServer::Allowed(m_pSQL,pOwner,LunaClanPermissions::Invite)) {
 					if ( pGuildCMD->m_btCMD == GCMD_INVITE_REPLY_YES ) {
 						CClan *pClan = this->Find_CLAN( pOwner->GetClanID() );
 						if ( pClan ) {
@@ -1266,11 +1351,12 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 					if ( pClan ) {
 						switch( pGuildCMD->m_btCMD ) {
 							case GCMD_INVITE	:		// 길드 초대
-								if ( pClanOwner->GetClanPOS() >= GPOS_SUB_MASTER ) {
+								if ( LunaClanPermissionServer::Allowed(m_pSQL,pClanOwner,LunaClanPermissions::Invite) ) {
 									CWS_Client *pDestUSER = g_pUserLIST->Find_CHAR( pAddStr );
 									if ( pDestUSER ) {
 										if ( 0 == pDestUSER->GetClanID() ) {
-											pDestUSER->Send_wsv_CLAN_COMMAND( GCMD_INVITE_REQ, pClanOwner->m_Name.BuffLength()+1, pClanOwner->Get_NAME(), NULL );
+											LunaClanPermissionServer::Remember(pClanOwner,pDestUSER);
+                                            pDestUSER->Send_wsv_CLAN_COMMAND( GCMD_INVITE_REQ, pClanOwner->m_Name.BuffLength()+1, pClanOwner->Get_NAME(), NULL );
 										} else {
 											pClanOwner->Send_wsv_CLAN_COMMAND( RESULT_CLAN_JOIN_HAS_CLAN, strlen( pAddStr )+1, pAddStr, NULL );
 										}
@@ -1279,7 +1365,7 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 								}
 								break;
 							case GCMD_REMOVE	:		// 길드 추방
-								if ( pClanOwner->GetClanPOS() >= GPOS_SUB_MASTER ) {
+								if ( LunaClanPermissionServer::TargetAllowed(m_pSQL,pClanOwner,pClan,pAddStr,LunaClanPermissions::Kick) ) {
 									// 자신은 안됨
 									if ( pClan->Delete_MEMBER( pClanOwner->m_HashCHAR, pAddStr, RESULT_CLAN_KICK, pClanOwner->Get_NAME() ) ) {
 										// 추방 로그...
@@ -1288,13 +1374,13 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 								}
 								break;
 							case GCMD_PROMOTE	:		// 길드 승급
-								if ( pClanOwner->GetClanPOS() >= GPOS_MASTER ) {
+								if ( LunaClanPermissionServer::TargetAllowed(m_pSQL,pClanOwner,pClan,pAddStr,LunaClanPermissions::Promote) ) {
 									// 자신은 안됨.
 									pClan->Adjust_MEMBER( pClanOwner->m_HashCHAR, pAddStr, 0, 1, pClanOwner->Get_NAME(), GPOS_SUB_MASTER, 0, true );
 								}
 								break;
 							case GCMD_DEMOTE	:		// 길드 강등
-								if ( pClanOwner->GetClanPOS() >= GPOS_MASTER ) {
+								if ( LunaClanPermissionServer::TargetAllowed(m_pSQL,pClanOwner,pClan,pAddStr,LunaClanPermissions::Demote) ) {
 									// 자신은 안됨
 									pClan->Adjust_MEMBER( pClanOwner->m_HashCHAR, pAddStr, 0, -1, pClanOwner->Get_NAME(), GPOS_SUB_MASTER );
 								}
@@ -1308,7 +1394,7 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 								}
 								break;
 							case GCMD_MOTD		:		// 길드 공지
-								if ( pClanOwner->GetClanPOS() >= GPOS_MASTER ) {
+								if ( LunaClanPermissionServer::Allowed(m_pSQL,pClanOwner,LunaClanPermissions::EditText) ) {
 									if ( this->Query_UpdateClanMOTD( pClan->m_dwClanID, pAddStr ) ) {
 										pClan->m_Motd.Set( pAddStr );
 										if ( pAddStr && pAddStr[0] ) {
@@ -1320,7 +1406,7 @@ bool CThreadGUILD::Run_GuildPACKET ( tagCLAN_CMD *pGuildCMD )
 								}
 								break;
 							case GCMD_SLOGAN	:		// 길드 슬로건
-								if ( pClanOwner->GetClanPOS() >= GPOS_MASTER ) {
+								if ( LunaClanPermissionServer::Allowed(m_pSQL,pClanOwner,LunaClanPermissions::EditText) ) {
 									if ( this->Query_UpdateClanSLOGAN( pClan->m_dwClanID, pAddStr ) ) {
 										pClan->m_Desc.Set( pAddStr );
 										if ( pAddStr && pAddStr[0] ) {

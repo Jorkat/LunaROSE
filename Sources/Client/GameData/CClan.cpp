@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include ".\cclan.h"
 #include "../Network/CNetwork.h"
+#include "../Interface/RmlUi/LunaClanPermissionClient.h"
+#include "../Interface/RmlUi/LunaClanMissionClient.h"
 CClan::CClan(void)
 {
 	m_strName.clear();
@@ -11,6 +13,7 @@ CClan::CClan(void)
 	m_nMarkBack		= 0;
 	m_nLevel		= 0;
 	m_iPoint		= 0;
+    m_iMyClanPoint = 0;
 	m_iStoreRate	= 0;
 	m_i64Money		= 0;
 
@@ -167,6 +170,8 @@ __int64		CClan::GetMoney()
 
 void CClan::Clear()
 {
+    LunaClanPermissionClient::State().Reset();
+    LunaClanMissionClient::State().Reset();
 	m_strNotice.clear();
 	m_strName.clear();
 	m_strSlogan.clear();
@@ -175,6 +180,7 @@ void CClan::Clear()
 	m_nMarkBack		= 0;
 	m_nLevel		= 0;
 	m_iPoint		= 0;
+    m_iMyClanPoint = 0;
 	m_iStoreRate	= 0;
 	m_i64Money		= 0;
 	m_iClass		= 0;
@@ -190,6 +196,9 @@ void CClan::Clear()
 
 void CClan::SetClanNo( int iNo )
 {
+    LunaClanPermissionClient::State().SetClan((DWORD)iNo);
+    LunaClanMissionClient::State().SetClan((DWORD)iNo);
+    if(m_iClanNo!=iNo) m_iMyClanPoint=0;
 	m_iClanNo = iNo;
 }
 
@@ -270,6 +279,23 @@ void CClan::ChangeClass( const char* pszName , int iClass )
 			}
 		}
 	}
+}
+
+void CClan::ChangeContribution(const char* name, int points)
+{
+    if (!name || !*name || !m_iClanNo) return;
+    if (g_pAVATAR && !strcmpi(name,g_pAVATAR->Get_NAME()))
+        m_iMyClanPoint=points;
+    for (const auto& member:m_Members)
+    {
+        if (strcmpi(member.m_strName.c_str(),name)!=0) continue;
+        m_Event.SetID(CTEventClan::EID_SET_CONTRIBUTION);
+        m_Event.SetName(name);
+        m_Event.SetPoint(points);
+        SetChanged();
+        NotifyObservers(&m_Event);
+        break;
+    }
 }
 
 void CClan::ChangeConnectStatus( const char* pszName, int iChannelNo )

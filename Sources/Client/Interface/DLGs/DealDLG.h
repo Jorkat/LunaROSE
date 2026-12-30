@@ -19,6 +19,19 @@ class CTCommand;
 class CDealDLG : public CTDialog, public IObserver
 {
 private:
+    // RmlUi changes presentation only; native slots and observer ownership stay intact.
+    bool m_rmlActive=false, m_rmlMouseOver=false;
+    int m_rmlOldWidth=0, m_rmlOldHeight=0, m_rmlPressed=0, m_rmlHover=0;
+    POINT m_rmlOldPosition={}, m_rmlMouse={}, m_rmlDragOffset={};
+    POINT m_rmlOldSlots[MAX_DEAL_SELLBUY][TOTAL_DEAL_INVENTORY]={};
+    bool DrawRml();
+    void ApplyRml();
+    void RestoreRml();
+    void MoveRml(int x,int y);
+    void ResetRmlClicks();
+    void UpdateRml(POINT mouse);
+    void ProcessRmlSlots(UINT uiMsg,WPARAM wParam,LPARAM lParam);
+    unsigned ProcessRml(UINT uiMsg,WPARAM wParam,LPARAM lParam);
 	CSlot			m_Slots[MAX_DEAL_SELLBUY][ TOTAL_DEAL_INVENTORY ];
 	CDragItem*		m_pBuyDragItem;
 	CDragItem*		m_pSellDragItem;

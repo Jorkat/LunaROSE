@@ -45,9 +45,8 @@ unsigned CChatRoomListItem::Process( unsigned uiMsg, WPARAM wParam, LPARAM lPara
 		SetSelected();
 		return GetControlID();
 	case WM_LBUTTONDBLCLK:
-		if( !g_itMGR.IsDlgOpened( DLG_TYPE_CHATROOM ) )
-			CChatRoom::GetInstance().SendReqJoinRoom( m_btRoomType, m_wID, NULL );
-		break;
+        Activate();
+        break;
 	default:
 		break;
 	}
@@ -65,4 +64,11 @@ void CChatRoomListItem::SetSelected()
 		}
 	}
 	CWinCtrl::SetSelected();
+}
+
+
+void CChatRoomListItem::Activate()
+{
+    if(!g_itMGR.IsDlgOpened(DLG_TYPE_CHATROOM))
+        CChatRoom::GetInstance().SendReqJoinRoom(m_btRoomType,m_wID,NULL);
 }

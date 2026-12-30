@@ -724,6 +724,12 @@ CObjCART* CObjectMANAGER::Add_CartCHAR(int iPetType, CObjAVT* pOwner, WORD wServ
 		pCHAR = new CObjCART();
 		break;
 #endif
+	default:
+		if (g_DATA.HasMountSkeleton(iPetType))
+		{
+			pCHAR = new CObjCART();
+		}
+		break;
 	}
 
 	if (NULL == pCHAR) {

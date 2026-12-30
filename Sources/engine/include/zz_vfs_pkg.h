@@ -243,11 +243,15 @@ inline bool zz_vfs_pkg::get_mtime (const char * file_name, uint64 * t) const
 	return true;
 }
 
-inline uint32 zz_vfs_pkg::read ()
+inline uint32 zz_vfs_pkg::read()
 {
-	size_t size;
-	data_ = reinterpret_cast<char*>(vfgetdata(&size, fp_));
-	return size;
+	if (!fp_)
+		return 0;
+
+	if (seek(0, ZZ_VFS_SEEK_SET) != 0)
+		return 0;
+
+	return zz_vfs::read();
 }
 
 inline int zz_vfs_pkg::seek (long offset, zz_vfs_seek origin)

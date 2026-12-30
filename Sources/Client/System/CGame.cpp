@@ -19,6 +19,9 @@
 #include "CGameStateReLogin.h"
 #include "SqliteDB.h"
 #include "../DiscordPresence.h"
+#include "../Util/VFSManager.h"
+#include "../Util/CFileSystem.h"
+#include "../../Common/LunaClanMissions.h"
 
 #include "../Country.h"
 #include "../Debug.h"
@@ -98,6 +101,8 @@
 #include "../misc/gameutil.h"
 
 #include "GameProc/UseItemDelay.h"
+
+#include "../Interface/RmlUi/LunaRmlDx9.h"
 
 #include <filesystem>
 #include <shellapi.h>
@@ -435,6 +440,8 @@ int CGame::Init()
 
 void CGame::Exit()
 {
+	LunaRmlDx9::StopTest();
+
 	CSFXManager::GetSingleton().Clear();
 
 	CSqliteDB::GetInstance().Close();
@@ -602,6 +609,35 @@ bool CGame::Load_BasicDATA2()
 /// * 현재 Skill, Weapon의 Loading 시간이 각각5초를 넘어간다.
 /// * 2번 로딩하지 않게 주의하거나 STB안에서 이미 Load된 STB는 다시 Load안하게 한다.
 /// * Prototype Pattern을 사용해볼까??
+// Use the same VFS path as the other client STB files. A missing or
+// invalid catalogue disables missions, without blocking client startup.
+static bool LoadClanMissionDefinitions()
+{
+    auto& catalogue=LunaClanMissions::Definitions();
+    catalogue.Clear();
+    auto& manager=CVFSManager::GetSingleton();
+    CFileSystem* file=manager.GetFileSystem();
+    if(!file) return catalogue.Fail("Clan mission file system is unavailable.");
+    if(!file->OpenFile("3DDATA\\STB\\LIST_CLAN_MISSION.STB"))
+    {
+        manager.ReturnToManager(file);
+        return catalogue.Fail("Cannot open LIST_CLAN_MISSION.STB.");
+    }
+
+    std::vector<unsigned char> bytes;
+    const int size=file->GetSize();
+    bool read=false;
+    if(size>0&&size<=LunaClanMissions::Catalog::MaxFileSize)
+    {
+        bytes.resize(static_cast<std::size_t>(size));
+        read=file->Read(bytes.data(),static_cast<unsigned int>(size))==size;
+    }
+    file->CloseFile();
+    manager.ReturnToManager(file);
+    if(!read) return catalogue.Fail("Cannot read LIST_CLAN_MISSION.STB.");
+    return catalogue.LoadBytes(bytes);
+}
+
 bool CGame::Load_BasicDATA()
 {
 	//---------------------------------------------------------------------
@@ -646,6 +682,13 @@ bool CGame::Load_BasicDATA()
 		false,
 		false
 	);
+
+	if (LoadClanMissionDefinitions())
+		LogString(LOG_NORMAL, "[Clan Missions] Loaded %d definitions.\n",
+			static_cast<int>(LunaClanMissions::Definitions().All().size()));
+	else
+		LogString(LOG_NORMAL, "[Clan Missions] %s\n",
+			LunaClanMissions::Definitions().Error().c_str());
 
 	g_TblSTATE.Load2("3DData\\STB\\LIST_STATUS.STB", false, false);
 	g_TblUnion.Load2("3DDATA\\STB\\LIST_UNION.STB", false, false);
@@ -914,6 +957,7 @@ void CGame::Free_BasicDATA()
 	g_TblJEWELITEM.Free();
 	g_TblStore.Free();
 	g_TblPLAYER_TITLES.Free();
+	LunaClanMissions::Definitions().Clear();
 	// *----------------------* //
 	g_TblClass.Free();
 	g_TblUnion.Free();
